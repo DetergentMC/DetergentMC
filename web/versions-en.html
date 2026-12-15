@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Supported versions — DetergentMC</title>
-  <meta name="description" content="DetergentMC supported version list. 50 protocols supported, from 1.8 to 26.3. The 1.7 series is implemented and in final verification.">
+  <meta name="description" content="DetergentMC supported versions: 103 releases from 1.0.0 to 26.2 across 64 protocols. 26.3 is in build 2.">
   <meta property="og:title" content="Supported versions — DetergentMC">
-  <meta property="og:description" content="DetergentMC supported version list. 50 protocols supported, from 1.8 to 26.3. The 1.7 series is implemented and in final verification.">
+  <meta property="og:description" content="DetergentMC supported versions: 103 releases from 1.0.0 to 26.2 across 64 protocols. 26.3 is in build 2.">
   <meta property="og:type" content="website">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -32,112 +32,139 @@
 
     <section class="page-head">
       <h1>Supported versions</h1>
-      <p class="lead">From 1.8 to 26.3, <strong>50 protocols</strong> are supported. Client × server is 50 × 50 = <strong>2,500 combinations</strong>. The 1.7 series (1.7.2–1.7.10, protocols 4 and 5) is implemented and in final verification. The final goal is to support every version from 1.0 to the latest.</p>
+      <p class="lead">From 1.0.0 to 26.2, <strong>103 releases across 64 protocols</strong> are supported. Releases that share a protocol (for example 1.8–1.8.9) are grouped on one row. 26.3 (protocol 777) is included in build 2 and is not yet part of build 3's 103.</p>
       <p class="legend"><span class="badge done">Supported</span> Verified at the protocol level <span class="badge wip">In progress</span> Under development <span class="badge plan">Planned</span> Not started</p>
-      <p class="note">"Supported" means protocol-level verification (tests with a fake client and a genuine vanilla server) has passed. No combination has been checked with a real game client yet. Of the 2,500 combinations, only some have been confirmed in integration tests (each version's final verification runs new combinations plus the full regression set; the 1.8 series verification passed 71 cells). The rest are checked with unit tests.</p>
+      <p class="note">"Supported" means protocol-level verification (tests with a fake client and a genuine vanilla server) has passed. No combination has been checked with a real game client yet, and not every client × server combination has integration tests; some are covered by unit tests. Downloads are per-version jars on the <a href="download-en.html">download page</a> (the contents are one all-version file).</p>
     </section>
 
     <section class="section">
-      <h2>Java Edition</h2>
+      <h2>Java Edition (Netty era: 1.7.2–26.3)</h2>
+      <p class="sub">Accepted on the normal port (25565 by default).</p>
       <div class="compare">
         <table class="versions">
           <thead><tr><th>Version</th><th>Protocol</th><th>Status</th><th>Java</th><th>Resource pack format</th><th>Notes</th></tr></thead>
           <tbody>
-            <tr><td>1.7.2 / 1.7.3 / 1.7.4 / 1.7.5</td><td>4</td><td><span class="badge wip">In progress</span></td><td>8</td><td>1</td><td>Implemented; awaiting final verification</td></tr>
-            <tr><td>1.7.6 / 1.7.7 / 1.7.8 / 1.7.9 / 1.7.10</td><td>5</td><td><span class="badge wip">In progress</span></td><td>8</td><td>1</td><td>Implemented; awaiting final verification</td></tr>
-            <tr><td>1.8 – 1.8.9</td><td>47</td><td><span class="badge done">Supported</span></td><td>8</td><td>1</td><td>All ten 1.8 releases share one protocol. Chunk and metadata formats differ from the 1.9 series</td></tr>
-            <tr><td>1.9</td><td>107</td><td><span class="badge done">Supported</span></td><td>8</td><td>2</td><td>The Join Game format differs slightly from 1.9.1 and later</td></tr>
-            <tr><td>1.9.1</td><td>108</td><td><span class="badge done">Supported</span></td><td>8</td><td>2</td><td>Wire format identical to 1.9.2</td></tr>
+            <tr><td>1.7.2 / 1.7.3 / 1.7.4 / 1.7.5</td><td>4</td><td><span class="badge done">Supported</span></td><td>8</td><td>1</td><td>Resource pack delivered via plugin message (MC|RPack)</td></tr>
+            <tr><td>1.7.6 / 1.7.7 / 1.7.8 / 1.7.9 / 1.7.10</td><td>5</td><td><span class="badge done">Supported</span></td><td>8</td><td>1</td><td>Same as above</td></tr>
+            <tr><td>1.8 – 1.8.9</td><td>47</td><td><span class="badge done">Supported</span></td><td>8</td><td>1</td><td>All ten 1.8 releases share one protocol</td></tr>
+            <tr><td>1.9</td><td>107</td><td><span class="badge done">Supported</span></td><td>8</td><td>2</td><td>Join Game format differs slightly from 1.9.1+</td></tr>
+            <tr><td>1.9.1</td><td>108</td><td><span class="badge done">Supported</span></td><td>8</td><td>2</td><td>Same wire format as 1.9.2</td></tr>
             <tr><td>1.9.2</td><td>109</td><td><span class="badge done">Supported</span></td><td>8</td><td>2</td><td></td></tr>
             <tr><td>1.9.3 / 1.9.4</td><td>110</td><td><span class="badge done">Supported</span></td><td>8</td><td>2</td><td></td></tr>
             <tr><td>1.10 / 1.10.1 / 1.10.2</td><td>210</td><td><span class="badge done">Supported</span></td><td>8</td><td>2</td><td>All 1.10 releases share one protocol</td></tr>
             <tr><td>1.11</td><td>315</td><td><span class="badge done">Supported</span></td><td>8</td><td>3</td><td></td></tr>
-            <tr><td>1.11.1 / 1.11.2</td><td>316</td><td><span class="badge done">Supported</span></td><td>8</td><td>3</td><td>Both releases share one protocol</td></tr>
-            <tr><td>1.12</td><td>335</td><td><span class="badge done">Supported</span></td><td>8</td><td>3</td><td>A pre-Flattening generation; blocks are numeric IDs plus metadata</td></tr>
-            <tr><td>1.12.1</td><td>338</td><td><span class="badge done">Supported</span></td><td>8</td><td>3</td><td>Differs from 1.12.2 only in the Keep Alive format</td></tr>
-            <tr><td>1.12.2</td><td>340</td><td><span class="badge done">Supported</span></td><td>8</td><td>3</td><td></td></tr>
-            <tr><td>1.13</td><td>393</td><td><span class="badge done">Supported</span></td><td>8</td><td>4</td><td>The generation where the Flattening was introduced</td></tr>
-            <tr><td>1.13.1</td><td>401</td><td><span class="badge done">Supported</span></td><td>8</td><td>4</td><td>Differs from 1.13.2 only in the slot format</td></tr>
+            <tr><td>1.11.1 / 1.11.2</td><td>316</td><td><span class="badge done">Supported</span></td><td>8</td><td>3</td><td>Both share one protocol</td></tr>
+            <tr><td>1.12</td><td>335</td><td><span class="badge done">Supported</span></td><td>8</td><td>3</td><td>Pre-Flattening. Blocks are numeric ID + metadata</td></tr>
+            <tr><td>1.12.1</td><td>338</td><td><span class="badge done">Supported</span></td><td>8</td><td>3</td><td>Only the Keep Alive format differs from 1.12.2</td></tr>
+            <tr><td>1.12.2</td><td>340</td><td><span class="badge done">Supported</span></td><td>8</td><td>3</td><td>No data packs, so the trigger bridge is unavailable</td></tr>
+            <tr><td>1.13</td><td>393</td><td><span class="badge done">Supported</span></td><td>8</td><td>4</td><td>Flattening introduced</td></tr>
+            <tr><td>1.13.1</td><td>401</td><td><span class="badge done">Supported</span></td><td>8</td><td>4</td><td>Only the slot format differs from 1.13.2</td></tr>
             <tr><td>1.13.2</td><td>404</td><td><span class="badge done">Supported</span></td><td>8</td><td>4</td><td></td></tr>
-            <tr><td>1.14</td><td>477</td><td><span class="badge done">Supported</span></td><td>8</td><td>4</td><td>Wire format identical to 1.14.1</td></tr>
-            <tr><td>1.14.1</td><td>480</td><td><span class="badge done">Supported</span></td><td>8</td><td>4</td><td>Wire format identical to 1.14.2</td></tr>
+            <tr><td>1.14</td><td>477</td><td><span class="badge done">Supported</span></td><td>8</td><td>4</td><td>Same wire format as 1.14.1</td></tr>
+            <tr><td>1.14.1</td><td>480</td><td><span class="badge done">Supported</span></td><td>8</td><td>4</td><td>Same wire format as 1.14.2</td></tr>
             <tr><td>1.14.2</td><td>485</td><td><span class="badge done">Supported</span></td><td>8</td><td>4</td><td></td></tr>
             <tr><td>1.14.3</td><td>490</td><td><span class="badge done">Supported</span></td><td>8</td><td>4</td><td></td></tr>
-            <tr><td>1.14.4</td><td>498</td><td><span class="badge done">Supported</span></td><td>8</td><td>4</td><td>Packets and formats differ from the 1.15 series</td></tr>
-            <tr><td>1.15</td><td>573</td><td><span class="badge done">Supported</span></td><td>8</td><td>5</td><td>The 1.15 series shares one wire format</td></tr>
+            <tr><td>1.14.4</td><td>498</td><td><span class="badge done">Supported</span></td><td>8</td><td>4</td><td>Packet set and formats differ from 1.15</td></tr>
+            <tr><td>1.15</td><td>573</td><td><span class="badge done">Supported</span></td><td>8</td><td>5</td><td>Shared wire format across 1.15</td></tr>
             <tr><td>1.15.1</td><td>575</td><td><span class="badge done">Supported</span></td><td>8</td><td>5</td><td></td></tr>
             <tr><td>1.15.2</td><td>578</td><td><span class="badge done">Supported</span></td><td>8</td><td>5</td><td></td></tr>
             <tr><td>1.16</td><td>735</td><td><span class="badge done">Supported</span></td><td>8</td><td>5</td><td></td></tr>
             <tr><td>1.16.1</td><td>736</td><td><span class="badge done">Supported</span></td><td>8</td><td>5</td><td></td></tr>
             <tr><td>1.16.2</td><td>751</td><td><span class="badge done">Supported</span></td><td>8</td><td>6</td><td></td></tr>
             <tr><td>1.16.3</td><td>753</td><td><span class="badge done">Supported</span></td><td>8</td><td>6</td><td></td></tr>
-            <tr><td>1.16.4 / 1.16.5</td><td>754</td><td><span class="badge done">Supported</span></td><td>8</td><td>6</td><td></td></tr>
+            <tr><td>1.16.4 / 1.16.5</td><td>754</td><td><span class="badge done">Supported</span></td><td>8</td><td>6</td><td>Both share one protocol</td></tr>
             <tr><td>1.17</td><td>755</td><td><span class="badge done">Supported</span></td><td>16</td><td>7</td><td></td></tr>
             <tr><td>1.17.1</td><td>756</td><td><span class="badge done">Supported</span></td><td>16</td><td>7</td><td></td></tr>
-            <tr><td>1.18 / 1.18.1</td><td>757</td><td><span class="badge done">Supported</span></td><td>16</td><td>8</td><td></td></tr>
-            <tr><td>1.18.2</td><td>758</td><td><span class="badge done">Supported</span></td><td>17</td><td>8</td><td>No configuration phase. Legacy chat (unsigned)</td></tr>
-            <tr><td>1.19</td><td>759</td><td><span class="badge done">Supported</span></td><td>17</td><td>9</td><td>Signed chat was introduced here (first inline signature format)</td></tr>
-            <tr><td>1.19.1 / 1.19.2</td><td>760</td><td><span class="badge done">Supported</span></td><td>17</td><td>9</td><td>One pack shared by both versions. Chat signature format differs from 759</td></tr>
+            <tr><td>1.18 / 1.18.1</td><td>757</td><td><span class="badge done">Supported</span></td><td>16</td><td>8</td><td>Both share one protocol</td></tr>
+            <tr><td>1.18.2</td><td>758</td><td><span class="badge done">Supported</span></td><td>17</td><td>8</td><td>No configuration phase. Legacy unsigned chat</td></tr>
+            <tr><td>1.19</td><td>759</td><td><span class="badge done">Supported</span></td><td>17</td><td>9</td><td>Signed chat introduced (first inline signature format)</td></tr>
+            <tr><td>1.19.1 / 1.19.2</td><td>760</td><td><span class="badge done">Supported</span></td><td>17</td><td>9</td><td>Chat signature format differs from 759</td></tr>
             <tr><td>1.19.3</td><td>761</td><td><span class="badge done">Supported</span></td><td>17</td><td>12</td><td></td></tr>
-            <tr><td>1.19.4</td><td>762</td><td><span class="badge done">Supported</span></td><td>17</td><td>13</td><td>The foundation of the 1.19 series. No configuration phase</td></tr>
-            <tr><td>1.20 / 1.20.1</td><td>763</td><td><span class="badge done">Supported</span></td><td>17</td><td>15</td><td>The first supported version</td></tr>
+            <tr><td>1.19.4</td><td>762</td><td><span class="badge done">Supported</span></td><td>17</td><td>13</td><td>Base of the 1.19 series. No configuration phase</td></tr>
+            <tr><td>1.20 / 1.20.1</td><td>763</td><td><span class="badge done">Supported</span></td><td>17</td><td>15</td><td>First supported version</td></tr>
             <tr><td>1.20.2</td><td>764</td><td><span class="badge done">Supported</span></td><td>17</td><td>18</td><td></td></tr>
-            <tr><td>1.20.3 / 1.20.4</td><td>765</td><td><span class="badge done">Supported</span></td><td>17</td><td>22</td><td></td></tr>
-            <tr><td>1.20.5 / 1.20.6</td><td>766</td><td><span class="badge done">Supported</span></td><td>21</td><td>32</td><td>Items switched to the data component system</td></tr>
+            <tr><td>1.20.3 / 1.20.4</td><td>765</td><td><span class="badge done">Supported</span></td><td>17</td><td>22</td><td>Default internal server version is 1.20.4</td></tr>
+            <tr><td>1.20.5 / 1.20.6</td><td>766</td><td><span class="badge done">Supported</span></td><td>21</td><td>32</td><td>Items moved to data components</td></tr>
             <tr><td>1.21 / 1.21.1</td><td>767</td><td><span class="badge done">Supported</span></td><td>21</td><td>34</td><td></td></tr>
             <tr><td>1.21.2 / 1.21.3</td><td>768</td><td><span class="badge done">Supported</span></td><td>21</td><td>42</td><td></td></tr>
             <tr><td>1.21.4</td><td>769</td><td><span class="badge done">Supported</span></td><td>21</td><td>46</td><td></td></tr>
             <tr><td>1.21.5</td><td>770</td><td><span class="badge done">Supported</span></td><td>21</td><td>55</td><td></td></tr>
             <tr><td>1.21.6</td><td>771</td><td><span class="badge done">Supported</span></td><td>21</td><td>63</td><td></td></tr>
-            <tr><td>1.21.7 / 1.21.8</td><td>772</td><td><span class="badge done">Supported</span></td><td>21</td><td>64</td><td>One pack shared by both versions</td></tr>
-            <tr><td>1.21.9 / 1.21.10</td><td>773</td><td><span class="badge done">Supported</span></td><td>21</td><td>69</td><td>One pack shared by both versions</td></tr>
+            <tr><td>1.21.7 / 1.21.8</td><td>772</td><td><span class="badge done">Supported</span></td><td>21</td><td>64</td><td></td></tr>
+            <tr><td>1.21.9 / 1.21.10</td><td>773</td><td><span class="badge done">Supported</span></td><td>21</td><td>69</td><td></td></tr>
             <tr><td>1.21.11</td><td>774</td><td><span class="badge done">Supported</span></td><td>21</td><td>75</td><td></td></tr>
-            <tr><td>26.1 / 26.1.1 / 26.1.2</td><td>775</td><td><span class="badge done">Supported</span></td><td>25</td><td>84</td><td>26.1.1 / 26.1.2 also share the same protocol 775</td></tr>
-            <tr><td>26.2</td><td>776</td><td><span class="badge done">Supported</span></td><td>25</td><td>88</td><td>Chaos Cubed. Released 2026-06-16. Data version 4903</td></tr>
-            <tr><td>26.3</td><td>777</td><td><span class="badge done">Supported</span></td><td>25</td><td>97</td><td>Confirmed to start with the fat jar</td></tr>
+            <tr><td>26.1 / 26.1.1 / 26.1.2</td><td>775</td><td><span class="badge done">Supported</span></td><td>25</td><td>84</td><td>All three share one protocol</td></tr>
+            <tr><td>26.2</td><td>776</td><td><span class="badge done">Supported</span></td><td>25</td><td>88</td><td>Chaos Cubed. Released 2026-06-16</td></tr>
+            <tr><td>26.3</td><td>777</td><td><span class="badge done">Supported</span></td><td>25</td><td>97</td><td>Included in build 2 (not in build 3's 103). Fat-jar startup verified</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">759 and 760 both have resource pack format 9, but the files are separate. The Java requirement is for running the internal server. On the client side, the requirement is the same as vanilla for each version. The 1.7 series has no dedicated resource pack packet, so packs are delivered via a plugin message (MC|RPack).</p>
+      <p class="note">759 and 760 both use resource pack format 9, but the files are different. The Java requirement is for running the internal server; clients follow vanilla's requirements for their version.</p>
+    </section>
+
+    <section class="section">
+      <h2>Java Edition (legacy era: 1.0.0–1.6.4)</h2>
+      <p class="sub">Pre-Netty releases use different framing altogether, so they are accepted by a dedicated legacy frontend (port 25568 by default, offline mode assumed). Legacy protocol numbers are a separate numbering from the Netty era (legacy 47 is 1.4.2; Netty-era 47 is the 1.8 series). Releases up to 1.2.4 are not distributed by Mojang (piston-meta), so the internal server jar must be placed manually.</p>
+      <div class="compare">
+        <table class="versions">
+          <thead><tr><th>Version</th><th>Protocol</th><th>Status</th><th>Java</th><th>Resource pack format</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>1.0.0</td><td>22</td><td><span class="badge done">Supported</span></td><td>8</td><td>—</td><td>Oldest supported version. Plaintext login, offline mode assumed</td></tr>
+            <tr><td>1.1</td><td>23</td><td><span class="badge done">Supported</span></td><td>8</td><td>—</td><td>Plaintext login, offline mode assumed</td></tr>
+            <tr><td>1.2.1 / 1.2.2 / 1.2.3</td><td>28</td><td><span class="badge done">Supported</span></td><td>8</td><td>—</td><td>All three share the same wire format. Plaintext login</td></tr>
+            <tr><td>1.2.4 / 1.2.5</td><td>29</td><td><span class="badge done">Supported</span></td><td>8</td><td>—</td><td>Plaintext login (encryption starts with 1.3)</td></tr>
+            <tr><td>1.3.1 / 1.3.2</td><td>39</td><td><span class="badge done">Supported</span></td><td>8</td><td>—</td><td>RSA + AES/CFB8 encrypted login</td></tr>
+            <tr><td>1.4.2</td><td>47</td><td><span class="badge done">Supported</span></td><td>8</td><td>—</td><td>Legacy 47 (unrelated to the 1.8 series' 47)</td></tr>
+            <tr><td>1.4.4 / 1.4.5</td><td>49</td><td><span class="badge done">Supported</span></td><td>8</td><td>—</td><td></td></tr>
+            <tr><td>1.4.6 / 1.4.7</td><td>51</td><td><span class="badge done">Supported</span></td><td>8</td><td>—</td><td></td></tr>
+            <tr><td>1.5 / 1.5.1</td><td>60</td><td><span class="badge done">Supported</span></td><td>8</td><td>—</td><td></td></tr>
+            <tr><td>1.5.2</td><td>61</td><td><span class="badge done">Supported</span></td><td>8</td><td>—</td><td></td></tr>
+            <tr><td>1.6.1</td><td>73</td><td><span class="badge done">Supported</span></td><td>8</td><td>1</td><td>Resource packs introduced</td></tr>
+            <tr><td>1.6.2</td><td>74</td><td><span class="badge done">Supported</span></td><td>8</td><td>1</td><td></td></tr>
+            <tr><td>1.6.4</td><td>78</td><td><span class="badge done">Supported</span></td><td>8</td><td>1</td><td>Last pre-Netty generation</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section class="section">
       <h2>Compatibility matrix</h2>
-      <p class="sub">A list of which player versions can connect to which server versions. No extra plugins such as ViaVersion are needed. Players on newer versions can join older servers, but some combinations do not allow older players to join newer servers.</p>
-      <p class="legend"><span class="check sm" aria-hidden="true">✓</span> Can join (no extra plugins needed) <span class="partial sm" aria-hidden="true">△</span> Some combinations can join <span class="cross sm" aria-hidden="true">✕</span> Cannot join</p>
-      <p class="note">△ is a cell where some combinations within the group can join and others cannot. 1.17.x servers × 1.16.x clients can join only in the case of a 1.17 server (755), and cannot join a 1.17.1 server (756). 1.17.x servers × 1.17.x clients can join except for the combination of a 1.17 client → 1.17.1 server.</p>
-      <p class="note">The ✕ marks in 26.x are confirmed cases of older clients being unable to join a 26.1 (775) server. Combinations of 26.3 (777) / 26.2 (776) servers with older clients are unconfirmed. The ✓ marks in 26.x and the 1.18.x cells are also unconfirmed for the 26.2 (776) / 1.18.2 (758) combinations.</p>
-      <p class="note">Some combinations may drop packets (with restrictions). For the detailed support status of each protocol, see the compatibility matrix in <a href="https://github.com/DetergentMC/DetergentMC/blob/main/docs/VERSIONS.md">docs/VERSIONS.md</a> in the repository. No combination has been checked with a real game client yet.</p>
-      <p class="note">This image was made for the range from the 1.16 series to the 26 series; 1.15.x and earlier are not included yet. See the table above for the latest support status.</p>
+      <p class="sub">Which player versions can connect to which server versions. No extra plugin such as ViaVersion is needed. Newer players can join older servers, but some combinations of older players on newer servers cannot join.</p>
+      <p class="legend"><span class="check sm" aria-hidden="true">✓</span> Can join (no extra plugin) <span class="partial sm" aria-hidden="true">△</span> Only some combinations can join <span class="cross sm" aria-hidden="true">✕</span> Cannot join</p>
+      <p class="note">△ cells mix joinable and non-joinable combinations within the group. A 1.16.x client can join a 1.17 server (755) but not a 1.17.1 server (756). Within 1.17.x, everything joins except a 1.17 client on a 1.17.1 server.</p>
+      <p class="note">The 26.x ✕ marks are confirmed for old clients on a 26.1 (775) server. Combinations of 26.3 (777) / 26.2 (776) servers with old clients are unconfirmed, as are the 26.2 (776) and 1.18.2 (758) cells.</p>
+      <p class="note">Some combinations drop packets (limited support). For per-protocol details, see the matrix in <a href="https://github.com/DetergentMC/DetergentMC/blob/main/docs/VERSIONS.md">docs/VERSIONS.md</a>. No combination has been checked with a real game client yet.</p>
+      <p class="note">This image covers 1.16 to 26.x; 1.15 and earlier are not included yet. See the tables above for the current state.</p>
       <figure class="matrix-figure">
-        <img src="matrix.svg" alt="Compatibility matrix (server version × player version)" />
-        <figcaption>Image version: <a href="matrix.svg">SVG</a> ／ <a href="matrix.png">PNG</a> (the matrix image is available in Japanese only)</figcaption>
+        <img src="matrix.svg" alt="Compatibility matrix (server version × player versions that can connect)" />
+        <figcaption>Image: <a href="matrix.svg">SVG</a> / <a href="matrix.png">PNG</a></figcaption>
       </figure>
     </section>
 
     <section class="section">
       <h2>Bedrock Edition</h2>
-      <p class="sub">Bedrock supports 63 RakNet protocols (291–2193), covering 1.7.1 to 26.52. It translates Java blocks, biomes, and entities to Bedrock. It listens on UDP port 19132.</p>
+      <p class="sub">Bedrock support covers 63 RakNet protocols (291–2193), from 1.7.1 to 26.52. Java-side blocks, biomes and entities are translated to Bedrock. It listens on UDP port 19132.</p>
       <ul class="facts">
-        <li><strong>Supported:</strong> Bedrock 1.7.1–26.52 (protocols 291–2193). Protocol 2225 (26.60–26.65) is packet-format only. Translation of chunks, block states, and entities; chat, movement, attacks, and interaction supported.</li>
-        <li><strong>Not supported:</strong> Bedrock 26.60–26.65 (protocol 2225) is NetherNet-based, so real clients cannot connect yet; only the packet format is supported. A connecting client receives an unsupported disconnect message. Inventory is also unsupported.</li>
+        <li><strong>Supported:</strong> Bedrock 1.7.1–26.52 (protocols 291–2193). Protocol 2225 (26.60–26.65) is packet-format only. Chunk, block state and entity translation, plus chat, movement, attacks and interaction.</li>
+        <li><strong>Not supported:</strong> Bedrock 26.60–26.65 (protocol 2225) is NetherNet-based, so real clients cannot connect; only the packet format is handled and connecting clients get an unsupported-version disconnect. Inventory is also unsupported.</li>
       </ul>
     </section>
 
     <section class="section">
-      <h2>Future plans</h2>
+      <h2>Roadmap</h2>
       <div class="compare">
         <table class="versions">
           <thead><tr><th>Version</th><th>Status</th><th>Notes</th></tr></thead>
           <tbody>
-            <tr><td>1.6.x and earlier (1.0–1.6.x)</td><td><span class="badge plan">Planned</span></td><td>The descent from 578, one version at a time, has reached 1.7.2 (protocol 4). 1.6.4 and earlier use a different framing generation, so they will be handled as a separate front end</td></tr>
-            <tr><td>April Fools versions (2.0, 15w14a, 20w14∞, 24w14potato, 25w14craftmine, etc.)</td><td><span class="badge plan">Planned</span></td><td>Because both the protocol and the contents differ from normal releases, each needs its own dedicated support</td></tr>
+            <tr><td>26.3 in build 3, and 26.4+</td><td><span class="badge plan">Planned</span></td><td>26.3 (777) is already in build 2; it joins the 103-release line-up in the next build</td></tr>
+            <tr><td>April Fools releases (2.0, 15w14a, 20w14∞, 24w14potato, 25w14craftmine, etc.)</td><td><span class="badge plan">Planned</span></td><td>Both protocol and content differ from normal releases, so each needs dedicated support</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">Development branches for each version can be found in the repository's branch list.</p>
+      <p class="note">Per-version development branches are listed in the repository's branch list.</p>
     </section>
   </main>
+
   <footer>
     <div class="footgrid">
       <div>

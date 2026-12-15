@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>対応バージョン — DetergentMC</title>
-  <meta name="description" content="DetergentMC の対応バージョン一覧。1.8 から 26.3 まで 50 プロトコルに対応済み。1.7 系は実装完了・最終検証中。">
+  <meta name="description" content="DetergentMC の対応バージョン一覧。1.0.0 から 26.2 まで103バージョン・64プロトコルに対応済み。26.3 はビルド2に収録。">
   <meta property="og:title" content="対応バージョン — DetergentMC">
-  <meta property="og:description" content="DetergentMC の対応バージョン一覧。1.8 から 26.3 まで 50 プロトコルに対応済み。1.7 系は実装完了・最終検証中。">
+  <meta property="og:description" content="DetergentMC の対応バージョン一覧。1.0.0 から 26.2 まで103バージョン・64プロトコルに対応済み。26.3 はビルド2に収録。">
   <meta property="og:type" content="website">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -32,73 +32,99 @@
 
     <section class="page-head">
       <h1>対応バージョン</h1>
-      <p class="lead">1.8 から 26.3 まで、<strong>50 プロトコル</strong>に対応済みです。クライアント × サーバーは 50 × 50 = <strong>2,500 通り</strong>です。1.7 系（1.7.2〜1.7.10、プロトコル 4・5）は実装が完了し、最終検証を進めています。最終目標は 1.0 から最新までの全バージョン対応です。</p>
+      <p class="lead">1.0.0 から 26.2 まで、<strong>103 バージョン・64 プロトコル</strong>に対応済みです。同じプロトコルを共有する版（例：1.8〜1.8.9）は1行にまとめています。26.3（プロトコル 777）はビルド2に収録済みで、ビルド3の103版にはまだ含まれていません。</p>
       <p class="legend"><span class="badge done">対応済</span> プロトコルレベルで検証済み <span class="badge wip">作業中</span> 実装中 <span class="badge plan">予定</span> 未着手</p>
-      <p class="note">「対応済」はプロトコルレベルの検証（偽クライアントと本物のバニラサーバーによるテスト）が通っている状態です。本物のゲームクライアントでの確認は、まだどの組み合わせも行っていません。2,500 通りのうち、統合テストで確認済みなのは一部です（版ごとの最終検証で、新規の組み合わせと全回帰セルを確認しています。1.8 系の最終検証では 71 セルが合格しました）。残りは単体テストで確認しています。</p>
+      <p class="note">「対応済」はプロトコルレベルの検証（偽クライアントと本物のバニラサーバーによるテスト）が通っている状態です。本物のゲームクライアントでの確認は、まだどの組み合わせも行っていません。クライアント × サーバーの全組み合わせが統合テスト済みなわけではなく、一部は単体テストで確認しています。ダウンロードは<a href="download.html">ダウンロードページ</a>から、バージョンごとの jar（中身は全バージョン共通の1ファイル）で配布しています。</p>
     </section>
 
     <section class="section">
-      <h2>Java Edition</h2>
+      <h2>Java Edition（Netty 世代：1.7.2〜26.3）</h2>
+      <p class="sub">通常のポート（既定 25565）で受け付けます。</p>
       <div class="compare">
         <table class="versions">
           <thead><tr><th>バージョン</th><th>プロトコル</th><th>状態</th><th>Java</th><th>リソースパック形式</th><th>備考</th></tr></thead>
           <tbody>
-            <tr><td>1.7.2 / 1.7.3 / 1.7.4 / 1.7.5</td><td>4</td><td><span class="badge wip">作業中</span></td><td>8</td><td>1</td><td>実装完了・最終検証待ち</td></tr>
-            <tr><td>1.7.6 / 1.7.7 / 1.7.8 / 1.7.9 / 1.7.10</td><td>5</td><td><span class="badge wip">作業中</span></td><td>8</td><td>1</td><td>実装完了・最終検証待ち</td></tr>
-            <tr><td>1.8 〜 1.8.9</td><td>47</td><td><span class="badge done">対応済</span></td><td>8</td><td>1</td><td>1.8 系の全 10 版が同じプロトコルを共有。1.9 系とはチャンク・メタデータの形式が異なる</td></tr>
-            <tr><td>1.9</td><td>107</td><td><span class="badge done">対応済</span></td><td>8</td><td>2</td><td>1.9.1 以降とは Join Game の形式が一部異なる</td></tr>
-            <tr><td>1.9.1</td><td>108</td><td><span class="badge done">対応済</span></td><td>8</td><td>2</td><td>1.9.2 とワイヤ形式が同一</td></tr>
+            <tr><td>1.7.2 / 1.7.3 / 1.7.4 / 1.7.5</td><td>4</td><td><span class="badge done">対応済</span></td><td>8</td><td>1</td><td>リソースパックはプラグインメッセージ（MC|RPack）で配送</td></tr>
+            <tr><td>1.7.6 / 1.7.7 / 1.7.8 / 1.7.9 / 1.7.10</td><td>5</td><td><span class="badge done">対応済</span></td><td>8</td><td>1</td><td>同上</td></tr>
+            <tr><td>1.8 〜 1.8.9</td><td>47</td><td><span class="badge done">対応済</span></td><td>8</td><td>1</td><td>1.8系の全10版が同じプロトコルを共有</td></tr>
+            <tr><td>1.9</td><td>107</td><td><span class="badge done">対応済</span></td><td>8</td><td>2</td><td>1.9.1以降とはJoin Gameの形式が一部異なる</td></tr>
+            <tr><td>1.9.1</td><td>108</td><td><span class="badge done">対応済</span></td><td>8</td><td>2</td><td>1.9.2とワイヤ形式が同一</td></tr>
             <tr><td>1.9.2</td><td>109</td><td><span class="badge done">対応済</span></td><td>8</td><td>2</td><td></td></tr>
             <tr><td>1.9.3 / 1.9.4</td><td>110</td><td><span class="badge done">対応済</span></td><td>8</td><td>2</td><td></td></tr>
-            <tr><td>1.10 / 1.10.1 / 1.10.2</td><td>210</td><td><span class="badge done">対応済</span></td><td>8</td><td>2</td><td>1.10 系の全版が同じプロトコルを共有</td></tr>
+            <tr><td>1.10 / 1.10.1 / 1.10.2</td><td>210</td><td><span class="badge done">対応済</span></td><td>8</td><td>2</td><td>1.10系の全版が同じプロトコルを共有</td></tr>
             <tr><td>1.11</td><td>315</td><td><span class="badge done">対応済</span></td><td>8</td><td>3</td><td></td></tr>
             <tr><td>1.11.1 / 1.11.2</td><td>316</td><td><span class="badge done">対応済</span></td><td>8</td><td>3</td><td>両版が同じプロトコルを共有</td></tr>
-            <tr><td>1.12</td><td>335</td><td><span class="badge done">対応済</span></td><td>8</td><td>3</td><td>Flattening 以前の世代。ブロックは数値 ID＋メタデータ</td></tr>
-            <tr><td>1.12.1</td><td>338</td><td><span class="badge done">対応済</span></td><td>8</td><td>3</td><td>1.12.2 とは Keep Alive の形式だけが異なる</td></tr>
-            <tr><td>1.12.2</td><td>340</td><td><span class="badge done">対応済</span></td><td>8</td><td>3</td><td></td></tr>
-            <tr><td>1.13</td><td>393</td><td><span class="badge done">対応済</span></td><td>8</td><td>4</td><td>Flattening が導入された世代</td></tr>
-            <tr><td>1.13.1</td><td>401</td><td><span class="badge done">対応済</span></td><td>8</td><td>4</td><td>1.13.2 とはスロットの形式だけが異なる</td></tr>
+            <tr><td>1.12</td><td>335</td><td><span class="badge done">対応済</span></td><td>8</td><td>3</td><td>Flattening以前の世代。ブロックは数値ID＋メタデータ</td></tr>
+            <tr><td>1.12.1</td><td>338</td><td><span class="badge done">対応済</span></td><td>8</td><td>3</td><td>1.12.2とはKeep Aliveの形式だけが異なる</td></tr>
+            <tr><td>1.12.2</td><td>340</td><td><span class="badge done">対応済</span></td><td>8</td><td>3</td><td>データパックが無いためtriggerブリッジは使えない</td></tr>
+            <tr><td>1.13</td><td>393</td><td><span class="badge done">対応済</span></td><td>8</td><td>4</td><td>Flatteningが導入された世代</td></tr>
+            <tr><td>1.13.1</td><td>401</td><td><span class="badge done">対応済</span></td><td>8</td><td>4</td><td>1.13.2とはスロットの形式だけが異なる</td></tr>
             <tr><td>1.13.2</td><td>404</td><td><span class="badge done">対応済</span></td><td>8</td><td>4</td><td></td></tr>
-            <tr><td>1.14</td><td>477</td><td><span class="badge done">対応済</span></td><td>8</td><td>4</td><td>1.14.1 とワイヤ形式が同一</td></tr>
-            <tr><td>1.14.1</td><td>480</td><td><span class="badge done">対応済</span></td><td>8</td><td>4</td><td>1.14.2 とワイヤ形式が同一</td></tr>
+            <tr><td>1.14</td><td>477</td><td><span class="badge done">対応済</span></td><td>8</td><td>4</td><td>1.14.1とワイヤ形式が同一</td></tr>
+            <tr><td>1.14.1</td><td>480</td><td><span class="badge done">対応済</span></td><td>8</td><td>4</td><td>1.14.2とワイヤ形式が同一</td></tr>
             <tr><td>1.14.2</td><td>485</td><td><span class="badge done">対応済</span></td><td>8</td><td>4</td><td></td></tr>
             <tr><td>1.14.3</td><td>490</td><td><span class="badge done">対応済</span></td><td>8</td><td>4</td><td></td></tr>
-            <tr><td>1.14.4</td><td>498</td><td><span class="badge done">対応済</span></td><td>8</td><td>4</td><td>1.15 系とはパケット・形式が異なる</td></tr>
-            <tr><td>1.15</td><td>573</td><td><span class="badge done">対応済</span></td><td>8</td><td>5</td><td>1.15 系はワイヤ形式が共通</td></tr>
+            <tr><td>1.14.4</td><td>498</td><td><span class="badge done">対応済</span></td><td>8</td><td>4</td><td>1.15系とはパケット・形式が異なる</td></tr>
+            <tr><td>1.15</td><td>573</td><td><span class="badge done">対応済</span></td><td>8</td><td>5</td><td>1.15系はワイヤ形式が共通</td></tr>
             <tr><td>1.15.1</td><td>575</td><td><span class="badge done">対応済</span></td><td>8</td><td>5</td><td></td></tr>
             <tr><td>1.15.2</td><td>578</td><td><span class="badge done">対応済</span></td><td>8</td><td>5</td><td></td></tr>
             <tr><td>1.16</td><td>735</td><td><span class="badge done">対応済</span></td><td>8</td><td>5</td><td></td></tr>
             <tr><td>1.16.1</td><td>736</td><td><span class="badge done">対応済</span></td><td>8</td><td>5</td><td></td></tr>
             <tr><td>1.16.2</td><td>751</td><td><span class="badge done">対応済</span></td><td>8</td><td>6</td><td></td></tr>
             <tr><td>1.16.3</td><td>753</td><td><span class="badge done">対応済</span></td><td>8</td><td>6</td><td></td></tr>
-            <tr><td>1.16.4 / 1.16.5</td><td>754</td><td><span class="badge done">対応済</span></td><td>8</td><td>6</td><td></td></tr>
+            <tr><td>1.16.4 / 1.16.5</td><td>754</td><td><span class="badge done">対応済</span></td><td>8</td><td>6</td><td>両版が同じプロトコルを共有</td></tr>
             <tr><td>1.17</td><td>755</td><td><span class="badge done">対応済</span></td><td>16</td><td>7</td><td></td></tr>
             <tr><td>1.17.1</td><td>756</td><td><span class="badge done">対応済</span></td><td>16</td><td>7</td><td></td></tr>
-            <tr><td>1.18 / 1.18.1</td><td>757</td><td><span class="badge done">対応済</span></td><td>16</td><td>8</td><td></td></tr>
+            <tr><td>1.18 / 1.18.1</td><td>757</td><td><span class="badge done">対応済</span></td><td>16</td><td>8</td><td>両版が同じプロトコルを共有</td></tr>
             <tr><td>1.18.2</td><td>758</td><td><span class="badge done">対応済</span></td><td>17</td><td>8</td><td>設定フェーズなし。旧式チャット（署名なし）</td></tr>
             <tr><td>1.19</td><td>759</td><td><span class="badge done">対応済</span></td><td>17</td><td>9</td><td>署名付きチャットはここで導入（初代インライン署名形式）</td></tr>
-            <tr><td>1.19.1 / 1.19.2</td><td>760</td><td><span class="badge done">対応済</span></td><td>17</td><td>9</td><td>1パックで両バージョン共用。チャットの署名形式が759と異なる</td></tr>
+            <tr><td>1.19.1 / 1.19.2</td><td>760</td><td><span class="badge done">対応済</span></td><td>17</td><td>9</td><td>チャットの署名形式が759と異なる</td></tr>
             <tr><td>1.19.3</td><td>761</td><td><span class="badge done">対応済</span></td><td>17</td><td>12</td><td></td></tr>
             <tr><td>1.19.4</td><td>762</td><td><span class="badge done">対応済</span></td><td>17</td><td>13</td><td>1.19系の土台。設定フェーズなし</td></tr>
             <tr><td>1.20 / 1.20.1</td><td>763</td><td><span class="badge done">対応済</span></td><td>17</td><td>15</td><td>最初の対応バージョン</td></tr>
             <tr><td>1.20.2</td><td>764</td><td><span class="badge done">対応済</span></td><td>17</td><td>18</td><td></td></tr>
-            <tr><td>1.20.3 / 1.20.4</td><td>765</td><td><span class="badge done">対応済</span></td><td>17</td><td>22</td><td></td></tr>
+            <tr><td>1.20.3 / 1.20.4</td><td>765</td><td><span class="badge done">対応済</span></td><td>17</td><td>22</td><td>既定の内部サーバーバージョンは1.20.4</td></tr>
             <tr><td>1.20.5 / 1.20.6</td><td>766</td><td><span class="badge done">対応済</span></td><td>21</td><td>32</td><td>アイテムがデータコンポーネント方式に</td></tr>
             <tr><td>1.21 / 1.21.1</td><td>767</td><td><span class="badge done">対応済</span></td><td>21</td><td>34</td><td></td></tr>
             <tr><td>1.21.2 / 1.21.3</td><td>768</td><td><span class="badge done">対応済</span></td><td>21</td><td>42</td><td></td></tr>
             <tr><td>1.21.4</td><td>769</td><td><span class="badge done">対応済</span></td><td>21</td><td>46</td><td></td></tr>
             <tr><td>1.21.5</td><td>770</td><td><span class="badge done">対応済</span></td><td>21</td><td>55</td><td></td></tr>
             <tr><td>1.21.6</td><td>771</td><td><span class="badge done">対応済</span></td><td>21</td><td>63</td><td></td></tr>
-            <tr><td>1.21.7 / 1.21.8</td><td>772</td><td><span class="badge done">対応済</span></td><td>21</td><td>64</td><td>1パックで両バージョン共用</td></tr>
-            <tr><td>1.21.9 / 1.21.10</td><td>773</td><td><span class="badge done">対応済</span></td><td>21</td><td>69</td><td>1パックで両バージョン共用</td></tr>
+            <tr><td>1.21.7 / 1.21.8</td><td>772</td><td><span class="badge done">対応済</span></td><td>21</td><td>64</td><td></td></tr>
+            <tr><td>1.21.9 / 1.21.10</td><td>773</td><td><span class="badge done">対応済</span></td><td>21</td><td>69</td><td></td></tr>
             <tr><td>1.21.11</td><td>774</td><td><span class="badge done">対応済</span></td><td>21</td><td>75</td><td></td></tr>
-            <tr><td>26.1 / 26.1.1 / 26.1.2</td><td>775</td><td><span class="badge done">対応済</span></td><td>25</td><td>84</td><td>26.1.1 / 26.1.2 も同じプロトコル 775 を共有</td></tr>
-            <tr><td>26.2</td><td>776</td><td><span class="badge done">対応済</span></td><td>25</td><td>88</td><td>Chaos Cubed。2026-06-16 リリース。データバージョン 4903</td></tr>
-            <tr><td>26.3</td><td>777</td><td><span class="badge done">対応済</span></td><td>25</td><td>97</td><td>ファットjarで起動確認済み</td></tr>
+            <tr><td>26.1 / 26.1.1 / 26.1.2</td><td>775</td><td><span class="badge done">対応済</span></td><td>25</td><td>84</td><td>3版とも同じプロトコルを共有</td></tr>
+            <tr><td>26.2</td><td>776</td><td><span class="badge done">対応済</span></td><td>25</td><td>88</td><td>Chaos Cubed。2026-06-16リリース</td></tr>
+            <tr><td>26.3</td><td>777</td><td><span class="badge done">対応済</span></td><td>25</td><td>97</td><td>ビルド2に収録（ビルド3の103版には未収録）。ファットjarで起動確認済み</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">759 と 760 はリソースパック形式がどちらも 9 ですが、ファイルは別です。Java の要件は内部サーバーを動かすときのものです。クライアント側は各バージョンのバニラと同じ要件です。1.7 系はリソースパック専用のパケットが無い世代のため、プラグインメッセージ（MC|RPack）で配送します。</p>
+      <p class="note">759 と 760 はリソースパック形式がどちらも 9 ですが、ファイルは別です。Java の要件は内部サーバーを動かすときのものです。クライアント側は各バージョンのバニラと同じ要件です。</p>
+    </section>
+
+    <section class="section">
+      <h2>Java Edition（レガシー世代：1.0.0〜1.6.4）</h2>
+      <p class="sub">Netty 以前の世代はフレーミングそのものが異なるため、レガシー専用フロントエンド（既定ポート 25568、offline 前提）で受け付けます。プロトコル番号は Netty 世代とは別体系です（例：レガシーの 47 は 1.4.2、Netty 世代の 47 は 1.8 系）。1.2.4 以下は Mojang の配布（piston-meta）に無いため、内部サーバーの jar は手動配置が必要です。</p>
+      <div class="compare">
+        <table class="versions">
+          <thead><tr><th>バージョン</th><th>プロトコル</th><th>状態</th><th>Java</th><th>リソースパック形式</th><th>備考</th></tr></thead>
+          <tbody>
+            <tr><td>1.0.0</td><td>22</td><td><span class="badge done">対応済</span></td><td>8</td><td>—</td><td>対応範囲の最古。平文ログイン、offline前提</td></tr>
+            <tr><td>1.1</td><td>23</td><td><span class="badge done">対応済</span></td><td>8</td><td>—</td><td>平文ログイン、offline前提</td></tr>
+            <tr><td>1.2.1 / 1.2.2 / 1.2.3</td><td>28</td><td><span class="badge done">対応済</span></td><td>8</td><td>—</td><td>3版ともワイヤ差分ゼロ。平文ログイン</td></tr>
+            <tr><td>1.2.4 / 1.2.5</td><td>29</td><td><span class="badge done">対応済</span></td><td>8</td><td>—</td><td>平文ログイン（暗号化は1.3系から）</td></tr>
+            <tr><td>1.3.1 / 1.3.2</td><td>39</td><td><span class="badge done">対応済</span></td><td>8</td><td>—</td><td>RSA＋AES/CFB8暗号化ログイン</td></tr>
+            <tr><td>1.4.2</td><td>47</td><td><span class="badge done">対応済</span></td><td>8</td><td>—</td><td>旧世代の47（1.8系の47とは別物）</td></tr>
+            <tr><td>1.4.4 / 1.4.5</td><td>49</td><td><span class="badge done">対応済</span></td><td>8</td><td>—</td><td></td></tr>
+            <tr><td>1.4.6 / 1.4.7</td><td>51</td><td><span class="badge done">対応済</span></td><td>8</td><td>—</td><td></td></tr>
+            <tr><td>1.5 / 1.5.1</td><td>60</td><td><span class="badge done">対応済</span></td><td>8</td><td>—</td><td></td></tr>
+            <tr><td>1.5.2</td><td>61</td><td><span class="badge done">対応済</span></td><td>8</td><td>—</td><td></td></tr>
+            <tr><td>1.6.1</td><td>73</td><td><span class="badge done">対応済</span></td><td>8</td><td>1</td><td>リソースパック導入世代</td></tr>
+            <tr><td>1.6.2</td><td>74</td><td><span class="badge done">対応済</span></td><td>8</td><td>1</td><td></td></tr>
+            <tr><td>1.6.4</td><td>78</td><td><span class="badge done">対応済</span></td><td>8</td><td>1</td><td>Netty以前の最終世代</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section class="section">
@@ -130,7 +156,7 @@
         <table class="versions">
           <thead><tr><th>バージョン</th><th>状態</th><th>備考</th></tr></thead>
           <tbody>
-            <tr><td>1.6.x 以前（1.0〜1.6.x）</td><td><span class="badge plan">予定</span></td><td>578 から下へ 1 つずつ遡る作業は 1.7.2（プロトコル 4）まで到達。1.6.4 以前はフレーミングの世代そのものが異なるため、別フロントエンドとして対応する</td></tr>
+            <tr><td>26.3 のビルド3収録・26.4 以降</td><td><span class="badge plan">予定</span></td><td>26.3（777）はビルド2に収録済み。次のビルドで103版の並びに加える</td></tr>
             <tr><td>エイプリルフール版（2.0、15w14a、20w14∞、24w14potato、25w14craftmine など）</td><td><span class="badge plan">予定</span></td><td>通常のリリースとはプロトコルも内容も異なるため、それぞれ専用の対応が必要です</td></tr>
           </tbody>
         </table>
@@ -138,6 +164,7 @@
       <p class="note">バージョンごとの開発ブランチは、リポジトリのブランチ一覧で確認できます。</p>
     </section>
   </main>
+
   <footer>
     <div class="footgrid">
       <div>
