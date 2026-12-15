@@ -238,10 +238,16 @@ public final class DetergentServer {
         }
     }
 
-    /** Picks the version adapter whose Minecraft version matches the config. */
+    /**
+     * Picks the version adapter for the config version. Releases sharing
+     * a protocol with a representative release (e.g. 1.8.8, 1.20) resolve
+     * to that representative's adapter; see
+     * {@link ProtocolVersion#canonicalAdapterVersionFor(String)}.
+     */
     static VersionAdapter selectAdapter(String minecraftVersion) {
+        String canonical = ProtocolVersion.canonicalAdapterVersionFor(minecraftVersion);
         for (VersionAdapter adapter : ServiceLoader.load(VersionAdapter.class)) {
-            if (adapter.minecraftVersion().equals(minecraftVersion)) {
+            if (adapter.minecraftVersion().equals(canonical)) {
                 return adapter;
             }
         }

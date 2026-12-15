@@ -554,4 +554,47 @@ class AdapterDiscoveryTest {
         assertEquals("1.21.6", adapter.minecraftVersion());
         assertEquals(771, adapter.protocolVersion());
     }
+
+    @Test
+    void sharedProtocolVersionsResolveToTheRepresentativeAdapter() {
+        // Releases sharing a protocol with a representative release have
+        // no adapter of their own; naming one in the config must still
+        // select the representative adapter instead of failing.
+        String[][] aliases = {
+            {"1.7.3", "1.7.2", "4"}, {"1.7.4", "1.7.2", "4"}, {"1.7.5", "1.7.2", "4"},
+            {"1.7.6", "1.7.10", "5"}, {"1.7.7", "1.7.10", "5"},
+            {"1.7.8", "1.7.10", "5"}, {"1.7.9", "1.7.10", "5"},
+            {"1.8", "1.8.9", "47"}, {"1.8.1", "1.8.9", "47"}, {"1.8.2", "1.8.9", "47"},
+            {"1.8.3", "1.8.9", "47"}, {"1.8.4", "1.8.9", "47"}, {"1.8.5", "1.8.9", "47"},
+            {"1.8.6", "1.8.9", "47"}, {"1.8.7", "1.8.9", "47"}, {"1.8.8", "1.8.9", "47"},
+            {"1.9.3", "1.9.4", "110"},
+            {"1.10", "1.10.2", "210"}, {"1.10.1", "1.10.2", "210"},
+            {"1.11.1", "1.11.2", "316"},
+            {"1.20", "1.20.1", "763"},
+            {"1.20.3", "1.20.4", "765"},
+        };
+        for (String[] alias : aliases) {
+            VersionAdapter adapter = DetergentServer.selectAdapter(alias[0]);
+            assertEquals(alias[1], adapter.minecraftVersion(),
+                    alias[0] + " should resolve to the " + alias[1] + " adapter");
+            assertEquals(Integer.parseInt(alias[2]), adapter.protocolVersion(),
+                    alias[0] + " protocol");
+        }
+    }
+
+    @Test
+    void discoversThe116To1181Adapters() {
+        String[][] versions = {
+            {"1.16", "735"}, {"1.16.1", "736"}, {"1.16.2", "751"},
+            {"1.16.3", "753"}, {"1.16.4", "754"}, {"1.16.5", "754"},
+            {"1.17", "755"}, {"1.17.1", "756"},
+            {"1.18", "757"}, {"1.18.1", "757"},
+        };
+        for (String[] version : versions) {
+            VersionAdapter adapter = DetergentServer.selectAdapter(version[0]);
+            assertEquals(version[0], adapter.minecraftVersion());
+            assertEquals(Integer.parseInt(version[1]), adapter.protocolVersion(),
+                    version[0] + " protocol");
+        }
+    }
 }

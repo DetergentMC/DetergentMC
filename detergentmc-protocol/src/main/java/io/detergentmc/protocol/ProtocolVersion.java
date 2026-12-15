@@ -411,6 +411,55 @@ public final class ProtocolVersion {
         return V1_20_4;
     }
 
+    /**
+     * Returns the representative version whose adapter serves the given
+     * Minecraft version. Releases that share one protocol with a
+     * representative release have no adapter of their own, so a config
+     * naming e.g. {@code "1.8.8"} or {@code "1.20"} must resolve to the
+     * {@code "1.8.9"} / {@code "1.20.1"} adapter instead of failing the
+     * exact-match adapter lookup. Versions with their own adapter (and
+     * unknown versions) are returned unchanged.
+     */
+    public static String canonicalAdapterVersionFor(String minecraftVersion) {
+        if (minecraftVersion == null) {
+            return null;
+        }
+        switch (minecraftVersion) {
+            case "1.7.3":
+            case "1.7.4":
+            case "1.7.5":
+                return "1.7.2";
+            case "1.7.6":
+            case "1.7.7":
+            case "1.7.8":
+            case "1.7.9":
+                return "1.7.10";
+            case "1.8":
+            case "1.8.1":
+            case "1.8.2":
+            case "1.8.3":
+            case "1.8.4":
+            case "1.8.5":
+            case "1.8.6":
+            case "1.8.7":
+            case "1.8.8":
+                return "1.8.9";
+            case "1.9.3":
+                return "1.9.4";
+            case "1.10":
+            case "1.10.1":
+                return "1.10.2";
+            case "1.11.1":
+                return "1.11.2";
+            case "1.20":
+                return "1.20.1";
+            case "1.20.3":
+                return "1.20.4";
+            default:
+                return minecraftVersion;
+        }
+    }
+
     /** True when the client protocol is older than the given version. */
     public static boolean isOlderThan(int clientProtocol, int version) {
         return clientProtocol < version;
