@@ -1,0 +1,53 @@
+name: Release versioned jars
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag"
+        required: true
+        default: "build-3"
+      title:
+        description: "Release title"
+        required: true
+        default: "DetergentMC ビルド3（103バージョン）"
+      notes:
+        description: "Release notes file in the repository"
+        required: true
+        default: "docs/releases/build-3.md"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Test adapter discovery (including 1.16-1.18.1 and aliases)
+        run: ./gradlew :detergentmc-core:test --tests '*AdapterDiscoveryTest*' --console=plain
+      - name: Build 103 versioned jars
+        run: ./gradlew :detergentmc-core:versionedJars --console=plain
+      - name: Verify jar count and checksums
+        run: |
+          count=$(ls build/libs/DetergentMC-*.jar | wc -l)
+          echo "versioned jars: $count"
+          test "$count" -eq 103
+          cd build/libs
+          sha256sum DetergentMC-*.jar > SHA256SUMS.txt
+          uniq_hashes=$(cut -d' ' -f1 SHA256SUMS.txt | sort -u | wc -l)
+          echo "unique sha256: $uniq_hashes"
+          test "$uniq_hashes" -eq 1
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ inputs.tag }}" \
+            build/libs/DetergentMC-*.jar \
+            build/libs/SHA256SUMS.txt \
+            --title "${{ inputs.title }}" \
+            --notes-file "${{ inputs.notes }}"
