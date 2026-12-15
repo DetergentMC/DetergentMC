@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DetergentMC — バニラを土台にした独自のMinecraftサーバー</title>
-  <meta name="description" content="DetergentMC は Mojang のバニラサーバーを土台にした独自の Minecraft サーバーソフト。独自APIのみで、プラグインは「バブル」と呼ぶ。1.8 から 26.3 まで対応し、過去のバージョンも積極的に開発する。">
+  <meta name="description" content="DetergentMC は Mojang のバニラサーバーを土台にした独自の Minecraft サーバーソフト。独自APIで、プラグインは「バブル」と呼ぶ。1.0.0 から 26.2 まで103バージョン・64プロトコルに対応し（26.3 はビルド2に収録）、過去のバージョンも積極的に開発する。">
   <meta property="og:title" content="DetergentMC — バニラを土台にした独自のMinecraftサーバー">
-  <meta property="og:description" content="DetergentMC は Mojang のバニラサーバーを土台にした独自の Minecraft サーバーソフト。独自APIのみで、プラグインは「バブル」と呼ぶ。1.8 から 26.3 まで対応し、過去のバージョンも積極的に開発する。">
+  <meta property="og:description" content="DetergentMC は Mojang のバニラサーバーを土台にした独自の Minecraft サーバーソフト。独自APIで、プラグインは「バブル」と呼ぶ。1.0.0 から 26.2 まで103バージョン・64プロトコルに対応し（26.3 はビルド2に収録）、過去のバージョンも積極的に開発する。">
   <meta property="og:type" content="website">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -31,11 +31,11 @@
   <main>
 
     <section class="hero">
-      <p class="eyebrow">Minecraft Java Edition · Java · 現在 1.8 〜 26.3 対応</p>
+      <p class="eyebrow">Minecraft Java Edition · Java · 現在 1.0.0 〜 26.2 対応（103バージョン）</p>
       <h1>古いバージョンも、<br>ちゃんと育てるサーバー。</h1>
       <p class="lead">
         DetergentMC は Mojang のバニラサーバーを土台にした、独自の Minecraft サーバーソフトです。<br>
-        API は DetergentMC 独自のものだけ。プラグインは「バブル」と呼びます。<br>
+        API は現在 DetergentMC 独自のものだけ（Spigot / Sponge 互換は開発予定）。プラグインは「バブル」と呼びます。<br>
         新しいバージョンだけでなく、過去のバージョンも積極的に開発します。
       </p>
       <div class="cta">
@@ -49,13 +49,13 @@ INFO  Internal vanilla server on 127.0.0.1:25566</span></pre>
 
     <section class="section">
       <div class="stats">
-        <div><span class="num">50<small>プロトコル</small></span><span class="label">Java 47〜777（1.8〜26.3）</span></div>
-        <div><span class="num">2,500<small>通り</small></span><span class="label">クライアント × サーバー 50 × 50</span></div>
+        <div><span class="num">64<small>プロトコル</small></span><span class="label">Java 1.0.0〜26.2（103バージョン）</span></div>
+        <div><span class="num">103<small>個</small></span><span class="label">バージョン別 jar（ビルド3、全版名分）</span></div>
         <div><span class="num">4,556<small>件</small></span><span class="label">テスト 0失敗・37スキップ</span></div>
         <div><span class="num">63<small>プロトコル</small></span><span class="label">Bedrock 1.7.1〜26.52</span></div>
         <div><span class="num">28<small>個</small></span><span class="label">バージョン別リソースパック</span></div>
       </div>
-      <p class="note">プロトコル数・組み合わせ数は 2026-11-19 時点のものです。Bedrock・リソースパック数は 2026-11-18 時点のものです。テスト件数は 1.8 系までの最終検証（2026-11-19）のものです。テストはプロトコルレベルの検証で、本物のゲームクライアントでの確認はまだ行っていません。詳しくは下の「正直な話」をご覧ください。</p>
+      <p class="note">Java のプロトコル数・バージョン別 jar 数は 2026-12-15 時点のものです（26.3 はビルド2に収録）。Bedrock・リソースパック数は 2026-11-18 時点のものです。テスト件数は 1.8 系までの最終検証（2026-11-19）のものです。テストはプロトコルレベルの検証で、本物のゲームクライアントでの確認はまだ行っていません。詳しくは下の「正直な話」をご覧ください。</p>
     </section>
 
     <section class="section">
@@ -66,10 +66,10 @@ INFO  Internal vanilla server on 127.0.0.1:25566</span></pre>
 
     <section class="section">
       <div class="grid">
-        <a class="card link" href="how.html"><h3>仕組み →</h3><p>プロキシ・内部バニラ・リソースパック配信の3つのポート。バージョン間アダプターと Bedrock 対応の概要。</p></a>
+        <a class="card link" href="how.html"><h3>仕組み →</h3><p>プロキシ・内部バニラ・リソースパック配信・レガシー世代のポート構成。バージョン間アダプターと Bedrock 対応の概要。</p></a>
         <a class="card link" href="products.html"><h3>製品 →</h3><p>DetergentMC 本体と、プラグイン「バブル」について。無料・公開前提のプロジェクトです。</p></a>
-        <a class="card link" href="versions.html"><h3>対応バージョン →</h3><p>1.8 から 26.3 まで（1.7 系は最終検証中）の対応状況、Java の要件、リソースパック形式の一覧。</p></a>
-        <a class="card link" href="roadmap.html"><h3>ロードマップ →</h3><p>1.20.4 から始めて 1.21.11、1.19 系、26.1、26.2、1.18.2、1.18／1.18.1、1.17 系、1.16 系、26.3 へ。さらに 1.15 系から 1.8 系まで遡り、1.7 系は実装完了・最終検証中。Bedrock は 1.7.1 まで対応済み。次は 1.6.x 以前か、NetherNet か、実機テストか。</p></a>
+        <a class="card link" href="versions.html"><h3>対応バージョン →</h3><p>1.0.0 から 26.2 まで103バージョン・64プロトコルの対応状況（26.3 はビルド2に収録）、Java の要件、リソースパック形式の一覧。</p></a>
+        <a class="card link" href="roadmap.html"><h3>ロードマップ →</h3><p>1.20.4 から始めて最新側と過去側の両方へ進み、1.0.0 から 26.2 までの103バージョンが揃いました。Bedrock は 1.7.1 まで対応済み。次は Spigot / Sponge 互換、NetherNet、実機テストなど。</p></a>
       </div>
     </section>
 

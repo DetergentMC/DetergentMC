@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ロードマップ — DetergentMC</title>
-  <meta name="description" content="DetergentMC のこれまでの道のりと今後の予定。1.20.4 から 1.21.11、1.19 系、26.1、26.2、1.18 系、1.17 系、1.16 系、26.3、1.15 系・1.14 系、1.13 系・1.12 系、1.11 系・1.10・1.9 系、1.8 系へ。1.7 系は実装完了・最終検証中。Bedrock は 1.7.1 まで対応済み。次は 1.6.x 以前か、NetherNet か、実機テストか。">
+  <meta name="description" content="DetergentMC のこれまでの道のりと今後の予定。1.20.4 から最新側と過去側の両方へ進み、1.0.0 から 26.2 までの103バージョン・64プロトコルが揃いました。Bedrock は 1.7.1 まで対応済み。次は Spigot / Sponge 互換、NetherNet、実機テストなど。">
   <meta property="og:title" content="ロードマップ — DetergentMC">
-  <meta property="og:description" content="DetergentMC のこれまでの道のりと今後の予定。1.20.4 から 1.21.11、1.19 系、26.1、26.2、1.18 系、1.17 系、1.16 系、26.3、1.15 系・1.14 系、1.13 系・1.12 系、1.11 系・1.10・1.9 系、1.8 系へ。1.7 系は実装完了・最終検証中。Bedrock は 1.7.1 まで対応済み。次は 1.6.x 以前か、NetherNet か、実機テストか。">
+  <meta property="og:description" content="DetergentMC のこれまでの道のりと今後の予定。1.20.4 から最新側と過去側の両方へ進み、1.0.0 から 26.2 までの103バージョン・64プロトコルが揃いました。Bedrock は 1.7.1 まで対応済み。次は Spigot / Sponge 互換、NetherNet、実機テストなど。">
   <meta property="og:type" content="website">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -32,7 +32,7 @@
 
     <section class="page-head">
       <h1>ロードマップ</h1>
-      <p class="lead">1.20.4 から始めて、1.21.11 まで進み、1.19 系へ遡り、26.1、26.2 を経て、1.18 系・1.17 系・1.16 系へ遡り、26.3 まで来ました。さらに 578（1.15.2）から下へ遡り、1.8 系まで対応し、1.7 系も実装が完了しました。最終目標は 1.0 から最新までの全バージョン対応です。</p>
+      <p class="lead">1.20.4 から始めて、1.21.11 まで進み、1.19 系へ遡り、26.1、26.2 を経て、1.18 系・1.17 系・1.16 系へ遡り、26.3 まで来ました。さらに 578（1.15.2）から下へ遡り、レガシー世代を経て 1.0.0 まで到達しました。1.0.0 から 26.2 までの103バージョン・64プロトコル対応済みです（26.3 はビルド2に収録）。</p>
     </section>
 
     <section class="section">
@@ -98,6 +98,16 @@
           <h3>1.11 系から 1.7 系へ</h3>
           <p>316・315（1.11 系）、210（1.10）、110・109・108・107（1.9 系）、47（1.8 系）まで最終検証を完了。1.7 系（5・4）は実装が完了し、最終検証を進めています。</p>
         </div>
+        <div class="phase">
+          <span class="phase-no">2026-11-20</span>
+          <h3>レガシー世代を経て 1.0.0 まで</h3>
+          <p>Netty 以前の 1.6.4〜1.0.0 は別フロントエンド（既定ポート 25568、offline 前提）で対応し、1.0 から 26.2 までの全製品版が揃いました。</p>
+        </div>
+        <div class="phase">
+          <span class="phase-no">2026-12-15</span>
+          <h3>ビルド3：103バージョン分の jar を公開</h3>
+          <p>1.0.0〜26.2 の全版名103個のバージョン別 jar を GitHub Releases と公式サイトのダウンロードページで公開しました。最初のオリジナルバブル「泡占い AwaFortune」も作成しました。</p>
+        </div>
       </div>
     </section>
 
@@ -105,7 +115,7 @@
       <h2>今後 — まだ決まっていません</h2>
       <p class="sub">次に何をするかは、まだ決まっていません。候補は次の 3 つです。</p>
       <ol class="steps">
-        <li><strong>さらに過去へ進む（1.6.x 以前）</strong> — 578 から下へ遡る作業は 1.7.2（プロトコル 4）まで到達しました。1.6.4 以前はフレーミングの世代そのものが異なるため、別フロントエンドとして対応します。</li>
+        <li><strong>Spigot / Sponge 互換</strong> — バブルに加えて、Spigot / Sponge プラグイン向けの互換層を開発予定です。まずはプラグイン読み込み・コマンド・参加／退出／チャットイベントなどからで、ブロック設置系の API は今の土台では対象外です。</li>
         <li><strong>NetherNet に対応する</strong> — Bedrock 26.60〜26.65（プロトコル 2225）はパケット形式のみ対応済み。残るは WebRTC トランスポートで、ネイティブライブラリの選択が必要です。</li>
         <li><strong>実機テスト</strong> — 本物のゲームクライアントでの確認。まだどの組み合わせも行っていません。2人同時参加の確認が最も重要な残りの検証です。</li>
       </ol>

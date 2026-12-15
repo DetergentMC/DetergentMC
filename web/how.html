@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>仕組み — DetergentMC</title>
-  <meta name="description" content="DetergentMC の仕組み。プロキシ・内部バニラ・リソースパック配信の3つのポートと、バージョン間アダプター、Bedrock 対応の概要。">
+  <meta name="description" content="DetergentMC の仕組み。プロキシ・内部バニラ・リソースパック配信・レガシー世代のポート構成と、バージョン間アダプター、Bedrock 対応の概要。">
   <meta property="og:title" content="仕組み — DetergentMC">
-  <meta property="og:description" content="DetergentMC の仕組み。プロキシ・内部バニラ・リソースパック配信の3つのポートと、バージョン間アダプター、Bedrock 対応の概要。">
+  <meta property="og:description" content="DetergentMC の仕組み。プロキシ・内部バニラ・リソースパック配信・レガシー世代のポート構成と、バージョン間アダプター、Bedrock 対応の概要。">
   <meta property="og:type" content="website">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -36,17 +36,22 @@
     </section>
 
     <section class="section">
-      <h2>3つのポート</h2>
+      <h2>ポート構成</h2>
       <div class="diagram">
         <div class="box highlight">
           <h3>プロキシ — 25565</h3>
           <p>プレイヤーが接続する入口です。クライアントのバージョンを見て、対応するアダプターに振り分けます。</p>
-          <div class="layer">バージョン間アダプター（4〜777）</div>
+          <div class="layer">バージョン間アダプター（Netty 世代 4〜777）</div>
         </div>
         <div class="box">
           <h3>内部バニラ — 25566</h3>
           <p>Mojang のバニラサーバーを子プロセスとして動かします。ワールド生成・チャンク・ティックはすべてバニラの仕事です。</p>
           <div class="layer">Mojang バニラサーバー（Java）</div>
+        </div>
+        <div class="box">
+          <h3>レガシー世代 — 25568</h3>
+          <p>Netty 以前の 1.0.0〜1.6.4 用の別フロントエンドです。offline 前提で、1.2.4 以下はバニラ jar の手動配置が必要です。</p>
+          <div class="layer">レガシー世代（1.0.0〜1.6.4）</div>
         </div>
         <div class="box">
           <h3>リソースパック — 25567</h3>
