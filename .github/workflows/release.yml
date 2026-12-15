@@ -28,6 +28,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Make gradlew executable
+        run: chmod +x gradlew
       - name: Test adapter discovery (including 1.16-1.18.1 and aliases)
         run: ./gradlew :detergentmc-core:test --tests '*AdapterDiscoveryTest*' --console=plain
       - name: Build 103 versioned jars
