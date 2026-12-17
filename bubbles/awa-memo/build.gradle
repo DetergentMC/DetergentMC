@@ -1,0 +1,10 @@
+// AwaMemo: DetergentMC official Bubble.
+// Build it with: ./gradlew :bubbles:awa-memo:build
+dependencies {
+    implementation project(':detergentmc-api')
+}
+
+jar {
+    archiveBaseName = 'awa-memo'
+    archiveVersion = '1.0.0'
+}

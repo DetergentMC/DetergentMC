@@ -5,6 +5,7 @@ import io.detergentmc.api.BubbleInfo;
 import io.detergentmc.api.CommandRegistry;
 import io.detergentmc.api.Config;
 import io.detergentmc.api.EventBus;
+import io.detergentmc.api.Scheduler;
 import io.detergentmc.api.Server;
 import io.detergentmc.api.Translator;
 import java.nio.file.Path;
@@ -20,6 +21,7 @@ public final class BubbleContextImpl implements BubbleContext {
     private final CommandRegistry commands;
     private final Server server;
     private final Path dataFolder;
+    private final BubbleScheduler scheduler;
 
     public BubbleContextImpl(BubbleInfo info, Config config, Translator translator,
             EventBus events, CommandRegistry commands, Server server, Path dataFolder) {
@@ -30,6 +32,7 @@ public final class BubbleContextImpl implements BubbleContext {
         this.commands = commands;
         this.server = server;
         this.dataFolder = dataFolder;
+        this.scheduler = new BubbleScheduler(info.id());
     }
 
     @Override
@@ -70,5 +73,15 @@ public final class BubbleContextImpl implements BubbleContext {
     @Override
     public Path dataFolder() {
         return dataFolder;
+    }
+
+    @Override
+    public Scheduler scheduler() {
+        return scheduler;
+    }
+
+    /** バブル無効化時にスケジューラを止める（BubbleLoader が呼ぶ）。 */
+    public void closeScheduler() {
+        scheduler.close();
     }
 }

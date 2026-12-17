@@ -196,6 +196,8 @@ public final class DetergentServer {
      */
     public static DetergentServer create(Path workingDir) throws IOException {
         Files.createDirectories(workingDir.resolve("bubbles"));
+        // 公式バブル5種を初回だけ展開する（削除済みは復活させない）。
+        OfficialBubbles.extractBundledBubbles(workingDir.resolve("bubbles"));
         Files.createDirectories(workingDir.resolve("locales"));
         Files.createDirectories(workingDir.resolve("data"));
 
@@ -224,6 +226,19 @@ public final class DetergentServer {
 
         return new DetergentServer(
                 workingDir, config, translator, events, commands, server, bubbleLoader);
+    }
+
+    /**
+     * 権限判定を作る。detergentmc.yml の permissions.ops に名前がある
+     * プレイヤーは全権限、permissions.default の一覧は全員に与える。
+     * それ以外は権限なし（最小の権限モデル）。
+     */
+    static java.util.function.BiPredicate<String, String> permissionChecker(YamlConfig config) {
+        java.util.Set<String> ops = new java.util.HashSet<>();
+        config.getStringList("permissions.ops").forEach(name -> ops.add(name.toLowerCase(java.util.Locale.ROOT)));
+        java.util.Set<String> defaults = new java.util.HashSet<>(config.getStringList("permissions.default"));
+        return (name, permission) -> ops.contains(name.toLowerCase(java.util.Locale.ROOT))
+                || defaults.contains(permission) || defaults.contains("*");
     }
 
     private static void copyDefaultResource(String resource, Path target) throws IOException {
@@ -340,8 +355,10 @@ public final class DetergentServer {
                 dataDir.resolve("player-locales.properties"), translator.defaultLocale());
         playerRegistry = new PlayerRegistry(
                 localeStore, translator.defaultLocale(), vanillaHost::sendCommand);
+        server.setPlayerRegistry(playerRegistry);
         gameBridge = new GameBridge(
                 vanillaHost, events, commands, translator, playerRegistry, dataDir, port);
+        gameBridge.setPermissionChecker(permissionChecker(config));
         vanillaHost.addListener(gameBridge);
         LOG.info(() -> translator.translate("vanilla.starting", minecraftVersion));
         vanillaHost.start();

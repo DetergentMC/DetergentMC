@@ -1,0 +1,10 @@
+// AwaMail: DetergentMC official Bubble.
+// Build it with: ./gradlew :bubbles:awa-mail:build
+dependencies {
+    implementation project(':detergentmc-api')
+}
+
+jar {
+    archiveBaseName = 'awa-mail'
+    archiveVersion = '1.0.0'
+}

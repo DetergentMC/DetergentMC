@@ -1,0 +1,6 @@
+# AwaMemo configuration / AwaMemo の設定
+reminder:
+  # Minutes between reminders for players who have memos (0 = off).
+  # メモがあるプレイヤーへのリマインド間隔（分、0で無効）。
+  minutes: 30
+max-memos: 50

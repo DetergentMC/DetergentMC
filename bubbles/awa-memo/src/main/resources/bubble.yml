@@ -1,0 +1,7 @@
+id: awa-memo
+name: AwaMemo
+version: 1.0.0
+description: Per-player memos with a periodic reminder. / プレイヤーごとのメモと定期リマインド。
+authors: [DetergentMC]
+main: io.detergentmc.bubble.awamemo.AwaMemoBubble
+depends: []

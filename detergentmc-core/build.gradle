@@ -275,8 +275,9 @@ tasks.register('mergeVersionAdapterServices') {
 // adapter-v1_20_2 / adapter-v1_20_5 / adapter-v1_21 / protocol / content)
 // and SnakeYAML are unpacked into a single jar.
 // The vanilla server jar is NOT included - it is still fetched from
-// Mojang on first start - and neither is hello-bubble, which stays a
-// separate jar in run/bubbles/.
+// Mojang on first start. hello-bubble stays a separate jar in
+// run/bubbles/; the five official awa-* Bubbles are bundled as
+// resources and extracted into bubbles/ on first start.
 tasks.register('fatJar', Jar) {
     group = 'build'
     description = 'Builds a self-contained fat jar runnable with java -jar (no classpath needed).'
@@ -367,4 +368,20 @@ tasks.register('versionedJars') {
 tasks.named('build') {
     dependsOn tasks.named('fatJar')
     dependsOn tasks.named('versionedJars')
+}
+
+// Official Bubbles bundled into the fat jar: the five awa-* Bubble jars are
+// copied into official-bubbles/ inside the core resources, and
+// OfficialBubbles extracts them into bubbles/ on first start.
+def officialBubbleProjects = [
+    ':bubbles:awa-fortune', ':bubbles:awa-memo', ':bubbles:awa-mail',
+    ':bubbles:awa-seen', ':bubbles:awa-dice',
+]
+tasks.named('processResources') {
+    officialBubbleProjects.each { dependsOn("${it}:jar") }
+    from(officialBubbleProjects.collect {
+        project(it).tasks.named('jar').flatMap { task -> task.archiveFile }
+    }) {
+        into 'official-bubbles'
+    }
 }

@@ -1,0 +1,8 @@
+# AwaFortune - DetergentMC original Bubble / DetergentMC オリジナルバブル
+id: awa-fortune
+name: AwaFortune
+version: 1.0.0
+description: Daily bubble fortune and visit counter. / 毎日の泡占いと来訪カウンター。
+authors: [DetergentMC]
+main: io.detergentmc.bubble.awafortune.AwaFortuneBubble
+depends: []

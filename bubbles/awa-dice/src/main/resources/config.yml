@@ -1,0 +1,6 @@
+# AwaDice configuration / AwaDice の設定
+broadcast:
+  # Broadcast dice/coin results to everyone online.
+  # サイコロとコインの結果を接続中の全員へ知らせる。
+  enabled: true
+max-faces: 1000

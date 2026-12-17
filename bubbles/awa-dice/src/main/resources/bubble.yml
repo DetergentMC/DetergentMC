@@ -1,0 +1,7 @@
+id: awa-dice
+name: AwaDice
+version: 1.0.0
+description: Dice, coin flip and rock-paper-scissors. / サイコロ・コイン・じゃんけん。
+authors: [DetergentMC]
+main: io.detergentmc.bubble.awadice.AwaDiceBubble
+depends: []

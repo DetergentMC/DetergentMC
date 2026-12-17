@@ -56,7 +56,9 @@ public final class PlayerRegistry {
         UUID uuid = VanillaPlayer.resolveUuid(name, uuidText);
         VanillaPlayer created = new VanillaPlayer(name, uuid, localeStore.localeFor(name), sink);
         VanillaPlayer raced = online.putIfAbsent(name, created);
-        return raced != null ? raced : created;
+        VanillaPlayer result = raced != null ? raced : created;
+        result.setOnline(true);
+        return result;
     }
 
     /** The online player with this name, if any. */
@@ -66,7 +68,11 @@ public final class PlayerRegistry {
 
     /** Removes the player with this name. Returns the removed player, if any. */
     public Optional<VanillaPlayer> remove(String name) {
-        return Optional.ofNullable(online.remove(name));
+        VanillaPlayer removed = online.remove(name);
+        if (removed != null) {
+            removed.setOnline(false);
+        }
+        return Optional.ofNullable(removed);
     }
 
     /** A snapshot of every player currently online. */

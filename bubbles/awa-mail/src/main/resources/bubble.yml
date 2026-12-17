@@ -1,0 +1,7 @@
+id: awa-mail
+name: AwaMail
+version: 1.0.0
+description: Offline mail delivered on join. / 参加時に届くオフライン手紙。
+authors: [DetergentMC]
+main: io.detergentmc.bubble.awamail.AwaMailBubble
+depends: []

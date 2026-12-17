@@ -679,3 +679,11 @@ legacy:
   # MOTD shown in the legacy server list. Empty means server.motd.
   # レガシーのサーバーリストに表示する MOTD。空なら server.motd。
   motd: ""
+
+# Permissions / 権限
+# ops: players with every permission (CommandSender.hasPermission).
+# default: permissions granted to every player.
+# ops: 全権限を持つプレイヤー名。default: 全員に与える権限の一覧。
+permissions:
+  ops: []
+  default: []

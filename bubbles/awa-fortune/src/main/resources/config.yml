@@ -1,0 +1,9 @@
+# AwaFortune configuration / AwaFortune の設定
+welcome:
+  # Send a welcome message with the visit count on join.
+  # 参加時に来訪回数つきの歓迎メッセージを送る。
+  enabled: true
+chat-hint:
+  # Reply with a hint when chat contains the word for fortune-telling.
+  # チャットに「占い」が含まれていたら案内を返す。
+  enabled: true

@@ -57,7 +57,7 @@ public final class LangCommand implements Command {
                     "command.lang.unknown", sender.locale(), args[0]));
             return;
         }
-        VanillaPlayer player = playerSender.player();
+        VanillaPlayer player = playerSender.vanillaPlayer();
         players.localeStore().setLocale(player.name(), locale);
         player.setLocale(locale);
         // The confirmation itself is sent in the newly chosen language.

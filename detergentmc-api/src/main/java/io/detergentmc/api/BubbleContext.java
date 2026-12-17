@@ -32,4 +32,12 @@ public interface BubbleContext {
 
     /** Writable folder for this Bubble's data, e.g. {@code bubbles/<id>/}. */
     Path dataFolder();
+
+    /**
+     * このバブル専用のスケジューラ。バブル無効化時にタスクは自動で
+     * キャンセルされる。
+     */
+    default Scheduler scheduler() {
+        throw new UnsupportedOperationException("scheduler is not available in this context");
+    }
 }

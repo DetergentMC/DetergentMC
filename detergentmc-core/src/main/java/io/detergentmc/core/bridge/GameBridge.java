@@ -2,6 +2,7 @@ package io.detergentmc.core.bridge;
 
 import io.detergentmc.api.EventBus;
 import io.detergentmc.api.PlayerChatEvent;
+import io.detergentmc.api.PlayerCommandEvent;
 import io.detergentmc.api.PlayerJoinEvent;
 import io.detergentmc.api.PlayerLeaveEvent;
 import io.detergentmc.core.LocaleManager;
@@ -54,6 +55,8 @@ public final class GameBridge implements VanillaLogListener {
     private final LocaleManager translator;
     private final PlayerRegistry players;
     private final Path dataDir;
+    private volatile java.util.function.BiPredicate<String, String> permissionChecker =
+            (name, permission) -> false;
     /** Vanilla listen port, for the ready message; {@code null} when unknown. */
     private final Integer port;
 
@@ -136,6 +139,13 @@ public final class GameBridge implements VanillaLogListener {
         return players;
     }
 
+    /** 権限判定（detergentmc.yml の permissions 設定）を結び付ける。 */
+    public void setPermissionChecker(
+            java.util.function.BiPredicate<String, String> permissionChecker) {
+        this.permissionChecker = permissionChecker == null
+                ? (name, permission) -> false : permissionChecker;
+    }
+
     @Override
     public void onLogEvent(VanillaLogEvent event) {
         if (event instanceof VanillaLogEvent.PlayerJoined joined) {
@@ -186,7 +196,13 @@ public final class GameBridge implements VanillaLogListener {
             return;
         }
         VanillaPlayer player = players.getOrCreate(command.player(), "");
-        PlayerCommandSender sender = new PlayerCommandSender(player, translator);
+        PlayerCommandEvent event = new PlayerCommandEvent(player, line);
+        events.fire(event);
+        if (event.isCancelled()) {
+            return;
+        }
+        PlayerCommandSender sender =
+                new PlayerCommandSender(player, translator, permissionChecker);
         commands.dispatch(sender, line);
     }
 

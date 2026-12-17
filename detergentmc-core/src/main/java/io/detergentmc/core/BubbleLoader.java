@@ -100,6 +100,9 @@ public final class BubbleLoader {
             } catch (Exception e) {
                 LOG.log(Level.WARNING, "Failed to disable Bubble " + handle.info().id(), e);
             } finally {
+                if (handle.context() instanceof BubbleContextImpl impl) {
+                    impl.closeScheduler();
+                }
                 try {
                     handle.classLoader().close();
                 } catch (IOException ignored) {
@@ -170,9 +173,9 @@ public final class BubbleLoader {
                         + info.mainClass());
             }
             Bubble bubble = (Bubble) mainClass.getDeclaredConstructor().newInstance();
-            YamlConfig config = readBubbleConfig(jar);
             Path dataFolder = dataDir.resolve(info.id());
             Files.createDirectories(dataFolder);
+            YamlConfig config = readBubbleConfig(jar, dataFolder);
             BubbleContextImpl context = new BubbleContextImpl(
                     info, config, translator, events, commands, server, dataFolder);
             bubble.onEnable(context);
@@ -196,15 +199,23 @@ public final class BubbleLoader {
         }
     }
 
-    private static YamlConfig readBubbleConfig(Path jar) throws IOException {
-        try (ZipFile zip = new ZipFile(jar.toFile())) {
-            ZipEntry entry = zip.getEntry("config.yml");
-            if (entry == null) {
-                return YamlConfig.empty();
-            }
-            try (InputStream in = zip.getInputStream(entry)) {
-                return YamlConfig.fromStream(in);
+    /**
+     * バブルの設定は data/<id>/config.yml に置く。初回は jar 内の
+     * config.yml を既定値としてコピーし、以後はユーザーの編集を尊重する
+     * （Config.set/save/reload がこのファイルに対して働く）。
+     */
+    private static YamlConfig readBubbleConfig(Path jar, Path dataFolder) throws IOException {
+        Path configFile = dataFolder.resolve("config.yml");
+        if (!Files.exists(configFile)) {
+            try (ZipFile zip = new ZipFile(jar.toFile())) {
+                ZipEntry entry = zip.getEntry("config.yml");
+                if (entry != null) {
+                    try (InputStream in = zip.getInputStream(entry)) {
+                        Files.copy(in, configFile);
+                    }
+                }
             }
         }
+        return YamlConfig.load(configFile);
     }
 }

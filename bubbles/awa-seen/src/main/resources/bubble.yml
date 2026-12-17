@@ -1,0 +1,7 @@
+id: awa-seen
+name: AwaSeen
+version: 1.0.0
+description: Last seen and playtime tracking. / 最終ログインと累計プレイ時間。
+authors: [DetergentMC]
+main: io.detergentmc.bubble.awaseen.AwaSeenBubble
+depends: []

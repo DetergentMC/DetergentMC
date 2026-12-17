@@ -1,0 +1,10 @@
+// AwaDice: DetergentMC official Bubble.
+// Build it with: ./gradlew :bubbles:awa-dice:build
+dependencies {
+    implementation project(':detergentmc-api')
+}
+
+jar {
+    archiveBaseName = 'awa-dice'
+    archiveVersion = '1.0.0'
+}

@@ -20,6 +20,7 @@ public final class VanillaPlayer implements Player {
     private final UUID uuid;
     private final VanillaCommandSink sink;
     private volatile Locale locale;
+    private volatile boolean online = true;
 
     public VanillaPlayer(String name, UUID uuid, Locale locale, VanillaCommandSink sink) {
         if (name == null || name.isBlank()) {
@@ -61,6 +62,22 @@ public final class VanillaPlayer implements Player {
             throw new IllegalArgumentException("locale is required");
         }
         this.locale = locale;
+    }
+
+    @Override
+    public boolean isOnline() {
+        return online;
+    }
+
+    /** 接続状態を更新する（PlayerRegistry が参加/退出で呼ぶ）。 */
+    public void setOnline(boolean online) {
+        this.online = online;
+    }
+
+    @Override
+    public void kick(String reason) {
+        String text = reason == null ? "" : reason.replaceAll("[\\r\\n]+", " ").trim();
+        sink.sendCommand(text.isEmpty() ? "kick " + name : "kick " + name + " " + text);
     }
 
     @Override

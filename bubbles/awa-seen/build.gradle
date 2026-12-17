@@ -1,0 +1,10 @@
+// AwaSeen: DetergentMC official Bubble.
+// Build it with: ./gradlew :bubbles:awa-seen:build
+dependencies {
+    implementation project(':detergentmc-api')
+}
+
+jar {
+    archiveBaseName = 'awa-seen'
+    archiveVersion = '1.0.0'
+}

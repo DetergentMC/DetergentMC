@@ -1,0 +1,11 @@
+// AwaFortune: DetergentMC original Bubble (daily fortune + visit counter).
+// Build it with: ./gradlew :bubbles:awa-fortune:build
+// The jar is then copied into the server's bubbles/ directory.
+dependencies {
+    implementation project(':detergentmc-api')
+}
+
+jar {
+    archiveBaseName = 'awa-fortune'
+    archiveVersion = '1.0.0'
+}

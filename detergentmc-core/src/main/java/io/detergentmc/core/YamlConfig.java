@@ -17,10 +17,16 @@ import org.yaml.snakeyaml.Yaml;
  */
 public final class YamlConfig implements Config {
 
-    private final Map<String, Object> data;
+    private Map<String, Object> data;
+    private final Path file;
 
     public YamlConfig(Map<String, Object> data) {
-        this.data = data == null ? Map.of() : new LinkedHashMap<>(data);
+        this(data, null);
+    }
+
+    public YamlConfig(Map<String, Object> data, Path file) {
+        this.data = data == null ? new LinkedHashMap<>() : new LinkedHashMap<>(data);
+        this.file = file;
     }
 
     public static YamlConfig empty() {
@@ -30,10 +36,11 @@ public final class YamlConfig implements Config {
     /** Loads a YAML file. Returns an empty config when the file is missing. */
     public static YamlConfig load(Path file) throws IOException {
         if (!Files.exists(file)) {
-            return empty();
+            return new YamlConfig(Map.of(), file);
         }
         try (InputStream in = Files.newInputStream(file)) {
-            return fromStream(in);
+            YamlConfig loaded = fromStream(in);
+            return new YamlConfig(loaded.data, file);
         }
     }
 
@@ -111,5 +118,52 @@ public final class YamlConfig implements Config {
     @Override
     public boolean has(String key) {
         return lookup(key) != null;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public synchronized void set(String key, Object value) {
+        String[] parts = key.split("\\.");
+        Map<String, Object> current = data;
+        for (int i = 0; i < parts.length - 1; i++) {
+            Object next = current.get(parts[i]);
+            if (!(next instanceof Map)) {
+                next = new LinkedHashMap<String, Object>();
+                current.put(parts[i], next);
+            }
+            current = (Map<String, Object>) next;
+        }
+        if (value == null) {
+            current.remove(parts[parts.length - 1]);
+        } else {
+            current.put(parts[parts.length - 1], value);
+        }
+    }
+
+    @Override
+    public synchronized void save() {
+        if (file == null) {
+            throw new IllegalStateException("this Config has no file to save to");
+        }
+        try {
+            if (file.getParent() != null) {
+                Files.createDirectories(file.getParent());
+            }
+            Files.writeString(file, new Yaml().dump(data));
+        } catch (IOException e) {
+            throw new IllegalStateException("could not save config to " + file, e);
+        }
+    }
+
+    @Override
+    public synchronized void reload() {
+        if (file == null) {
+            throw new IllegalStateException("this Config has no file to reload from");
+        }
+        try {
+            data = new LinkedHashMap<>(load(file).data);
+        } catch (IOException e) {
+            throw new IllegalStateException("could not reload config from " + file, e);
+        }
     }
 }
