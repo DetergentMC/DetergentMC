@@ -1,5 +1,6 @@
 package io.detergentmc.api;
 
+import io.detergentmc.api.content.ContentRegistry;
 import java.nio.file.Path;
 import java.util.logging.Logger;
 
@@ -39,6 +40,14 @@ public interface BubbleContext {
      */
     default Scheduler scheduler() {
         throw new UnsupportedOperationException("scheduler is not available in this context");
+    }
+
+    /**
+     * カスタムコンテンツ（新しいアイテム/ブロック/mob）の登録と操作。
+     * 仕組みと限界は docs/CONTENT.md 参照。
+     */
+    default ContentRegistry content() {
+        throw new UnsupportedOperationException("content is not available in this context");
     }
 
     /** バブル間連携のためのサービスレジストリ。 */

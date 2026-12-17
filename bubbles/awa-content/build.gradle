@@ -1,0 +1,10 @@
+// AwaContent: DetergentMC official Bubble (custom content demo).
+// Build it with: ./gradlew :bubbles:awa-content:build
+dependencies {
+    implementation project(':detergentmc-api')
+}
+
+jar {
+    archiveBaseName = 'awa-content'
+    archiveVersion = '1.0.0'
+}

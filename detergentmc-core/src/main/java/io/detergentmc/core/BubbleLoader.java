@@ -9,6 +9,7 @@ import io.detergentmc.api.CommandRegistry;
 import io.detergentmc.api.EventBus;
 import io.detergentmc.api.Server;
 import io.detergentmc.api.Translator;
+import io.detergentmc.core.content.ContentRegistryImpl;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
@@ -48,6 +49,7 @@ public final class BubbleLoader {
 
     private final List<BubbleHandle> loaded = new ArrayList<>();
     private final SimpleServiceRegistry serviceRegistry = new SimpleServiceRegistry();
+    private final ContentRegistryImpl contentRegistry;
 
     public BubbleLoader(Path bubblesDir, Path dataDir, Translator translator,
             EventBus events, CommandRegistry commands, Server server) {
@@ -57,6 +59,10 @@ public final class BubbleLoader {
         this.events = events;
         this.commands = commands;
         this.server = server;
+        // 生成パックは作業フォルダの resourcepacks/ に置く（配信は手動）。
+        Path workingDir = dataDir.toAbsolutePath().getParent();
+        this.contentRegistry = new ContentRegistryImpl(server,
+                workingDir.resolve("resourcepacks").resolve("detergentmc-content.zip"));
     }
 
     /** All Bubbles that are currently loaded, in enable order. */
@@ -105,6 +111,7 @@ public final class BubbleLoader {
                     impl.closeScheduler();
                 }
                 serviceRegistry.unregisterAll(handle.info().id());
+                contentRegistry.unregisterAll(handle.info().id());
                 try {
                     handle.classLoader().close();
                 } catch (IOException ignored) {
@@ -180,7 +187,7 @@ public final class BubbleLoader {
             YamlConfig config = readBubbleConfig(jar, dataFolder);
             BubbleContextImpl context = new BubbleContextImpl(
                     info, config, translator, events, commands, server, dataFolder,
-                    serviceRegistry.forBubble(info.id()));
+                    serviceRegistry.forBubble(info.id()), contentRegistry.forBubble(info.id(), jar));
             bubble.onEnable(context);
             loaded.add(new BubbleHandle(info, bubble, context, loader, jar));
             events.fire(new BubbleEnableEvent(info));

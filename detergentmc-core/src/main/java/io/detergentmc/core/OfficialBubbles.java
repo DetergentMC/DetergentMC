@@ -30,7 +30,8 @@ public final class OfficialBubbles {
             "awa-mail-1.0.0.jar",
             "awa-seen-1.0.0.jar",
             "awa-dice-1.0.0.jar",
-            "awa-essentials-1.0.0.jar");
+            "awa-essentials-1.0.0.jar",
+            "awa-content-1.0.0.jar");
 
     static final String MARKER_FILE = ".official-bubbles.properties";
 

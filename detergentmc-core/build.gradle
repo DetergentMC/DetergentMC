@@ -376,6 +376,7 @@ tasks.named('build') {
 def officialBubbleProjects = [
     ':bubbles:awa-fortune', ':bubbles:awa-memo', ':bubbles:awa-mail',
     ':bubbles:awa-seen', ':bubbles:awa-dice', ':bubbles:awa-essentials',
+    ':bubbles:awa-content',
 ]
 tasks.named('processResources') {
     officialBubbleProjects.each { dependsOn("${it}:jar") }

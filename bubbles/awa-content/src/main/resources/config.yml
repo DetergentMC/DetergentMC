@@ -1,0 +1,3 @@
+# AwaContent 設定
+# コマンド権限は awa.content.admin（detergentmc.yml の permissions で付与）
+enabled: true

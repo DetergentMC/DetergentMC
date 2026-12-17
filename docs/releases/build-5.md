@@ -1,6 +1,6 @@
 # DetergentMC ビルド5（草案・未公開）
 
-API第2弾と公式バブル6種同梱。1.0.0〜26.2の103バージョン分jar
+API第2弾＋カスタムコンテンツAPIと公式バブル7種同梱。1.0.0〜26.2の103バージョン分jar
 （中身は全バージョン共通の1ファイル）。
 
 ## API第2弾
@@ -20,9 +20,9 @@ API第2弾と公式バブル6種同梱。1.0.0〜26.2の103バージョン分jar
 
 ## 公式バブル
 
-泡占い・AwaMemo・AwaMail・AwaSeen・AwaDice に
-AwaEssentials（/tp /give /time /weather /gamemode /heal /feed
-/title、権限付き）を追加し、計6種を同梱。初回起動時に
+泡占い・AwaMemo・AwaMail・AwaSeen・AwaDice・AwaEssentials に
+AwaContent（カスタムアイテム/ブロック/mobの実演、
+/awacontent give|place|summon|list）を追加し、計7種を同梱。初回起動時に
 bubbles/ へ自動展開（削除したバブルは復活しません）。
 
 ## 注意
@@ -32,3 +32,13 @@ bubbles/ へ自動展開（削除したバブルは復活しません）。
 - 本物のゲームクライアントでの確認はまだ行っていません。
   検証はプロトコルレベル＋ローダー/コマンド翻訳ハーネスです。
 - バニラサーバーjarは含まれません。初回起動時にMojangから取得します。
+
+## カスタムコンテンツAPI
+
+- 新しいアイテム/ブロック/mobを定義・登録できる
+  （CustomItem / CustomBlock / CustomMob、ContentRegistry）。
+  実体はベース素材＋CustomModelData/item_model＋リソースパック等の
+  組み合わせで、本物の新ID追加ではない（docs/CONTENT.md に
+  仕組み・版ごとの可否・限界を明記）。
+- 登録内容からリソースパックzipを自動生成
+  （resourcepacks/detergentmc-content.zip）。配信は手動設定。

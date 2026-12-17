@@ -7,6 +7,11 @@ import io.detergentmc.api.GameMode;
 import io.detergentmc.api.ItemStack;
 import io.detergentmc.api.Location;
 import io.detergentmc.api.Weather;
+import io.detergentmc.api.content.ContentResult;
+import io.detergentmc.api.content.CustomBlock;
+import io.detergentmc.api.content.CustomItem;
+import io.detergentmc.api.content.CustomMob;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -208,5 +213,292 @@ public final class VanillaCommands {
     public String killEntities(String world, EntityType type) {
         require("1.13", "kill by entity type selector");
         return dimensionPrefix(world) + "kill @e[type=" + type.minecraftId() + "]";
+    }
+
+    // ---- カスタムコンテンツ（docs/CONTENT.md） ----
+
+    /** コマンド文字列と、版による再現度の結果の組。 */
+    public record ContentCommand(List<String> commands, ContentResult result) {
+    }
+
+    private String jsonText(String text) {
+        return "{\"text\":\"" + VanillaPlayer.escapeJson(text) + "\"}";
+    }
+
+    /**
+     * カスタムアイテムの give。
+     * 1.21.4以降: item_model コンポーネント。1.20.5〜1.21.3:
+     * custom_model_data コンポーネント。1.14〜1.20.4: CustomModelData NBT。
+     * 1.13: 表示名/loreのみ。1.13未満: ベース素材のみ。
+     */
+    public ContentCommand giveCustomItem(String player, CustomItem item, int amount) {
+        StringBuilder cmd = new StringBuilder("give ").append(player).append(' ')
+                .append(item.baseMaterialId());
+        ContentResult result;
+        if (atLeast("1.21.4")) {
+            cmd.append("[minecraft:item_model='").append(item.modelId()).append('\'');
+            appendNameLoreComponents(cmd, item.displayName(), item.lore());
+            cmd.append(']');
+            result = ContentResult.FULL;
+        } else if (atLeast("1.20.5")) {
+            cmd.append("[minecraft:custom_model_data=").append(item.customModelData());
+            appendNameLoreComponents(cmd, item.displayName(), item.lore());
+            cmd.append(']');
+            result = ContentResult.FULL;
+        } else if (atLeast("1.14")) {
+            cmd.append("{CustomModelData:").append(item.customModelData());
+            appendNameLoreNbt(cmd, item.displayName(), item.lore());
+            cmd.append('}');
+            result = ContentResult.FULL;
+        } else if (atLeast("1.13")) {
+            if (item.displayName() != null || !item.lore().isEmpty()) {
+                cmd.append("{display:{");
+                boolean first = true;
+                if (item.displayName() != null) {
+                    cmd.append("Name:'").append(jsonText(item.displayName())).append('\'');
+                    first = false;
+                }
+                if (!item.lore().isEmpty()) {
+                    if (!first) {
+                        cmd.append(',');
+                    }
+                    cmd.append("Lore:[");
+                    for (int i = 0; i < item.lore().size(); i++) {
+                        if (i > 0) {
+                            cmd.append(',');
+                        }
+                        cmd.append('\'').append(jsonText(item.lore().get(i))).append('\'');
+                    }
+                    cmd.append(']');
+                }
+                cmd.append("}}");
+            }
+            result = ContentResult.NAME_ONLY;
+        } else {
+            result = ContentResult.BASE_ONLY;
+        }
+        cmd.append(' ').append(amount);
+        return new ContentCommand(List.of(cmd.toString()), result);
+    }
+
+    private void appendNameLoreComponents(StringBuilder cmd, String name, List<String> lore) {
+        if (name != null) {
+            cmd.append(",minecraft:custom_name='").append(jsonText(name)).append('\'');
+        }
+        if (!lore.isEmpty()) {
+            cmd.append(",minecraft:lore=[");
+            for (int i = 0; i < lore.size(); i++) {
+                if (i > 0) {
+                    cmd.append(',');
+                }
+                cmd.append('\'').append(jsonText(lore.get(i))).append('\'');
+            }
+            cmd.append(']');
+        }
+    }
+
+    private void appendNameLoreNbt(StringBuilder cmd, String name, List<String> lore) {
+        if (name == null && lore.isEmpty()) {
+            return;
+        }
+        cmd.append(",display:{");
+        boolean first = true;
+        if (name != null) {
+            cmd.append("Name:'").append(jsonText(name)).append('\'');
+            first = false;
+        }
+        if (!lore.isEmpty()) {
+            if (!first) {
+                cmd.append(',');
+            }
+            cmd.append("Lore:[");
+            for (int i = 0; i < lore.size(); i++) {
+                if (i > 0) {
+                    cmd.append(',');
+                }
+                cmd.append('\'').append(jsonText(lore.get(i))).append('\'');
+            }
+            cmd.append(']');
+        }
+        cmd.append('}');
+    }
+
+    /**
+     * カスタムブロックの設置。ベースブロックを setblock し、
+     * 1.19.4以降は item_display を重ねてカスタムモデルを見せる。
+     * それ以前はベースブロックのみ（BASE_BLOCK_ONLY）。
+     */
+    public ContentCommand placeCustomBlock(Location loc, CustomBlock block) {
+        BlockPos pos = loc.blockPos();
+        String state = block.baseBlockState() == null ? "" : block.baseBlockState();
+        if (!state.isEmpty()) {
+            require("1.13", "block state in setblock");
+        }
+        String setblock = dimensionPrefix(loc.world()) + "setblock "
+                + pos.x() + " " + pos.y() + " " + pos.z() + " "
+                + block.baseBlockId() + state;
+        if (!atLeast("1.19.4")) {
+            return new ContentCommand(List.of(setblock), ContentResult.BASE_BLOCK_ONLY);
+        }
+        String itemNbt;
+        if (atLeast("1.21.4")) {
+            itemNbt = "{id:\"" + block.baseBlockId() + "\",count:1,components:{"
+                    + "\"minecraft:item_model\":\"" + block.itemModelId() + "\"}}";
+        } else if (atLeast("1.20.5")) {
+            itemNbt = "{id:\"" + block.baseBlockId() + "\",count:1,components:{"
+                    + "\"minecraft:custom_model_data\":" + block.customModelData() + "}}";
+        } else {
+            itemNbt = "{id:\"" + block.baseBlockId() + "\",Count:1b,tag:{CustomModelData:"
+                    + block.customModelData() + "}}";
+        }
+        String tag = "detergent_content_block_" + block.id().namespace().replace('-', '_')
+                + "_" + block.id().key().replace('-', '_').replace('/', '_');
+        String summon = dimensionPrefix(loc.world())
+                + "summon minecraft:item_display "
+                + num(pos.x() + 0.5) + " " + num(pos.y() + 0.5) + " " + num(pos.z() + 0.5)
+                + " {item:" + itemNbt + ",Tags:[\"" + tag + "\"]"
+                + ",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f]"
+                + ",translation:[0f,0f,0f],scale:[1.001f,1.001f,1.001f]}}";
+        return new ContentCommand(List.of(setblock, summon), ContentResult.BLOCK_WITH_OVERLAY);
+    }
+
+    /**
+     * カスタムmobの召喚。名前・体力・速度・発光・サイズ・装備は
+     * summon のNBTで、エフェクトは召喚後の effect give で付ける
+     * （1.13以降の構文。エフェクト指定時に1.13未満なら例外）。
+     * 装備のカスタムアイテム解決は呼び出し側が済ませ、
+     * equipmentItems に素材ID→CustomItem（無ければnull）の対応を渡す。
+     */
+    public ContentCommand summonCustomMob(Location loc, CustomMob mob,
+            java.util.Map<String, CustomItem> equipmentItems) {
+        require("1.11", "summon with namespaced id");
+        if (!mob.effects().isEmpty()) {
+            require("1.13", "mob effects via effect give");
+        }
+        StringBuilder nbt = new StringBuilder("{");
+        boolean first = true;
+        if (mob.displayName() != null) {
+            if (atLeast("1.13")) {
+                nbt.append("CustomName:'").append(jsonText(mob.displayName())).append('\'');
+            } else {
+                nbt.append("CustomName:\"")
+                        .append(VanillaPlayer.escapeJson(mob.displayName())).append("\"");
+            }
+            nbt.append(",CustomNameVisible:1b");
+            first = false;
+        }
+        if (mob.maxHealth() != null) {
+            if (!first) {
+                nbt.append(',');
+            }
+            nbt.append("Health:").append(num(mob.maxHealth())).append('f');
+            first = false;
+        }
+        if (mob.glowing()) {
+            if (!first) {
+                nbt.append(',');
+            }
+            nbt.append("Glowing:1b");
+            first = false;
+        }
+        if (mob.size() != null) {
+            if (!first) {
+                nbt.append(',');
+            }
+            nbt.append("Size:").append(mob.size());
+            first = false;
+        }
+        // 属性: 1.21.2以降は minecraft:max_health、1.16〜1.21.1は
+        // generic.max_health、それ以前は generic.maxHealth 形式。
+        StringBuilder attrs = new StringBuilder();
+        if (mob.maxHealth() != null) {
+            attrs.append(attributeEntry("max_health", mob.maxHealth()));
+        }
+        if (mob.movementSpeed() != null) {
+            if (attrs.length() > 0) {
+                attrs.append(',');
+            }
+            attrs.append(attributeEntry("movement_speed", mob.movementSpeed()));
+        }
+        if (attrs.length() > 0) {
+            if (!first) {
+                nbt.append(',');
+            }
+            nbt.append("Attributes:[").append(attrs).append(']');
+            first = false;
+        }
+        CustomMob.Equipment eq = mob.equipment();
+        if (!eq.isEmpty()) {
+            if (!first) {
+                nbt.append(',');
+            }
+            nbt.append("HandItems:[").append(itemNbt(eq.mainHand(), equipmentItems))
+                    .append(',').append(itemNbt(eq.offHand(), equipmentItems)).append(']');
+            nbt.append(",ArmorItems:[").append(itemNbt(eq.boots(), equipmentItems))
+                    .append(',').append(itemNbt(eq.leggings(), equipmentItems))
+                    .append(',').append(itemNbt(eq.chestplate(), equipmentItems))
+                    .append(',').append(itemNbt(eq.helmet(), equipmentItems)).append(']');
+            nbt.append(",HandDropChances:[0f,0f],ArmorDropChances:[0f,0f,0f,0f]");
+            first = false;
+        }
+        if (!first) {
+            nbt.append(',');
+        }
+        nbt.append("Tags:[\"").append(mob.tag()).append("\"]}");
+        String summon = dimensionPrefix(loc.world()) + "summon " + mob.baseEntityId()
+                + " " + num(loc.x()) + " " + num(loc.y()) + " " + num(loc.z())
+                + " " + nbt;
+        java.util.List<String> commands = new java.util.ArrayList<>();
+        commands.add(summon);
+        for (CustomMob.Effect effect : mob.effects()) {
+            commands.add(dimensionPrefix(loc.world())
+                    + "effect give @e[tag=" + mob.tag() + ",limit=1,sort=nearest] "
+                    + effect.effectId() + " " + effect.durationSeconds()
+                    + " " + effect.amplifier() + " true");
+        }
+        return new ContentCommand(List.copyOf(commands), ContentResult.FULL);
+    }
+
+    private String attributeEntry(String name, double value) {
+        String id;
+        if (atLeast("1.21.2")) {
+            id = "minecraft:" + name;
+        } else if (atLeast("1.16")) {
+            id = "generic." + name;
+        } else {
+            // 1.16未満: generic.maxHealth / generic.movementSpeed
+            String camel = name.equals("max_health") ? "maxHealth" : "movementSpeed";
+            id = "generic." + camel;
+        }
+        return "{Name:\"" + id + "\",Base:" + num(value) + "}";
+    }
+
+    private String itemNbt(String ref, java.util.Map<String, CustomItem> equipmentItems) {
+        if (ref == null) {
+            return "{}";
+        }
+        CustomItem custom = equipmentItems == null ? null : equipmentItems.get(ref);
+        String materialId = custom != null ? custom.baseMaterialId()
+                : (ref.contains(":") ? ref : "minecraft:" + ref);
+        if (atLeast("1.20.5")) {
+            StringBuilder sb = new StringBuilder("{id:\"").append(materialId)
+                    .append("\",count:1");
+            if (custom != null) {
+                sb.append(",components:{");
+                if (atLeast("1.21.4")) {
+                    sb.append("\"minecraft:item_model\":\"").append(custom.modelId()).append("\"");
+                } else {
+                    sb.append("\"minecraft:custom_model_data\":").append(custom.customModelData());
+                }
+                sb.append('}');
+            }
+            return sb.append('}').toString();
+        }
+        StringBuilder sb = new StringBuilder("{id:\"").append(materialId)
+                .append("\",Count:1b");
+        if (custom != null && atLeast("1.14")) {
+            sb.append(",tag:{CustomModelData:").append(custom.customModelData()).append('}');
+        }
+        return sb.append('}').toString();
     }
 }

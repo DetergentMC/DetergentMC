@@ -1,0 +1,7 @@
+id: awa-content
+name: AwaContent
+version: 1.0.0
+description: Custom items/blocks/mobs demo (bubble sword, soap, bubble block, bubble slime). / カスタムコンテンツ実演。
+authors: [DetergentMC]
+main: io.detergentmc.bubble.awacontent.AwaContentBubble
+depends: []

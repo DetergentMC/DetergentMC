@@ -9,6 +9,7 @@ import io.detergentmc.api.Scheduler;
 import io.detergentmc.api.ServiceRegistry;
 import io.detergentmc.api.Server;
 import io.detergentmc.api.Translator;
+import io.detergentmc.api.content.ContentRegistry;
 import java.nio.file.Path;
 import java.util.logging.Logger;
 
@@ -24,15 +25,22 @@ public final class BubbleContextImpl implements BubbleContext {
     private final Path dataFolder;
     private final BubbleScheduler scheduler;
     private final ServiceRegistry services;
+    private final ContentRegistry content;
 
     public BubbleContextImpl(BubbleInfo info, Config config, Translator translator,
             EventBus events, CommandRegistry commands, Server server, Path dataFolder) {
-        this(info, config, translator, events, commands, server, dataFolder, null);
+        this(info, config, translator, events, commands, server, dataFolder, null, null);
     }
 
     public BubbleContextImpl(BubbleInfo info, Config config, Translator translator,
             EventBus events, CommandRegistry commands, Server server, Path dataFolder,
             ServiceRegistry services) {
+        this(info, config, translator, events, commands, server, dataFolder, services, null);
+    }
+
+    public BubbleContextImpl(BubbleInfo info, Config config, Translator translator,
+            EventBus events, CommandRegistry commands, Server server, Path dataFolder,
+            ServiceRegistry services, ContentRegistry content) {
         this.info = info;
         this.config = config;
         this.translator = translator;
@@ -42,6 +50,7 @@ public final class BubbleContextImpl implements BubbleContext {
         this.dataFolder = dataFolder;
         this.scheduler = new BubbleScheduler(info.id());
         this.services = services;
+        this.content = content;
     }
 
     @Override
@@ -87,6 +96,14 @@ public final class BubbleContextImpl implements BubbleContext {
     @Override
     public Scheduler scheduler() {
         return scheduler;
+    }
+
+    @Override
+    public ContentRegistry content() {
+        if (content == null) {
+            throw new UnsupportedOperationException("content is not available in this context");
+        }
+        return content;
     }
 
     @Override
