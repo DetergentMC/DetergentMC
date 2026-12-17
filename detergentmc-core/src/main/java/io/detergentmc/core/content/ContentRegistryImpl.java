@@ -153,6 +153,11 @@ public final class ContentRegistryImpl {
             }
 
             @Override
+            public Path bedrockPackPath() {
+                return packOutput.resolveSibling("detergentmc-content.mcpack");
+            }
+
+            @Override
             public Path rebuildResourcePack() {
                 if (!resourcePackSupported()) {
                     throw new IllegalStateException(
@@ -191,10 +196,6 @@ public final class ContentRegistryImpl {
     }
 
     private void rebuildQuietly() {
-        if (ContentSupport.packFormatFor(server.minecraftVersion()) < 0) {
-            // リソースパックが存在しない版では生成しない（登録自体は有効）
-            return;
-        }
         try {
             rebuild();
         } catch (IOException e) {
@@ -216,11 +217,7 @@ public final class ContentRegistryImpl {
                 resourceJars.put(o.value().textureResource(), o.jar());
             }
         });
-        return ContentPackBuilder.build(packOutput, server.minecraftVersion(),
-                items.values().stream().map(Owned::value).toList(),
-                blocks.values().stream().map(Owned::value).toList(),
-                mobs.values().stream().map(Owned::value).toList(),
-                resource -> {
+        java.util.function.Function<String, byte[]> resolver = resource -> {
                     Path jar = resourceJars.get(resource);
                     if (jar == null) {
                         return null;
@@ -237,6 +234,22 @@ public final class ContentRegistryImpl {
                         LOG.log(Level.WARNING, "Failed to read texture " + resource, e);
                         return null;
                     }
-                });
+                };
+        List<CustomItem> itemList =
+                items.values().stream().map(Owned::value).toList();
+        List<CustomBlock> blockList =
+                blocks.values().stream().map(Owned::value).toList();
+        List<CustomMob> mobList =
+                mobs.values().stream().map(Owned::value).toList();
+        // 定義1つからJava用とBE用の両パックを自動生成する。
+        // Java用パックが存在しない版（1.6.1未満、1.0.0含む）でもBE用は生成する。
+        BedrockContentPackBuilder.build(
+                packOutput.resolveSibling("detergentmc-content.mcpack"),
+                itemList, blockList, mobList, resolver);
+        if (ContentSupport.packFormatFor(server.minecraftVersion()) < 0) {
+            return packOutput;
+        }
+        return ContentPackBuilder.build(packOutput, server.minecraftVersion(),
+                itemList, blockList, mobList, resolver);
     }
 }

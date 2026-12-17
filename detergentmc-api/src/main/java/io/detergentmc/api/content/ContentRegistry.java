@@ -82,4 +82,16 @@ public interface ContentRegistry {
      * IllegalStateException。
      */
     Path rebuildResourcePack();
+
+    /**
+     * Bedrock Edition用パック（.mcpack）のパス。定義は1つでよく、
+     * Java用パックとBE用パックの両方が同じ登録から自動生成される。
+     * BEではJavaのCustomModelData相当が無いため、BEプレイヤーには
+     * ベース素材＋表示名で成立する（壊れた表示にはならない）。
+     * 配信は自動では行わない（docs/CONTENT.md）。
+     */
+    default Path bedrockPackPath() {
+        Path java = resourcePackPath();
+        return java.resolveSibling("detergentmc-content.mcpack");
+    }
 }

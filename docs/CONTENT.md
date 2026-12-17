@@ -180,6 +180,27 @@ content.spawnMob(Location.overworld(0, 64, 0),
 全バージョンで成立し、`list` でその版の対応レベルも表示する。
 テクスチャはコード生成PNG。
 
+## 定義は1つ、Java/BE両方に自動変換
+
+バブルは CustomItem/CustomBlock/CustomMob を1回登録するだけ。
+同じ定義・同じテクスチャPNGから内部変換で両形式のパックを
+自動生成する（1.0.0サーバーでも生成は走る。Java用パックが
+存在しない1.6.1未満ではBE用のみ生成）:
+
+| 対象 | Java側 | BE側 | 落ちるもの |
+|---|---|---|---|
+| アイテム | CMD/item_model/耐久値override＋モデルJSON | item_texture.json＋textures/items/ | BEにCMD相当が無いため見た目差し替えは効かず、ベース素材＋表示名で成立（壊れない） |
+| ブロック | ベースブロック＋display/防具立て重ね | terrain_texture.json＋textures/blocks/、重ねは不可視化 | BEではベースブロックの見た目 |
+| mob | ベースmob＋名前/属性/装備/発光 | 名前・装備・発光は翻訳、textures/entity/同梱 | mobテクスチャ差し替えは未結線 |
+| パック | resourcepacks/detergentmc-content.zip | resourcepacks/detergentmc-content.mcpack（manifest.json含む） | どちらも配信は手動（BEへJavaパックは誤配信されない。BE側は空パック情報のみ） |
+
+BEプレイヤーが入っても壊れない保証: カスタムアイテムはベース素材
+として見え名前が付く。display entityはBEで防具立てに写るため
+翻訳側で強制不可視化した（浮いた防具立てにならない）。
+逆方向（BEパックのみ→Java）はテクスチャ・名前レベルの手動移植のみで、
+自動変換は未実装。BEパックの自動配信も未実装（生成＋手動導入まで）。
+実BEクライアントでの確認は未実施。
+
 ## 限界と今後
 
 - 本物の新ID追加は不可（土台がバニラのため）。Magma/Forgeとの

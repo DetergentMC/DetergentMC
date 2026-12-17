@@ -35,6 +35,9 @@ API第2弾＋カスタムコンテンツAPI（全バージョン対応）と公�
   再現度は ContentResult / ContentSupport で確認できる。
 - 物理的に不可能な範囲は正直に返る: ブロック設置は1.7.2未満、
   mob召喚は1.4.2未満、リソースパックは1.6.1未満では使えない。
+- 定義1つからJava用パックとBE用パック（.mcpack）の両方を自動生成
+  （1.0.0含む全103バージョン対象。BEではベース素材＋表示名で成立し、
+  display重ねはBEで不可視化。BEパック自動配信は未実装）
 - 登録内容からリソースパックzipを自動生成
   （resourcepacks/detergentmc-content.zip、pack_formatとモデル形式は
   世代別）。配信は手動設定。

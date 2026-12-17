@@ -2351,6 +2351,7 @@ public final class BedrockEntityTranslator {
     private static final int TYPE_HORSE = 50;
     private static final int TYPE_HUSK = 51;
     private static final int TYPE_ITEM = 55;
+    private static final int TYPE_BLOCK_DISPLAY = 8;
     private static final int TYPE_ITEM_DISPLAY = 56;
     private static final int TYPE_ITEM_FRAME = 57;
     private static final int TYPE_LLAMA = 61;
@@ -2836,6 +2837,12 @@ public final class BedrockEntityTranslator {
         return 1L << position;
     }
 
+    /** 表示エンティティ（BEでは防具立てに写るため不可視化する）。 */
+    private static boolean isDisplayType(int type765) {
+        return type765 == TYPE_BLOCK_DISPLAY || type765 == TYPE_ITEM_DISPLAY
+                || type765 == TYPE_TEXT_DISPLAY;
+    }
+
     /** Spawn 直後（メタデータがまだ無い）の既定の Entity Data。 */
     public static BedrockEntityData defaultData(int type765) {
         BedrockEntityData data = new BedrockEntityData();
@@ -2843,6 +2850,12 @@ public final class BedrockEntityTranslator {
                 | bit(BedrockEntityData.FLAG_AFFECTED_BY_GRAVITY);
         if (type765 == TYPE_ARMOR_STAND) {
             flags |= bit(BedrockEntityData.FLAG_SHOWBASE);
+        }
+        if (isDisplayType(type765)) {
+            // カスタムブロックの重ね等。BEで見える防具立てにしない
+            flags |= bit(BedrockEntityData.FLAG_INVISIBLE);
+            flags &= ~bit(BedrockEntityData.FLAG_AFFECTED_BY_GRAVITY);
+            flags &= ~bit(BedrockEntityData.FLAG_HAS_COLLISION);
         }
         data.addLong(BedrockEntityData.KEY_FLAGS, flags);
         return data;
@@ -2873,7 +2886,11 @@ public final class BedrockEntityTranslator {
                 flags |= bit(BedrockEntityData.FLAG_GLIDING);
             }
         }
-        flags |= bit(BedrockEntityData.FLAG_HAS_COLLISION);
+        if (isDisplayType(type765)) {
+            flags |= bit(BedrockEntityData.FLAG_INVISIBLE);
+        } else {
+            flags |= bit(BedrockEntityData.FLAG_HAS_COLLISION);
+        }
         boolean noGravity = meta.noGravity() != null && meta.noGravity();
         if (!noGravity) {
             flags |= bit(BedrockEntityData.FLAG_AFFECTED_BY_GRAVITY);
@@ -3150,7 +3167,11 @@ public final class BedrockEntityTranslator {
                 flags |= bit(BedrockEntityData.FLAG_GLIDING);
             }
         }
-        flags |= bit(BedrockEntityData.FLAG_HAS_COLLISION);
+        if (isDisplayType(type765)) {
+            flags |= bit(BedrockEntityData.FLAG_INVISIBLE);
+        } else {
+            flags |= bit(BedrockEntityData.FLAG_HAS_COLLISION);
+        }
         boolean noGravity = meta.noGravity() != null && meta.noGravity();
         if (!noGravity) {
             flags |= bit(BedrockEntityData.FLAG_AFFECTED_BY_GRAVITY);
