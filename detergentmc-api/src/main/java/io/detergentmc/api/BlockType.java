@@ -12,7 +12,36 @@ package io.detergentmc.api;
  * protocol layer can reason about availability.
  */
 public enum BlockType {
+    AIR("air", "1.0"),
     STONE("stone", "1.0"),
+    GRANITE("granite", "1.8"),
+    ANDESITE("andesite", "1.8"),
+    DEEPSLATE("deepslate", "1.17"),
+    NETHERRACK("netherrack", "1.0"),
+    END_STONE("end_stone", "1.0"),
+    BRICKS("bricks", "1.0"),
+    STONE_BRICKS("stone_bricks", "1.0"),
+    SPRUCE_LOG("spruce_log", "1.0"),
+    BIRCH_LOG("birch_log", "1.0"),
+    JUNGLE_LOG("jungle_log", "1.0"),
+    ACACIA_LOG("acacia_log", "1.7"),
+    DARK_OAK_LOG("dark_oak_log", "1.7"),
+    MANGROVE_LOG("mangrove_log", "1.19"),
+    WHITE_WOOL("white_wool", "1.0"),
+    RED_WOOL("red_wool", "1.0"),
+    BLUE_WOOL("blue_wool", "1.0"),
+    GLOWSTONE("glowstone", "1.0"),
+    SEA_LANTERN("sea_lantern", "1.8"),
+    REDSTONE_BLOCK("redstone_block", "1.5"),
+    LAPIS_BLOCK("lapis_block", "1.0"),
+    EMERALD_BLOCK("emerald_block", "1.0"),
+    NETHERITE_BLOCK("netherite_block", "1.16"),
+    COPPER_BLOCK("copper_block", "1.17"),
+    MOSS_BLOCK("moss_block", "1.17"),
+    TUFF("tuff", "1.17"),
+    CALCITE("calcite", "1.17"),
+    SCULK("sculk", "1.19"),
+    MUD_BRICKS("mud_bricks", "1.19"),
     GRASS_BLOCK("grass_block", "1.0"),
     DIRT("dirt", "1.0"),
     COBBLESTONE("cobblestone", "1.0"),
@@ -53,5 +82,22 @@ public enum BlockType {
     /** Full Minecraft id, e.g. {@code "minecraft:cherry_log"}. */
     public String minecraftId() {
         return "minecraft:" + id;
+    }
+
+    /** ID（名前空間あり/なし両対応）から引く。未知は null。 */
+    public static BlockType fromId(String id) {
+        if (id == null) {
+            return null;
+        }
+        String normalized = id.trim().toLowerCase(java.util.Locale.ROOT);
+        if (normalized.startsWith("minecraft:")) {
+            normalized = normalized.substring("minecraft:".length());
+        }
+        for (BlockType type : values()) {
+            if (type.id.equals(normalized)) {
+                return type;
+            }
+        }
+        return null;
     }
 }

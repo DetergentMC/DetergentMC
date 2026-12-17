@@ -1,0 +1,7 @@
+id: awa-essentials
+name: AwaEssentials
+version: 1.0.0
+description: Admin commands (tp/give/time/weather/gamemode/heal/feed/title). / 管理コマンド集。
+authors: [DetergentMC]
+main: io.detergentmc.bubble.awaessentials.AwaEssentialsBubble
+depends: []

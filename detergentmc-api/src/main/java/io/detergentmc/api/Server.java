@@ -43,4 +43,46 @@ public interface Server {
         }
         onlinePlayers().forEach(player -> player.sendMessage(message));
     }
+
+    /**
+     * ワールド（ディメンション）一覧。バニラの標準3ディメンションを返す。
+     * カスタムディメンションは現時点では列挙できない。
+     */
+    default List<World> worlds() {
+        return List.of();
+    }
+
+    /** 名前（ディメンションID）でワールドを引く。 */
+    default Optional<World> world(String name) {
+        if (name == null) {
+            return Optional.empty();
+        }
+        return worlds().stream().filter(w -> w.name().equals(name)).findFirst();
+    }
+
+    /** オーバーワールド。 */
+    default Optional<World> overworld() {
+        return world(Location.OVERWORLD);
+    }
+
+    /**
+     * バニラコンソールへコマンドを1行実行する（先頭の / は付けない）。
+     * 応答は返らない（バニラログに出るだけ）。内部サーバー未起動時は
+     * UnsupportedOperationException。コマンド構文は内部サーバーの
+     * バージョン依存である点に注意（版非依存にしたい場合は
+     * Player/World の各APIを使うこと）。
+     */
+    default void dispatchCommand(String vanillaCommand) {
+        throw new UnsupportedOperationException("dispatchCommand is not supported by this Server implementation");
+    }
+
+    /** サーバーリストに表示されるMOTD。不明なら空文字。 */
+    default String motd() {
+        return "";
+    }
+
+    /** 最大プレイヤー数。不明なら -1。 */
+    default int maxPlayers() {
+        return -1;
+    }
 }

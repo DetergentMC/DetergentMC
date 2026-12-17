@@ -3,7 +3,12 @@ package io.detergentmc.core;
 import io.detergentmc.api.Player;
 import io.detergentmc.api.Server;
 import io.detergentmc.api.VersionAdapter;
+import io.detergentmc.api.Location;
+import io.detergentmc.api.World;
 import io.detergentmc.core.bridge.PlayerRegistry;
+import io.detergentmc.core.bridge.VanillaCommandSink;
+import io.detergentmc.core.bridge.VanillaCommands;
+import io.detergentmc.core.bridge.VanillaWorld;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,6 +19,9 @@ public final class CoreServer implements Server {
 
     private final VersionAdapter adapter;
     private volatile PlayerRegistry playerRegistry;
+    private volatile VanillaCommandSink commandSink;
+    private volatile String motd = "";
+    private volatile int maxPlayers = -1;
 
     public CoreServer(VersionAdapter adapter) {
         this.adapter = adapter;
@@ -60,6 +68,59 @@ public final class CoreServer implements Server {
                 .filter(player -> player.name().equalsIgnoreCase(name))
                 .map(player -> (Player) player)
                 .findFirst();
+    }
+
+    /** 内部サーバー起動時にバニラコンソールへの送信経路を結び付ける。 */
+    public void setCommandSink(VanillaCommandSink commandSink) {
+        this.commandSink = commandSink;
+    }
+
+    public void setMotd(String motd) {
+        this.motd = motd == null ? "" : motd;
+    }
+
+    public void setMaxPlayers(int maxPlayers) {
+        this.maxPlayers = maxPlayers;
+    }
+
+    @Override
+    public List<World> worlds() {
+        VanillaCommandSink sink = commandSink;
+        if (sink == null) {
+            return List.of();
+        }
+        VanillaCommands commands = new VanillaCommands(minecraftVersion());
+        return List.of(
+                new VanillaWorld(Location.OVERWORLD, sink, commands),
+                new VanillaWorld(Location.NETHER, sink, commands),
+                new VanillaWorld(Location.END, sink, commands));
+    }
+
+    @Override
+    public void dispatchCommand(String vanillaCommand) {
+        VanillaCommandSink sink = commandSink;
+        if (sink == null) {
+            throw new UnsupportedOperationException(
+                    "dispatchCommand is unavailable before the vanilla server starts");
+        }
+        if (vanillaCommand == null || vanillaCommand.isBlank()) {
+            return;
+        }
+        String line = vanillaCommand.trim();
+        if (line.startsWith("/")) {
+            line = line.substring(1);
+        }
+        sink.sendCommand(line);
+    }
+
+    @Override
+    public String motd() {
+        return motd;
+    }
+
+    @Override
+    public int maxPlayers() {
+        return maxPlayers;
     }
 
     @Override

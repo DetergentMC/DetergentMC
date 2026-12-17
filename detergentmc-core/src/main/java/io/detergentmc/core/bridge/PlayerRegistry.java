@@ -20,6 +20,7 @@ public final class PlayerRegistry {
     private final Locale defaultLocale;
     private final VanillaCommandSink sink;
     private final ConcurrentMap<String, VanillaPlayer> online = new ConcurrentHashMap<>();
+    private volatile String minecraftVersion = "1.20.4";
 
     public PlayerRegistry(PlayerLocaleStore localeStore, Locale defaultLocale,
             VanillaCommandSink sink) {
@@ -32,6 +33,12 @@ public final class PlayerRegistry {
         this.localeStore = localeStore;
         this.defaultLocale = defaultLocale == null ? localeStore.defaultLocale() : defaultLocale;
         this.sink = sink;
+    }
+
+    /** 内部サーバーのバージョンを全プレイヤーへ伝える。 */
+    public void setMinecraftVersion(String minecraftVersion) {
+        this.minecraftVersion = minecraftVersion;
+        online.values().forEach(player -> player.setMinecraftVersion(minecraftVersion));
     }
 
     public PlayerLocaleStore localeStore() {
@@ -55,6 +62,7 @@ public final class PlayerRegistry {
         }
         UUID uuid = VanillaPlayer.resolveUuid(name, uuidText);
         VanillaPlayer created = new VanillaPlayer(name, uuid, localeStore.localeFor(name), sink);
+        created.setMinecraftVersion(minecraftVersion);
         VanillaPlayer raced = online.putIfAbsent(name, created);
         VanillaPlayer result = raced != null ? raced : created;
         result.setOnline(true);

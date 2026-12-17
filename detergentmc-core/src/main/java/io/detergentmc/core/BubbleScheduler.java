@@ -8,7 +8,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -55,6 +57,18 @@ public final class BubbleScheduler implements Scheduler {
                 Math.max(0, initialDelay.toMillis()), period.toMillis(), TimeUnit.MILLISECONDS);
         futures.add(future);
         return handle(future);
+    }
+
+    @Override
+    public CompletableFuture<Void> runAsync(Runnable task) {
+        ensureOpen();
+        return CompletableFuture.runAsync(task, executor);
+    }
+
+    @Override
+    public <T> CompletableFuture<T> supplyAsync(Supplier<T> task) {
+        ensureOpen();
+        return CompletableFuture.supplyAsync(task, executor);
     }
 
     /** 全タスクをキャンセルしてスレッドを止める（バブル無効化時に呼ばれる）。 */

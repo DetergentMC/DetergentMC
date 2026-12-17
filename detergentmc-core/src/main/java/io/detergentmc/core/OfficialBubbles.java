@@ -10,7 +10,7 @@ import java.util.Properties;
 import java.util.logging.Logger;
 
 /**
- * 公式バブル5種の同梱展開。fat jar 内の {@code /official-bubbles/*.jar} を
+ * 公式バブルの同梱展開。fat jar 内の {@code /official-bubbles/*.jar} を
  * 初回起動時に {@code bubbles/} へ展開する。
  *
  * <ul>
@@ -29,7 +29,8 @@ public final class OfficialBubbles {
             "awa-memo-1.0.0.jar",
             "awa-mail-1.0.0.jar",
             "awa-seen-1.0.0.jar",
-            "awa-dice-1.0.0.jar");
+            "awa-dice-1.0.0.jar",
+            "awa-essentials-1.0.0.jar");
 
     static final String MARKER_FILE = ".official-bubbles.properties";
 

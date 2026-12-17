@@ -6,6 +6,7 @@ import io.detergentmc.api.CommandRegistry;
 import io.detergentmc.api.Config;
 import io.detergentmc.api.EventBus;
 import io.detergentmc.api.Scheduler;
+import io.detergentmc.api.ServiceRegistry;
 import io.detergentmc.api.Server;
 import io.detergentmc.api.Translator;
 import java.nio.file.Path;
@@ -22,9 +23,16 @@ public final class BubbleContextImpl implements BubbleContext {
     private final Server server;
     private final Path dataFolder;
     private final BubbleScheduler scheduler;
+    private final ServiceRegistry services;
 
     public BubbleContextImpl(BubbleInfo info, Config config, Translator translator,
             EventBus events, CommandRegistry commands, Server server, Path dataFolder) {
+        this(info, config, translator, events, commands, server, dataFolder, null);
+    }
+
+    public BubbleContextImpl(BubbleInfo info, Config config, Translator translator,
+            EventBus events, CommandRegistry commands, Server server, Path dataFolder,
+            ServiceRegistry services) {
         this.info = info;
         this.config = config;
         this.translator = translator;
@@ -33,6 +41,7 @@ public final class BubbleContextImpl implements BubbleContext {
         this.server = server;
         this.dataFolder = dataFolder;
         this.scheduler = new BubbleScheduler(info.id());
+        this.services = services;
     }
 
     @Override
@@ -78,6 +87,14 @@ public final class BubbleContextImpl implements BubbleContext {
     @Override
     public Scheduler scheduler() {
         return scheduler;
+    }
+
+    @Override
+    public ServiceRegistry services() {
+        if (services == null) {
+            throw new UnsupportedOperationException("services are not available in this context");
+        }
+        return services;
     }
 
     /** バブル無効化時にスケジューラを止める（BubbleLoader が呼ぶ）。 */

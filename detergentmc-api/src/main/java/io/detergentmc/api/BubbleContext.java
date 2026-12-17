@@ -40,4 +40,9 @@ public interface BubbleContext {
     default Scheduler scheduler() {
         throw new UnsupportedOperationException("scheduler is not available in this context");
     }
+
+    /** バブル間連携のためのサービスレジストリ。 */
+    default ServiceRegistry services() {
+        throw new UnsupportedOperationException("services are not available in this context");
+    }
 }

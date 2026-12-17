@@ -1,0 +1,10 @@
+// AwaEssentials: DetergentMC official Bubble (admin commands, API v2 demo).
+// Build it with: ./gradlew :bubbles:awa-essentials:build
+dependencies {
+    implementation project(':detergentmc-api')
+}
+
+jar {
+    archiveBaseName = 'awa-essentials'
+    archiveVersion = '1.0.0'
+}

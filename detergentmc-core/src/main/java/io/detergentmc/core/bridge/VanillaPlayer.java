@@ -1,5 +1,8 @@
 package io.detergentmc.core.bridge;
 
+import io.detergentmc.api.GameMode;
+import io.detergentmc.api.ItemStack;
+import io.detergentmc.api.Location;
 import io.detergentmc.api.Player;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
@@ -21,6 +24,7 @@ public final class VanillaPlayer implements Player {
     private final VanillaCommandSink sink;
     private volatile Locale locale;
     private volatile boolean online = true;
+    private volatile VanillaCommands commands = new VanillaCommands("1.20.4");
 
     public VanillaPlayer(String name, UUID uuid, Locale locale, VanillaCommandSink sink) {
         if (name == null || name.isBlank()) {
@@ -78,6 +82,53 @@ public final class VanillaPlayer implements Player {
     public void kick(String reason) {
         String text = reason == null ? "" : reason.replaceAll("[\\r\\n]+", " ").trim();
         sink.sendCommand(text.isEmpty() ? "kick " + name : "kick " + name + " " + text);
+    }
+
+    /** 内部サーバーのバージョンを設定する（コマンド構文の版差吸収用）。 */
+    public void setMinecraftVersion(String minecraftVersion) {
+        this.commands = new VanillaCommands(minecraftVersion);
+    }
+
+    @Override
+    public void teleport(Location location) {
+        sink.sendCommand(commands.teleport(name, location));
+    }
+
+    @Override
+    public void giveItem(ItemStack item) {
+        sink.sendCommand(commands.give(name, item));
+    }
+
+    @Override
+    public void sendTitle(String title, String subtitle) {
+        for (String line : commands.title(name, title, subtitle).split("\n")) {
+            sink.sendCommand(line);
+        }
+    }
+
+    @Override
+    public void sendActionBar(String message) {
+        sink.sendCommand(commands.actionBar(name, message));
+    }
+
+    @Override
+    public void playSound(String soundId, float volume, float pitch) {
+        sink.sendCommand(commands.playSound(name, soundId, volume, pitch));
+    }
+
+    @Override
+    public void setGameMode(GameMode mode) {
+        sink.sendCommand(commands.gameMode(name, mode));
+    }
+
+    @Override
+    public void setHealth(double health) {
+        sink.sendCommand(commands.setHealth(name, health));
+    }
+
+    @Override
+    public void setFoodLevel(int foodLevel) {
+        sink.sendCommand(commands.setFoodLevel(name, foodLevel));
     }
 
     @Override

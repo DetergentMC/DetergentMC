@@ -233,12 +233,46 @@ public final class DetergentServer {
      * プレイヤーは全権限、permissions.default の一覧は全員に与える。
      * それ以外は権限なし（最小の権限モデル）。
      */
+    /**
+     * 権限判定を作る。detergentmc.yml の permissions:
+     * ops（全権限）、default（全員）、groups.&lt;グループ名&gt;（権限一覧、
+     * ワイルドカード "awa.*" 形式可）、players.&lt;名前&gt;（所属グループ一覧）。
+     */
     static java.util.function.BiPredicate<String, String> permissionChecker(YamlConfig config) {
         java.util.Set<String> ops = new java.util.HashSet<>();
         config.getStringList("permissions.ops").forEach(name -> ops.add(name.toLowerCase(java.util.Locale.ROOT)));
         java.util.Set<String> defaults = new java.util.HashSet<>(config.getStringList("permissions.default"));
-        return (name, permission) -> ops.contains(name.toLowerCase(java.util.Locale.ROOT))
-                || defaults.contains(permission) || defaults.contains("*");
+        return (name, permission) -> {
+            if (ops.contains(name.toLowerCase(java.util.Locale.ROOT))) {
+                return true;
+            }
+            if (matchesPermission(defaults, permission)) {
+                return true;
+            }
+            for (String group : config.getStringList("permissions.players." + name)) {
+                if (matchesPermission(
+                        new java.util.HashSet<>(config.getStringList("permissions.groups." + group)),
+                        permission)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+    }
+
+    /** 権限一覧に permission が含まれるか（"*" と "接頭辞.*" のワイルドカード対応）。 */
+    static boolean matchesPermission(java.util.Set<String> granted, String permission) {
+        if (granted.contains("*") || granted.contains(permission)) {
+            return true;
+        }
+        int dot = permission.lastIndexOf('.');
+        while (dot > 0) {
+            if (granted.contains(permission.substring(0, dot) + ".*")) {
+                return true;
+            }
+            dot = permission.lastIndexOf('.', dot - 1);
+        }
+        return false;
     }
 
     private static void copyDefaultResource(String resource, Path target) throws IOException {
@@ -356,6 +390,10 @@ public final class DetergentServer {
         playerRegistry = new PlayerRegistry(
                 localeStore, translator.defaultLocale(), vanillaHost::sendCommand);
         server.setPlayerRegistry(playerRegistry);
+        server.setCommandSink(vanillaHost::sendCommand);
+        server.setMotd(motd);
+        server.setMaxPlayers(maxPlayers);
+        playerRegistry.setMinecraftVersion(minecraftVersion);
         gameBridge = new GameBridge(
                 vanillaHost, events, commands, translator, playerRegistry, dataDir, port);
         gameBridge.setPermissionChecker(permissionChecker(config));

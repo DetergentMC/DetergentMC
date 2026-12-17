@@ -32,11 +32,11 @@ class ApiExtensionTest {
     void officialBubblesExtractOnceAndDoNotResurrectDeleted() throws Exception {
         Path bubbles = tempDir.resolve("bubbles");
         int first = OfficialBubbles.extractBundledBubbles(bubbles);
-        // 同梱リソースがある環境では5、無い環境では0。ある場合は再実行で増えない。
+        // 同梱リソースがある環境では同梱数、無い環境では0。ある場合は再実行で増えない。
         if (first == 0) {
             return;
         }
-        assertEquals(5, first);
+        assertEquals(OfficialBubbles.BUNDLED_JARS.size(), first);
         for (String jar : OfficialBubbles.BUNDLED_JARS) {
             assertTrue(Files.exists(bubbles.resolve(jar)), jar);
         }

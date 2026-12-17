@@ -31,4 +31,56 @@ public interface Player {
     default void kick(String reason) {
         throw new UnsupportedOperationException("kick is not supported by this Player implementation");
     }
+
+    /**
+     * 指定地点へテレポートする（バニラ tp コマンド経由）。
+     * ディメンション移動は1.16以降の内部サーバーで効く。
+     */
+    default void teleport(Location location) {
+        throw new UnsupportedOperationException("teleport is not supported by this Player implementation");
+    }
+
+    /** アイテムを渡す（バニラ give コマンド経由）。 */
+    default void giveItem(ItemStack item) {
+        throw new UnsupportedOperationException("giveItem is not supported by this Player implementation");
+    }
+
+    /**
+     * タイトルを表示する（1.8以降）。subtitle は null 可。
+     * それ以前の内部サーバーでは UnsupportedOperationException。
+     */
+    default void sendTitle(String title, String subtitle) {
+        throw new UnsupportedOperationException("sendTitle is not supported by this Player implementation");
+    }
+
+    /** アクションバーに表示する（1.11以降）。 */
+    default void sendActionBar(String message) {
+        throw new UnsupportedOperationException("sendActionBar is not supported by this Player implementation");
+    }
+
+    /**
+     * 効果音を鳴らす（playsound、1.9以降）。soundId は
+     * {@code "minecraft:entity.player.levelup"} 形式。
+     */
+    default void playSound(String soundId, float volume, float pitch) {
+        throw new UnsupportedOperationException("playSound is not supported by this Player implementation");
+    }
+
+    /** ゲームモードを設定する（gamemode コマンド経由）。 */
+    default void setGameMode(GameMode mode) {
+        throw new UnsupportedOperationException("setGameMode is not supported by this Player implementation");
+    }
+
+    /**
+     * 体力を設定する（1.13以降、data modify 経由。20が満タン）。
+     * 取得はバニラ応答を受け取る経路が無いため未提供（docs/API.md）。
+     */
+    default void setHealth(double health) {
+        throw new UnsupportedOperationException("setHealth is not supported by this Player implementation");
+    }
+
+    /** 空腹度を設定する（1.13以降、0〜20）。 */
+    default void setFoodLevel(int foodLevel) {
+        throw new UnsupportedOperationException("setFoodLevel is not supported by this Player implementation");
+    }
 }

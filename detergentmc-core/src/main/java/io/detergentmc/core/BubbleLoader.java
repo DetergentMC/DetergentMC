@@ -47,6 +47,7 @@ public final class BubbleLoader {
     private final Server server;
 
     private final List<BubbleHandle> loaded = new ArrayList<>();
+    private final SimpleServiceRegistry serviceRegistry = new SimpleServiceRegistry();
 
     public BubbleLoader(Path bubblesDir, Path dataDir, Translator translator,
             EventBus events, CommandRegistry commands, Server server) {
@@ -103,6 +104,7 @@ public final class BubbleLoader {
                 if (handle.context() instanceof BubbleContextImpl impl) {
                     impl.closeScheduler();
                 }
+                serviceRegistry.unregisterAll(handle.info().id());
                 try {
                     handle.classLoader().close();
                 } catch (IOException ignored) {
@@ -177,7 +179,8 @@ public final class BubbleLoader {
             Files.createDirectories(dataFolder);
             YamlConfig config = readBubbleConfig(jar, dataFolder);
             BubbleContextImpl context = new BubbleContextImpl(
-                    info, config, translator, events, commands, server, dataFolder);
+                    info, config, translator, events, commands, server, dataFolder,
+                    serviceRegistry.forBubble(info.id()));
             bubble.onEnable(context);
             loaded.add(new BubbleHandle(info, bubble, context, loader, jar));
             events.fire(new BubbleEnableEvent(info));
