@@ -11,6 +11,7 @@ import io.detergentmc.api.NamespacedKey;
 import io.detergentmc.api.Player;
 import io.detergentmc.api.content.ContentRegistry;
 import io.detergentmc.api.content.ContentResult;
+import io.detergentmc.api.content.ContentSupport;
 import io.detergentmc.api.content.CustomBlock;
 import io.detergentmc.api.content.CustomItem;
 import io.detergentmc.api.content.CustomMob;
@@ -28,9 +29,10 @@ import javax.imageio.ImageIO;
  *
  * <p>新しいアイテム3種（泡の剣・石鹸・泡の杖）、ブロック2種
  * （泡ブロック・石鹸ブロック）、mob2種（泡スライム・石鹸ゴーレム）を
- * 登録する。仕組みはベース素材＋CustomModelData/item_model＋
- * リソースパックであり、本物の新ID追加ではない（docs/CONTENT.md）。
- * テクスチャはコード生成PNG（素材流用なし）。
+ * 登録する。同じコードで1.0.0〜26.2の全バージョンで成立し、
+ * 見た目の手段は版ごとに自動で切り替わる（CustomModelData /
+ * 耐久値モデル / 名前・光沢 / 数値ID、docs/CONTENT.md）。
+ * 本物の新ID追加ではない。テクスチャはコード生成PNG（素材流用なし）。
  *
  * <p>コマンド: /awacontent give|place|summon|list（権限 awa.content.admin）。
  * place/summon は座標指定: /awacontent place &lt;id&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt;
@@ -51,12 +53,15 @@ public class AwaContentBubble implements Bubble {
                 .baseMaterial(Material.DIAMOND_SWORD)
                 .customModelData(1001)
                 .baseModelParent("minecraft:item/handheld")
+                .glint(true)
                 .texturePng(swordPng())
                 .build());
         content.registerItem(CustomItem.builder(key("soap"))
                 .displayName("石鹸")
                 .lore(List.of("よく泡立つ石鹸"))
                 .baseMaterialId("minecraft:slime_ball")
+                // 1.9〜1.13.2 は耐久のある器（木のシャベル）で見た目切替
+                .fallbackBaseMaterialId("minecraft:wooden_shovel")
                 .customModelData(1002)
                 .texturePng(soapPng())
                 .build());
@@ -64,20 +69,26 @@ public class AwaContentBubble implements Bubble {
                 .displayName("泡の杖")
                 .lore(List.of("振ると泡が出る（気がする）"))
                 .baseMaterial(Material.STICK)
+                .fallbackBaseMaterialId("minecraft:wooden_sword")
                 .customModelData(1003)
                 .baseModelParent("minecraft:item/handheld")
+                .glint(true)
                 .texturePng(wandPng())
                 .build());
 
         content.registerBlock(CustomBlock.builder(key("bubble_block"))
                 .displayName("泡ブロック")
                 .baseBlockId("minecraft:slime_block")
+                // スライムブロックが無い1.8未満では水色羊毛
+                .fallbackBaseBlockId("minecraft:light_blue_wool")
                 .customModelData(2001)
                 .texturePng(bubbleBlockPng())
                 .build());
         content.registerBlock(CustomBlock.builder(key("soap_block"))
                 .displayName("石鹸ブロック")
                 .baseBlockId("minecraft:white_concrete")
+                // 白コンクリートが無い1.12未満ではクォーツブロック
+                .fallbackBaseBlockId("minecraft:quartz_block")
                 .customModelData(2002)
                 .texturePng(soapBlockPng())
                 .build());
@@ -93,6 +104,7 @@ public class AwaContentBubble implements Bubble {
         content.registerMob(CustomMob.builder(key("soap_golem"))
                 .displayName("石鹸ゴーレム")
                 .baseEntity(EntityType.IRON_GOLEM)
+                .fallbackBaseEntityId("minecraft:zombie")
                 .maxHealth(200)
                 .effects(List.of(new CustomMob.Effect("minecraft:resistance", 9999, 0)))
                 .equipment(new CustomMob.Equipment(
@@ -108,8 +120,12 @@ public class AwaContentBubble implements Bubble {
                 handle(sender, args);
             }
         });
+        ContentSupport support = content.support();
         context.logger().info("AwaContent enabled: 3 items, 2 blocks, 2 mobs. "
-                + "Resource pack: " + content.resourcePackPath());
+                + "Support on " + support.version() + ": item=" + support.item()
+                + " block=" + support.block() + " mob=" + support.mob()
+                + " packFormat=" + support.packFormat()
+                + ". Resource pack: " + content.resourcePackPath());
     }
 
     private static NamespacedKey key(String key) {
@@ -124,6 +140,11 @@ public class AwaContentBubble implements Bubble {
         ContentRegistry content = context.content();
         try {
             if (args.length >= 1 && args[0].equals("list")) {
+                ContentSupport support = content.support();
+                sender.sendMessage("対応レベル（" + support.version() + "）: アイテム="
+                        + support.item() + " ブロック=" + support.block()
+                        + " mob=" + support.mob()
+                        + " pack_format=" + support.packFormat());
                 sender.sendMessage("アイテム: " + content.items().stream()
                         .map(i -> i.id().toString()).toList());
                 sender.sendMessage("ブロック: " + content.blocks().stream()

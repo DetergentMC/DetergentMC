@@ -6,6 +6,7 @@ import io.detergentmc.api.Player;
 import io.detergentmc.api.Server;
 import io.detergentmc.api.content.ContentRegistry;
 import io.detergentmc.api.content.ContentResult;
+import io.detergentmc.api.content.ContentSupport;
 import io.detergentmc.api.content.CustomBlock;
 import io.detergentmc.api.content.CustomItem;
 import io.detergentmc.api.content.CustomMob;
@@ -28,6 +29,7 @@ import java.util.zip.ZipFile;
  * バブル無効化時にそのバブルの登録だけ解除する
  * （SimpleServiceRegistry と同じ所有モデル）。
  * 操作は Server.dispatchCommand 経由でバニラコマンドを送る。
+ * 全バージョンで成立し、再現度は ContentResult で返る。
  */
 public final class ContentRegistryImpl {
 
@@ -102,6 +104,11 @@ public final class ContentRegistryImpl {
             }
 
             @Override
+            public ContentSupport support() {
+                return ContentSupport.forVersion(server.minecraftVersion());
+            }
+
+            @Override
             public ContentResult give(Player player, NamespacedKey itemId, int amount) {
                 CustomItem item = item(itemId).orElseThrow(() ->
                         new IllegalArgumentException("unknown custom item: " + itemId));
@@ -147,6 +154,11 @@ public final class ContentRegistryImpl {
 
             @Override
             public Path rebuildResourcePack() {
+                if (!resourcePackSupported()) {
+                    throw new IllegalStateException(
+                            "resource packs do not exist before Minecraft 1.6.1"
+                                    + " (server is " + server.minecraftVersion() + ")");
+                }
                 try {
                     return rebuild();
                 } catch (IOException e) {
@@ -179,6 +191,10 @@ public final class ContentRegistryImpl {
     }
 
     private void rebuildQuietly() {
+        if (ContentSupport.packFormatFor(server.minecraftVersion()) < 0) {
+            // リソースパックが存在しない版では生成しない（登録自体は有効）
+            return;
+        }
         try {
             rebuild();
         } catch (IOException e) {

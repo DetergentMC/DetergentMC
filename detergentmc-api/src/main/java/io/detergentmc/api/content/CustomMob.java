@@ -14,6 +14,20 @@ import java.util.Locale;
  * テクスチャ差し替えは、リソースパックでベースmob全体のテクスチャを
  * 上書きする形になるため（その種の全個体に効く）、
  * {@code entityTexturePath} を指定した場合のみ生成し、注意を明記する。
+ *
+ * <p>版ごとの成立手段（同じバブルコードで1.0.0〜26.2）:
+ * <ul>
+ *   <li>1.7.2以降: summon（旧名/名前空間ID・NBT形式・属性名・
+ *       装備形式・エフェクト付与方法は版ごとに自動変換）</li>
+ *   <li>1.4.2〜1.6.4: summon が無いため最寄りプレイヤーへ
+ *       スポーンエッグを渡す（{@link ContentResult#SPAWN_EGG_ONLY}）</li>
+ *   <li>1.4.2未満: セレクタも summon も無く不可能
+ *       （{@link ContentResult#UNSUPPORTED}）</li>
+ * </ul>
+ * ベースmobがその版に存在しない場合は
+ * {@code fallbackBaseEntityId}（未指定なら内蔵の代替表）へ差し替わる。
+ * 発光（1.9未満）やオフハンド（1.9未満）など効かない要素がある場合は
+ * {@link ContentResult#PARTIAL} で返る。
  */
 public record CustomMob(
         NamespacedKey id,
@@ -26,9 +40,15 @@ public record CustomMob(
         List<Effect> effects,
         Equipment equipment,
         byte[] texturePng,
-        String entityTexturePath) {
+        String entityTexturePath,
+        String fallbackBaseEntityId) {
 
-    /** 付与するエフェクト。effectId は "minecraft:speed" 形式。1.13以降で効く。 */
+    /**
+     * 付与するエフェクト。effectId は "minecraft:speed" 形式。
+     * 1.13以降は effect give、それ以前は summon の ActiveEffects
+     * （数値IDへ自動変換）で付く。内蔵表に無いエフェクトは
+     * 1.13未満では付かず PARTIAL になる。
+     */
     public record Effect(String effectId, int durationSeconds, int amplifier) {
         public Effect {
             if (effectId == null || effectId.isBlank()) {
@@ -50,7 +70,7 @@ public record CustomMob(
     /**
      * 装備。値は素材ID（"minecraft:diamond_sword"）か、登録済み
      * カスタムアイテムのID（"awa-content:bubble_sword"）を指定できる。
-     * null の部位は装備なし。
+     * null の部位は装備なし。オフハンドは1.9以降でのみ効く。
      */
     public record Equipment(String mainHand, String offHand,
                             String helmet, String chestplate, String leggings, String boots) {
@@ -68,13 +88,7 @@ public record CustomMob(
         if (id == null) {
             throw new IllegalArgumentException("id is required");
         }
-        if (baseEntityId == null || baseEntityId.isBlank()) {
-            throw new IllegalArgumentException("baseEntityId is required");
-        }
-        baseEntityId = baseEntityId.trim().toLowerCase(Locale.ROOT);
-        if (!baseEntityId.contains(":")) {
-            baseEntityId = "minecraft:" + baseEntityId;
-        }
+        baseEntityId = normalizeId(baseEntityId, "baseEntityId");
         if (maxHealth != null && (maxHealth <= 0 || maxHealth > 1024)) {
             throw new IllegalArgumentException("maxHealth must be 0..1024");
         }
@@ -86,6 +100,16 @@ public record CustomMob(
             equipment = Equipment.none();
         }
         texturePng = texturePng == null ? null : texturePng.clone();
+        fallbackBaseEntityId = fallbackBaseEntityId == null
+                ? null : normalizeId(fallbackBaseEntityId, "fallbackBaseEntityId");
+    }
+
+    private static String normalizeId(String id, String field) {
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException(field + " is required");
+        }
+        String normalized = id.trim().toLowerCase(Locale.ROOT);
+        return normalized.contains(":") ? normalized : "minecraft:" + normalized;
     }
 
     @Override
@@ -93,7 +117,7 @@ public record CustomMob(
         return texturePng == null ? null : texturePng.clone();
     }
 
-    /** 個体識別用スコアボードタグ（effect付与等のセレクタに使う）。 */
+    /** 個体識別用スコアボードタグ（effect付与等のセレクタに使う。1.9以降）。 */
     public String tag() {
         return "detergent_content_" + id.namespace().replace('-', '_')
                 + "_" + id.key().replace('-', '_').replace('/', '_');
@@ -115,6 +139,7 @@ public record CustomMob(
         private Equipment equipment = Equipment.none();
         private byte[] texturePng;
         private String entityTexturePath;
+        private String fallbackBaseEntityId;
 
         private Builder(NamespacedKey id) {
             this.id = id;
@@ -146,6 +171,7 @@ public record CustomMob(
             return this;
         }
 
+        /** 発光。1.9以降でのみ効く。 */
         public Builder glowing(boolean glowing) {
             this.glowing = glowing;
             return this;
@@ -167,10 +193,17 @@ public record CustomMob(
             return this;
         }
 
+        /** ベースmobがその版に存在しない場合の代替mob。 */
+        public Builder fallbackBaseEntityId(String fallbackBaseEntityId) {
+            this.fallbackBaseEntityId = fallbackBaseEntityId;
+            return this;
+        }
+
         /**
          * ベースmob全体のテクスチャ上書き（注意: その種の全個体に効く）。
          * entityTexturePath は "zombie/zombie" のような
          * assets/minecraft/textures/entity/ 配下の相対パス（拡張子なし）。
+         * リソースパックが存在する1.6.1以降でのみ意味を持つ。
          */
         public Builder entityTexture(byte[] texturePng, String entityTexturePath) {
             this.texturePng = texturePng;
@@ -181,7 +214,7 @@ public record CustomMob(
         public CustomMob build() {
             return new CustomMob(id, displayName, baseEntityId, maxHealth,
                     movementSpeed, glowing, size, effects, equipment,
-                    texturePng, entityTexturePath);
+                    texturePng, entityTexturePath, fallbackBaseEntityId);
         }
     }
 }

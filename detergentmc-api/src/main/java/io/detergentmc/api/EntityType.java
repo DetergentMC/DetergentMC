@@ -2,9 +2,9 @@ package io.detergentmc.api;
 
 /**
  * エンティティ種別（統一ID）。よく使うものだけを型安全に列挙する。
- * 召喚（summon）は名前空間ID形式が使える1.11以降で確実に効く。
- * それ以前の内部サーバーでは旧形式の名前が必要なため、
- * World.summon は UnsupportedOperationException を投げる。
+ * since はその種が導入されたMinecraftバージョン。カスタムmobでは
+ * 存在しない版で代替mobへ自動で差し替わる（docs/CONTENT.md）。
+ * World.summon は名前空間ID形式が使える1.11以降でのみ確実に効く。
  */
 public enum EntityType {
     ZOMBIE("zombie", "1.0"),
@@ -18,7 +18,7 @@ public enum EntityType {
     CHICKEN("chicken", "1.0"),
     WOLF("wolf", "1.0"),
     VILLAGER("villager", "1.0"),
-    IRON_GOLEM("iron_golem", "1.0"),
+    IRON_GOLEM("iron_golem", "1.2.1"),
     BLAZE("blaze", "1.0"),
     GHAST("ghast", "1.0"),
     SLIME("slime", "1.0"),

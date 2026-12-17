@@ -1,8 +1,10 @@
 package io.detergentmc.core.content;
 
+import io.detergentmc.api.content.ContentSupport;
 import io.detergentmc.api.content.CustomBlock;
 import io.detergentmc.api.content.CustomItem;
 import io.detergentmc.api.content.CustomMob;
+import io.detergentmc.core.bridge.LegacyIds;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -13,6 +15,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,22 +27,20 @@ import javax.imageio.ImageIO;
 
 /**
  * 登録済みカスタムコンテンツからリソースパックzipを生成する。
- *
- * <p>生成物（内部サーバーのバージョンに合わせた pack_format）:
+ * 内部サーバーのバージョンに合わせ、pack_format とモデル形式の
+ * 世代差を吸収する（docs/CONTENT.md）:
  * <ul>
- *   <li>pack.mcmeta</li>
- *   <li>アイテム: assets/&lt;ns&gt;/models/item/&lt;key&gt;.json＋
- *       textures/item/&lt;key&gt;.png、ベース素材モデルへの
- *       custom_model_data override（1.14〜1.21.3用）、
- *       assets/&lt;ns&gt;/items/&lt;key&gt;.json（1.21.4以降のitem_model用）</li>
- *   <li>ブロック: assets/&lt;ns&gt;/models/block/&lt;key&gt;.json（cube_all）＋
- *       textures/block/&lt;key&gt;.png、アイテム形モデル＋items定義。
- *       ベースブロックのblockstateは上書きしない（全個体の見た目が
- *       変わってしまうため。設置時の見た目はdisplay重ねが担う）</li>
- *   <li>mob: entityTexturePath 指定時のみ
- *       assets/minecraft/textures/entity/ 配下へ上書きテクスチャ
- *       （その種の全個体に効く点に注意）</li>
+ *   <li>1.21.4以降: items定義（item_model）＋モデル</li>
+ *   <li>1.14〜1.21.3: CustomModelData override</li>
+ *   <li>1.9〜1.13.2: 耐久値モデルoverride（damage predicate。
+ *       器に耐久があるアイテムのみ。1.13未満は textures/items 形式）</li>
+ *   <li>1.8〜1.8.9: モデルは生成するが override が無いため
+ *       アイテム見た目は切り替わらない（名前/loreが主）</li>
+ *   <li>1.6.1〜1.7.10: モデル自体が無いため mobテクスチャ上書きのみ</li>
+ *   <li>1.6.1未満: リソースパックが存在しないため生成不可（例外）</li>
  * </ul>
+ * ベースブロックのblockstateは上書きしない（全個体の見た目が
+ * 変わってしまうため。設置時の見た目は重ね表示が担う）。
  * テクスチャ未指定の場合はidから決まる単色＋泡模様のPNGを生成する。
  * 配信は行わない（docs/CONTENT.md）。
  */
@@ -47,131 +49,130 @@ public final class ContentPackBuilder {
     private ContentPackBuilder() {
     }
 
-    /** 内部サーバーバージョン → pack_format（対応バージョン表の値）。 */
+    /** 内部サーバーバージョン → pack_format。1.6.1未満は -1。 */
     static int packFormatFor(String minecraftVersion) {
-        // 新しい順に判定する。26.x は 1.21 より新しい扱い。
-        String[][] table = {
-            {"26.2", "88"}, {"26.1", "84"}, {"1.21.11", "75"},
-            {"1.21.9", "69"}, {"1.21.7", "64"}, {"1.21.6", "63"},
-            {"1.21.5", "55"}, {"1.21.4", "46"}, {"1.21.2", "42"},
-            {"1.21", "34"}, {"1.20.5", "32"}, {"1.20.3", "22"},
-            {"1.20.2", "18"}, {"1.20", "15"}, {"1.19.4", "13"},
-            {"1.19.3", "12"}, {"1.19", "9"}, {"1.18", "8"},
-            {"1.17", "7"}, {"1.16.2", "6"}, {"1.15", "5"},
-            {"1.13", "4"}, {"1.11", "3"}, {"1.9", "2"}, {"1.6", "1"},
-        };
-        for (String[] row : table) {
-            if (compare(minecraftVersion, row[0]) >= 0) {
-                return Integer.parseInt(row[1]);
-            }
-        }
-        return 1;
+        return ContentSupport.packFormatFor(minecraftVersion);
     }
 
-    private static int compare(String a, String b) {
-        int[] ka = key(a);
-        int[] kb = key(b);
-        for (int i = 0; i < ka.length; i++) {
-            if (ka[i] != kb[i]) {
-                return Integer.compare(ka[i], kb[i]);
-            }
-        }
-        return 0;
-    }
-
-    private static int[] key(String version) {
-        String[] parts = version.trim().split("\\.");
-        int[] nums = new int[3];
-        for (int i = 0; i < Math.min(3, parts.length); i++) {
-            try {
-                nums[i] = Integer.parseInt(parts[i].replaceAll("[^0-9].*$", ""));
-            } catch (NumberFormatException e) {
-                nums[i] = 0;
-            }
-        }
-        if (nums[0] >= 26) {
-            return new int[] {2, nums[0], nums[1]};
-        }
-        return new int[] {1, nums[1], nums[2]};
+    private record OverrideEntry(double sortKey, String json) {
     }
 
     /**
      * パックを生成して output へ書く。textureResolver は
      * textureResource 指定のPNGをバブルjar等から読むための関数
      * （読めなければ null → プレースホルダ生成）。
+     *
+     * @throws IOException リソースパックが存在しない版（1.6.1未満）の場合を含む
      */
     public static Path build(Path output, String minecraftVersion,
             List<CustomItem> items, List<CustomBlock> blocks, List<CustomMob> mobs,
             java.util.function.Function<String, byte[]> textureResolver) throws IOException {
-        Map<String, byte[]> entries = new LinkedHashMap<>();
         int format = packFormatFor(minecraftVersion);
+        if (format < 0) {
+            throw new IOException("resource packs do not exist before Minecraft "
+                    + "1.6.1 (server is " + minecraftVersion + ")");
+        }
+        boolean modelsExist = ContentSupport.atLeast(minecraftVersion, "1.8");
+        boolean modernPaths = ContentSupport.atLeast(minecraftVersion, "1.13");
+        String itemTextureDir = modernPaths ? "item" : "items";
+        String blockTextureDir = modernPaths ? "block" : "blocks";
+
+        Map<String, byte[]> entries = new LinkedHashMap<>();
         entries.put("pack.mcmeta", ("{\"pack\":{\"pack_format\":" + format
                 + ",\"description\":\"DetergentMC custom content\"}}")
                 .getBytes(StandardCharsets.UTF_8));
 
         // ベース素材ごとの override 集約（同じ素材のモデルファイルを1つに）
-        Map<String, StringBuilder> overridesByBase = new LinkedHashMap<>();
+        Map<String, List<OverrideEntry>> overridesByBase = new LinkedHashMap<>();
         Map<String, String> parentByBase = new LinkedHashMap<>();
+        Map<String, String> layer0ByBase = new LinkedHashMap<>();
 
-        for (CustomItem item : items) {
-            String ns = item.id().namespace();
-            String key = item.id().key();
-            entries.put("assets/" + ns + "/textures/item/" + key + ".png",
-                    texture(item.texturePng(), item.textureResource(),
-                            textureResolver, item.id().toString()));
-            entries.put("assets/" + ns + "/models/item/" + key + ".json",
-                    ("{\"parent\":\"" + item.baseModelParent()
-                            + "\",\"textures\":{\"layer0\":\"" + ns + ":item/" + key + "\"}}")
-                            .getBytes(StandardCharsets.UTF_8));
-            entries.put("assets/" + ns + "/items/" + key + ".json",
-                    ("{\"model\":{\"type\":\"minecraft:model\",\"model\":\""
-                            + item.modelId() + "\"}}").getBytes(StandardCharsets.UTF_8));
-            String base = item.baseMaterialId();
-            overridesByBase.computeIfAbsent(base, b -> new StringBuilder())
-                    .append(overridesByBase.get(base).length() == 0 ? "" : ",")
-                    .append("{\"predicate\":{\"custom_model_data\":")
-                    .append(item.customModelData())
-                    .append("},\"model\":\"").append(item.modelId()).append("\"}");
-            parentByBase.putIfAbsent(base, item.baseModelParent());
-        }
+        if (modelsExist) {
+            for (CustomItem item : items) {
+                String ns = item.id().namespace();
+                String key = item.id().key();
+                entries.put("assets/" + ns + "/textures/" + itemTextureDir
+                        + "/" + key + ".png",
+                        texture(item.texturePng(), item.textureResource(),
+                                textureResolver, item.id().toString()));
+                entries.put("assets/" + ns + "/models/item/" + key + ".json",
+                        ("{\"parent\":\"" + parentFor(item.baseModelParent(),
+                                minecraftVersion)
+                                + "\",\"textures\":{\"layer0\":\"" + ns + ":"
+                                + itemTextureDir + "/" + key + "\"}}")
+                                .getBytes(StandardCharsets.UTF_8));
+                if (ContentSupport.atLeast(minecraftVersion, "1.21.4")) {
+                    entries.put("assets/" + ns + "/items/" + key + ".json",
+                            ("{\"model\":{\"type\":\"minecraft:model\",\"model\":\""
+                                    + item.modelId() + "\"}}")
+                                    .getBytes(StandardCharsets.UTF_8));
+                }
+                LegacyIds.ItemBase base = LegacyIds.resolveItemBase(
+                        item.baseMaterialId(), item.fallbackBaseMaterialId(),
+                        minecraftVersion);
+                addOverride(overridesByBase, parentByBase, layer0ByBase,
+                        minecraftVersion, base.resolved(), item.customModelData(),
+                        item.modelId(), item.baseModelParent());
+            }
 
-        for (CustomBlock block : blocks) {
-            String ns = block.id().namespace();
-            String key = block.id().key();
-            entries.put("assets/" + ns + "/textures/block/" + key + ".png",
-                    texture(block.texturePng(), block.textureResource(),
-                            textureResolver, block.id().toString()));
-            entries.put("assets/" + ns + "/models/block/" + key + ".json",
-                    ("{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\""
-                            + ns + ":block/" + key + "\"}}").getBytes(StandardCharsets.UTF_8));
-            entries.put("assets/" + ns + "/models/item/" + key + ".json",
-                    ("{\"parent\":\"" + block.modelId() + "\"}")
-                            .getBytes(StandardCharsets.UTF_8));
-            entries.put("assets/" + ns + "/items/" + key + ".json",
-                    ("{\"model\":{\"type\":\"minecraft:model\",\"model\":\""
-                            + block.itemModelId() + "\"}}").getBytes(StandardCharsets.UTF_8));
-            // display重ねのアイテム形はベースブロックのアイテムに
-            // custom_model_data を付けるため、override も生成する。
-            String base = block.baseBlockId();
-            overridesByBase.computeIfAbsent(base, b -> new StringBuilder())
-                    .append(overridesByBase.get(base).length() == 0 ? "" : ",")
-                    .append("{\"predicate\":{\"custom_model_data\":")
-                    .append(block.customModelData())
-                    .append("},\"model\":\"").append(block.itemModelId()).append("\"}");
-            parentByBase.putIfAbsent(base, "minecraft:item/generated");
-        }
+            for (CustomBlock block : blocks) {
+                String ns = block.id().namespace();
+                String key = block.id().key();
+                entries.put("assets/" + ns + "/textures/" + blockTextureDir
+                        + "/" + key + ".png",
+                        texture(block.texturePng(), block.textureResource(),
+                                textureResolver, block.id().toString()));
+                entries.put("assets/" + ns + "/models/block/" + key + ".json",
+                        ("{\"parent\":\"minecraft:block/cube_all\",\"textures\":"
+                                + "{\"all\":\"" + ns + ":" + blockTextureDir
+                                + "/" + key + "\"}}")
+                                .getBytes(StandardCharsets.UTF_8));
+                entries.put("assets/" + ns + "/models/item/" + key + ".json",
+                        ("{\"parent\":\"" + block.modelId() + "\"}")
+                                .getBytes(StandardCharsets.UTF_8));
+                if (ContentSupport.atLeast(minecraftVersion, "1.21.4")) {
+                    entries.put("assets/" + ns + "/items/" + key + ".json",
+                            ("{\"model\":{\"type\":\"minecraft:model\",\"model\":\""
+                                    + block.itemModelId() + "\"}}")
+                                    .getBytes(StandardCharsets.UTF_8));
+                }
+                // 重ね表示のアイテム形はベースブロックのアイテムに
+                // CustomModelData を付けるため、override も生成する
+                // （1.14〜1.21.3。それ以前は名前プレート等で override 不要）。
+                if (ContentSupport.atLeast(minecraftVersion, "1.14")
+                        && !ContentSupport.atLeast(minecraftVersion, "1.21.4")) {
+                    LegacyIds.ResolvedMaterial base = LegacyIds.resolveMaterial(
+                            block.baseBlockId(), minecraftVersion,
+                            block.fallbackBaseBlockId());
+                    addOverride(overridesByBase, parentByBase, layer0ByBase,
+                            minecraftVersion, base, block.customModelData(),
+                            block.itemModelId(), "minecraft:item/generated");
+                }
+            }
 
-        for (Map.Entry<String, StringBuilder> e : overridesByBase.entrySet()) {
-            String basePath = e.getKey().substring(e.getKey().indexOf(':') + 1);
-            String baseNs = e.getKey().substring(0, e.getKey().indexOf(':'));
-            // バニラ素材のモデルを上書きする。親とlayer0はベース素材の
-            // 既定（generated系）を想定する。剣等のhandheld素材では
-            // parentが変わるため、登録側の baseModelParent を使う。
-            String json = "{\"parent\":\"" + parentByBase.get(e.getKey())
-                    + "\",\"textures\":{\"layer0\":\"" + baseNs + ":item/" + basePath
-                    + "\"},\"overrides\":[" + e.getValue() + "]}";
-            entries.put("assets/" + baseNs + "/models/item/" + basePath + ".json",
-                    json.getBytes(StandardCharsets.UTF_8));
+            for (Map.Entry<String, List<OverrideEntry>> e
+                    : overridesByBase.entrySet()) {
+                List<OverrideEntry> overrides = new ArrayList<>(e.getValue());
+                // damage predicate は「最後に一致した override」が勝つため
+                // 閾値の昇順に並べる（CustomModelData は sortKey=0 で順不同可）
+                overrides.sort(Comparator.comparingDouble(OverrideEntry::sortKey));
+                StringBuilder json = new StringBuilder();
+                json.append("{\"parent\":\"")
+                        .append(parentFor(parentByBase.get(e.getKey()),
+                                minecraftVersion))
+                        .append("\",\"textures\":{\"layer0\":\"")
+                        .append(layer0ByBase.get(e.getKey()))
+                        .append("\"},\"overrides\":[");
+                for (int i = 0; i < overrides.size(); i++) {
+                    if (i > 0) {
+                        json.append(',');
+                    }
+                    json.append(overrides.get(i).json());
+                }
+                json.append("]}");
+                entries.put(e.getKey(), json.toString()
+                        .getBytes(StandardCharsets.UTF_8));
+            }
         }
 
         for (CustomMob mob : mobs) {
@@ -199,6 +200,64 @@ public final class ContentPackBuilder {
             // SHA-1は常に存在する
         }
         return output;
+    }
+
+    /**
+     * 世代に応じた override を1件追加する。
+     * 1.14〜1.21.3: custom_model_data predicate。
+     * 1.9〜1.13.2: damage predicate（器に耐久がある場合のみ）。
+     * それ以外（1.8以前・1.21.4以降）は override を作らない。
+     */
+    private static void addOverride(
+            Map<String, List<OverrideEntry>> overridesByBase,
+            Map<String, String> parentByBase,
+            Map<String, String> layer0ByBase,
+            String minecraftVersion,
+            LegacyIds.ResolvedMaterial base,
+            int customModelData,
+            String modelId,
+            String baseModelParent) {
+        boolean cmdEra = ContentSupport.atLeast(minecraftVersion, "1.14")
+                && !ContentSupport.atLeast(minecraftVersion, "1.21.4");
+        boolean damageEra = ContentSupport.atLeast(minecraftVersion, "1.9")
+                && !ContentSupport.atLeast(minecraftVersion, "1.14");
+        if (!cmdEra && !(damageEra && base.damageable())) {
+            return;
+        }
+        boolean modernPaths = ContentSupport.atLeast(minecraftVersion, "1.13");
+        String baseFileName = modernPaths || base.entry() == null
+                ? base.id() : base.entry().legacyName();
+        String path = "assets/minecraft/models/item/" + baseFileName + ".json";
+        String layer0 = modernPaths
+                ? "minecraft:item/" + base.id()
+                : "minecraft:items/" + baseFileName;
+        String json;
+        double sortKey;
+        if (cmdEra) {
+            json = "{\"predicate\":{\"custom_model_data\":" + customModelData
+                    + "},\"model\":\"" + modelId + "\"}";
+            sortKey = 0;
+        } else {
+            String threshold = LegacyIds.damagePredicateFor(
+                    customModelData, base.entry().durability());
+            json = "{\"predicate\":{\"damaged\":1,\"damage\":" + threshold
+                    + "},\"model\":\"" + modelId + "\"}";
+            sortKey = Double.parseDouble(threshold);
+        }
+        overridesByBase.computeIfAbsent(path, p -> new ArrayList<>())
+                .add(new OverrideEntry(sortKey, json));
+        parentByBase.putIfAbsent(path, baseModelParent);
+        layer0ByBase.putIfAbsent(path, layer0);
+    }
+
+    /** 1.8 では item/handheld・item/generated が無く builtin/generated を使う。 */
+    private static String parentFor(String baseModelParent, String minecraftVersion) {
+        if (!ContentSupport.atLeast(minecraftVersion, "1.9")
+                && (baseModelParent.endsWith("item/handheld")
+                        || baseModelParent.endsWith("item/generated"))) {
+            return "builtin/generated";
+        }
+        return baseModelParent;
     }
 
     private static byte[] texture(byte[] png, String resource,
