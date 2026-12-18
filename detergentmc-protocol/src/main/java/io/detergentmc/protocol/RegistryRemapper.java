@@ -161,6 +161,38 @@ import static io.detergentmc.protocol.RegistryTables776Down774BlockState.*;
 import static io.detergentmc.protocol.RegistryTables776SoundNamesA.*;
 import static io.detergentmc.protocol.RegistryTables776SoundNamesB.*;
 import static io.detergentmc.protocol.RegistryTables775SoundNames.*;
+import static io.detergentmc.protocol.RegistryTables777.*;
+import static io.detergentmc.protocol.RegistryTables777ComposedUpA.*;
+import static io.detergentmc.protocol.RegistryTables777ComposedUpB.*;
+import static io.detergentmc.protocol.RegistryTables777ComposedUpC.*;
+import static io.detergentmc.protocol.RegistryTables777Down763.*;
+import static io.detergentmc.protocol.RegistryTables777Down764.*;
+import static io.detergentmc.protocol.RegistryTables777Down765.*;
+import static io.detergentmc.protocol.RegistryTables777Down766.*;
+import static io.detergentmc.protocol.RegistryTables777Down767.*;
+import static io.detergentmc.protocol.RegistryTables777Down768.*;
+import static io.detergentmc.protocol.RegistryTables777Down769.*;
+import static io.detergentmc.protocol.RegistryTables777Down770.*;
+import static io.detergentmc.protocol.RegistryTables777Down771.*;
+import static io.detergentmc.protocol.RegistryTables777Down772.*;
+import static io.detergentmc.protocol.RegistryTables777Down773.*;
+import static io.detergentmc.protocol.RegistryTables777Down774.*;
+import static io.detergentmc.protocol.RegistryTables777Expanded.*;
+import static io.detergentmc.protocol.RegistryTables777Down763BlockState.*;
+import static io.detergentmc.protocol.RegistryTables777Down764BlockState.*;
+import static io.detergentmc.protocol.RegistryTables777Down765BlockState.*;
+import static io.detergentmc.protocol.RegistryTables777Down766BlockState.*;
+import static io.detergentmc.protocol.RegistryTables777Down767BlockState.*;
+import static io.detergentmc.protocol.RegistryTables777Down768BlockState.*;
+import static io.detergentmc.protocol.RegistryTables777Down769BlockState.*;
+import static io.detergentmc.protocol.RegistryTables777Down770BlockState.*;
+import static io.detergentmc.protocol.RegistryTables777Down771BlockState.*;
+import static io.detergentmc.protocol.RegistryTables777Down772BlockState.*;
+import static io.detergentmc.protocol.RegistryTables777Down773BlockState.*;
+import static io.detergentmc.protocol.RegistryTables777Down774BlockState.*;
+import static io.detergentmc.protocol.RegistryTables777Down775BlockState.*;
+import static io.detergentmc.protocol.RegistryTables777SoundNamesA.*;
+import static io.detergentmc.protocol.RegistryTables777SoundNamesB.*;
 import static io.detergentmc.protocol.RegistryTables774Expanded.*;
 import static io.detergentmc.protocol.RegistryTables774Down763BlockState.*;
 import static io.detergentmc.protocol.RegistryTables774Down764BlockState.*;
@@ -436,6 +468,20 @@ import static io.detergentmc.protocol.RegistryTables772Expanded.*;
  * の合成表を持ち、逆向き 776→775 は反転して作る。
  * パケットIDは 775 と同一（spectate_entity → spectator_action の
  * 改名のみ。docs/PROXY-26.2.md 参照）。
+ *
+ * <p>777（26.3）向けの表も同じ作り方で持つ（{@code *_777}）。
+ * 表はビルド2 jar（DetergentMC-26.3-2.jar）からデコンパイル復元した
+ * RegistryTables777* 62ファイル（元のコメントは失われている。表データは
+ * 再コンパイル版と jar 版の静的フィールド比較で無損失確認済み）。
+ * 775→777 の隣接表と 763〜774→777 の合成表を持ち、逆向き 777→775 は
+ * 反転して作る（{@code *_UP_777_MAP}）。
+ * 776↔777 の直接表は無いため、776↔777 は 775 経由の合成
+ * （{@code mapX776To777(x) = mapX775To777(mapX776To775(x))}、逆も同様）で
+ * 実装する。限界として、776 と 777 の両方にあって 775 に無いもの
+ * （ダメージ種別 sulfur_cube_hot、ジュークボックスの bounce、属性の新規
+ * 5件、ブロックエンティティ potent_sulfur、776 の新規アイテム・ブロック
+ * 等）は、合成の途中で代替（石など）や {@link #DROP} に落ちて戻らない。
+ * 直接表を実バニラのレジストリから生成し直せば解消できる。
  * 作った合成済みの1つの表（{@code *_763_TO_766} など）で持つ。実行時は
  * 合成済みの表を直接引く（二段変換はしない）。763↔764 の合成表は
  * {@link io.detergentmc.proxy.ClientAdapter} にある。
@@ -577,6 +623,7 @@ public final class RegistryRemapper {
     public static final int PROTOCOL_774 = 774;
     public static final int PROTOCOL_775 = 775;
     public static final int PROTOCOL_776 = 776;
+    public static final int PROTOCOL_777 = 777;
 
     /** 766側の最大の番号（ViaVersion mapping-1.20.5.json の件数−1）。 */
     public static final int MAX_BLOCK_STATE_766 = 26683;
@@ -716,6 +763,21 @@ public final class RegistryRemapper {
         26.2 の datapack の enchantment で確認。実機の Registry Data
         での確認は統合テストで行う）。 */
     public static final int MAX_ENCHANTMENT_776 = 42;
+    /** 777側の最大の番号（ビルド2 jar の RegistryRemapper 定数から復元）。 */
+    public static final int MAX_BLOCK_STATE_777 = 35722;
+    public static final int MAX_ITEM_777 = 1657;
+    public static final int MAX_ENTITY_TYPE_777 = 160;
+    public static final int MAX_SOUND_777 = 1990;
+    public static final int MAX_PARTICLE_777 = 127;
+    public static final int MAX_BLOCK_777 = 1285;
+    public static final int MAX_MENU_777 = 24;
+    /** 777側のエフェクトは 0〜39（Speed=0。775・776 と同一の 40 件）。 */
+    public static final int MAX_EFFECT_777 = 39;
+    /** 777側の属性は 0〜39（40 件。名前・並びは 776 と同一であることを
+        ATTRIBUTE_777_NAMES と ATTRIBUTE_776_NAMES の比較で確認）。 */
+    public static final int MAX_ATTRIBUTE_777 = 39;
+    /** エンチャントは 777 は 0〜42（43件。775・776 と同一の並び）。 */
+    public static final int MAX_ENCHANTMENT_777 = 42;
     /** 775側の属性は 0〜34（774 と同じ 35 件。
         ViaVersion mapping-26.1.json で確認）。 */
     public static final int MAX_ATTRIBUTE_775 = 34;
@@ -2065,6 +2127,19 @@ public final class RegistryRemapper {
     public static final int CRAFTING_MENU_776 = 12;
     public static final int SPEED_EFFECT_776 = 0;
 
+    /** 777側の代替先（ビルド2 jar の RegistryRemapper 定数から復元。
+     * ブタは 777 では 101、石の破壊音は 1600、パーティクルの代替は
+     * entity_effect=28）。 */
+    public static final int STONE_BLOCK_STATE_777 = 1;
+    public static final int AIR_BLOCK_STATE_777 = 0;
+    public static final int STONE_ITEM_777 = 1;
+    public static final int PIG_ENTITY_TYPE_777 = 101;
+    public static final int GENERIC_SOUND_777 = 1600; // block.stone.break
+    public static final int ENTITY_EFFECT_PARTICLE_777 = 28;
+    public static final int STONE_BLOCK_777 = 1;
+    public static final int CRAFTING_MENU_777 = 12;
+    public static final int SPEED_EFFECT_777 = 0;
+
     /** 新規ブロックエンティティ種別など「落とす」ことを表す。 */
     public static final int DROP = -1;
 
@@ -2158,6 +2233,16 @@ public final class RegistryRemapper {
     public static final int BLOCK_ENTITY_TEST_INSTANCE_BLOCK_776 = 46;
     public static final int BLOCK_ENTITY_COPPER_GOLEM_STATUE_776 = 47;
     public static final int BLOCK_ENTITY_POTENT_SULFUR_776 = 48;
+    /** 777のブロックエンティティ種別：49 件（776 と同じ並び。bed は無く
+        potent_sulfur=48。ビルド2 jar の定数から復元）。 */
+    public static final int BLOCK_ENTITY_SHELF_777 = 39;
+    public static final int BLOCK_ENTITY_CREAKING_HEART_777 = 10;
+    public static final int BLOCK_ENTITY_TRIAL_SPAWNER_777 = 43;
+    public static final int BLOCK_ENTITY_VAULT_777 = 44;
+    public static final int BLOCK_ENTITY_TEST_BLOCK_777 = 45;
+    public static final int BLOCK_ENTITY_TEST_INSTANCE_BLOCK_777 = 46;
+    public static final int BLOCK_ENTITY_COPPER_GOLEM_STATUE_777 = 47;
+    public static final int BLOCK_ENTITY_POTENT_SULFUR_777 = 48;
     /** 775 の bed の種別ID（25）。776 には無い。775→776 の変換で
         bed は {@link #DROP} になる。 */
     public static final int BLOCK_ENTITY_BED_775 = 25;
@@ -6217,6 +6302,53 @@ public final class RegistryRemapper {
     private static final Map<String, String> SOUND_NAME_FALLBACK_767_TO_776_MAP =
             buildSoundNameMap(SOUND_NAME_FALLBACKS_767_TO_776);
 
+    private static final Map<String, String> SOUND_NAME_FALLBACK_777_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_777);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_775_TO_777_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_775_TO_777);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_777_TO_775_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_777_TO_775);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_777_TO_774_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_777_TO_774);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_777_TO_773_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_777_TO_773);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_777_TO_772_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_777_TO_772);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_777_TO_771_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_777_TO_771);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_777_TO_770_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_777_TO_770);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_777_TO_769_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_777_TO_769);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_777_TO_768_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_777_TO_768);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_777_TO_767_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_777_TO_767);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_777_TO_766_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_777_TO_766);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_777_TO_765_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_777_TO_765);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_777_TO_764_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_777_TO_764);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_777_TO_763_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_777_TO_763);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_774_TO_777_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_774_TO_777);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_773_TO_777_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_773_TO_777);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_772_TO_777_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_772_TO_777);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_771_TO_777_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_771_TO_777);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_770_TO_777_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_770_TO_777);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_769_TO_777_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_769_TO_777);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_768_TO_777_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_768_TO_777);
+    private static final Map<String, String> SOUND_NAME_FALLBACK_767_TO_777_MAP =
+            buildSoundNameMap(SOUND_NAME_FALLBACKS_767_TO_777);
+
     private static final Map<String, String> SOUND_NAME_FALLBACK_775_MAP =
             buildSoundNameMap(SOUND_NAME_FALLBACKS_775);
     private static final Map<String, String> SOUND_NAME_FALLBACK_774_TO_775_MAP =
@@ -6365,6 +6497,11 @@ public final class RegistryRemapper {
         return result;
     }
 
+    /** RegistryTables777Expanded 用の別名（復元元の jar では concat という名前）。 */
+    static int[][] concat(int[][]... parts) {
+        return concatTables(parts);
+    }
+
     private static void logUnknownUpOnce(String kind, int id764) {
         if (LOGGED_UNKNOWN.add("up764:" + kind + ":" + id764)) {
             LOG.warning("764に無い" + kind + "の番号が来たため代替に落とします（764 id=" + id764 + "）。");
@@ -6434,6 +6571,12 @@ public final class RegistryRemapper {
     private static void logUnknownUp776Once(String kind, int id776) {
         if (LOGGED_UNKNOWN.add("up776:" + kind + ":" + id776)) {
             LOG.warning("776に無い" + kind + "の番号が来たため代替に落とします（776 id=" + id776 + "）。");
+        }
+    }
+
+    private static void logUnknownUp777Once(String kind, int id777) {
+        if (LOGGED_UNKNOWN.add("up777:" + kind + ":" + id777)) {
+            LOG.warning("777に無い" + kind + "の番号が来たため代替に落とします（777 id=" + id777 + "）。");
         }
     }
 
@@ -7745,6 +7888,15 @@ public final class RegistryRemapper {
         Registry Data での確認は統合テストで行う）。 */
     public static final int MAX_TRIM_PATTERN_776 = 17;
 
+    /** 777のバナーパターン最大ID（43件。775・776 と同一。ビルド2 jar の定数から復元）。 */
+    public static final int MAX_BANNER_PATTERN_777 = 42;
+
+    /** 777の絵画バリアント最大ID（51件。775・776 と同一）。 */
+    public static final int MAX_PAINTING_VARIANT_777 = 50;
+
+    /** 777の装飾パターン最大ID（18件。775・776 と同一）。 */
+    public static final int MAX_TRIM_PATTERN_777 = 17;
+
     /** 775の絵画バリアント最大ID（51件。774と同一。実バニラの
         Registry Data での確認は統合テストで行う）。 */
     public static final int MAX_PAINTING_VARIANT_775 = 50;
@@ -8124,6 +8276,37 @@ public final class RegistryRemapper {
             "far", "lava_chicken", "mall", "mellohi", "otherside", "pigstep", "precipice",
             "relic", "stal", "strad", "tears", "wait", "ward",
     };
+
+    /** 777のダメージ種別最大ID（51件。775 の 50 件に sulfur_cube_hot が
+        42 に追加。776 と同じ挿入位置。ビルド2 jar の定数から復元）。 */
+    public static final int MAX_DAMAGE_TYPE_777 = 50;
+
+    /** ダメージ種別ID：775 → 777（42 以降が +1 ずれる。sulfur_cube_hot
+     * は 775 に無い）。 */
+    private static final int[] DAMAGE_TYPE_777_MAP = {
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+        20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
+        37, 38, 39, 40, 41, 43, 44, 45, 46, 47, 48, 49, 50
+    };
+
+    /** ダメージ種別ID：777 → 775（42 の sulfur_cube_hot は 775 に無いため
+     * {@link #DROP}。43 以降は -1 ずれる）。 */
+    private static final int[] DAMAGE_TYPE_REVERSE_777_MAP = {
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+        20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
+        37, 38, 39, 40, 41, -1, 42, 43, 44, 45, 46, 47, 48, 49
+    };
+
+    /** ジュークボックスの歌の名前（777 は 22 件。775 の 21 曲に bounce
+        が 4 に追加。776 と同じ並び）。 */
+    public static final String[] JUKEBOX_SONG_777_NAMES = {
+            "11", "13", "5", "blocks", "bounce", "cat", "chirp", "creator", "creator_music_box",
+            "far", "lava_chicken", "mall", "mellohi", "otherside", "pigstep", "precipice",
+            "relic", "stal", "strad", "tears", "wait", "ward",
+    };
+
+    /** 777のジュークボックスの曲の最大ID（22件。ビルド2 jar の定数から復元）。 */
+    public static final int MAX_JUKEBOX_SONG_777 = 21;
 
     /** 766の装飾パターンID → 767の装飾パターンID。範囲外は {@link #DROP}。 */
     public static int mapTrimPattern766To767(int id766) {
@@ -36772,6 +36955,3185 @@ public final class RegistryRemapper {
     // 先に 767／768／769／770／771／772／773／774／775 を判定すること）。
     // ------------------------------------------------------------------
 
+    // ------------------------------------------------------------------
+    // 777（26.3）。775→777 の隣接表（RegistryTables777*）と
+    // 763〜774→777 の合成表を直接引く。逆向き 777→775 は反転表
+    // （*_UP_777_MAP、アイテムは ITEM_REVERSE_777_MAP）を使う。
+    // 776↔777 の直接表は無いため、末尾の 776↔777 節は 775 経由の合成
+    // mapX776To777(x) = mapX775To777(mapX776To775(x)) で実装する。
+    // ------------------------------------------------------------------
+
+    /** 775のブロック状態ID → 777のブロック状態ID。範囲外はSTONE_BLOCK_STATE_777 に相当する代替。 */
+    public static int mapBlockState775To777(int id775) {
+        if (id775 < 0 || id775 > MAX_BLOCK_STATE_775) {
+            logUnknownOnce(PROTOCOL_777, "ブロック状態", id775);
+            return STONE_BLOCK_STATE_777;
+        }
+        return BLOCK_STATE_777_MAP[id775];
+    }
+
+    /** 777のブロック状態ID → 775のブロック状態ID。範囲外はSTONE_BLOCK_STATE_775 に相当する代替。 */
+    public static int mapBlockState777To775(int id777) {
+        if (id777 < 0 || id777 > MAX_BLOCK_STATE_777) {
+            logUnknownUp777Once("ブロック状態", id777);
+            return STONE_BLOCK_STATE_775;
+        }
+        return BLOCK_STATE_UP_777_MAP[id777];
+    }
+
+    /** mapBlockState777To775 の別名（776 の Up 命名に合わせたもの）。 */
+    public static int mapBlockStateUp777(int id777) {
+        return mapBlockState777To775(id777);
+    }
+
+    /** 775のアイテムID → 777のアイテムID。範囲外はSTONE_ITEM_777 に相当する代替。 */
+    public static int mapItem775To777(int id775) {
+        if (id775 < 0 || id775 > MAX_ITEM_775) {
+            logUnknownOnce(PROTOCOL_777, "アイテム", id775);
+            return STONE_ITEM_777;
+        }
+        return ITEM_777_MAP[id775];
+    }
+
+    /**
+     * 777のアイテムID → 775のアイテムID。777にしか無いアイテムは石へ。
+     * 範囲外は石（1）。
+     */
+    public static int mapItem777To775(int id777) {
+        if (id777 < 0 || id777 >= ITEM_REVERSE_777_MAP.length) {
+            logUnknownUp777Once("アイテム", id777);
+            return STONE_ITEM_775;
+        }
+        int mapped = ITEM_REVERSE_777_MAP[id777];
+        return mapped < 0 ? STONE_ITEM_775 : mapped;
+    }
+
+    /**
+     * 777のアイテムID → 775のアイテムID（サーバー行きスロット用）。
+     * 777にしか無いアイテムはそのまま返す。範囲外もそのまま返す。
+     */
+    public static int mapItemReverse777(int id777) {
+        if (id777 < 0 || id777 >= ITEM_REVERSE_777_MAP.length) {
+            logUnknownOnce(PROTOCOL_777, "アイテム（逆変換）", id777);
+            return id777;
+        }
+        int mapped = ITEM_REVERSE_777_MAP[id777];
+        return mapped < 0 ? id777 : mapped;
+    }
+
+    /** mapItem777To775 の別名（776 の Up 命名に合わせたもの）。 */
+    public static int mapItemUp777(int id777) {
+        return mapItem777To775(id777);
+    }
+
+    /** 775のエンティティ種別ID → 777のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_777 に相当する代替。 */
+    public static int mapEntityType775To777(int id775) {
+        if (id775 < 0 || id775 > MAX_ENTITY_TYPE_775) {
+            logUnknownOnce(PROTOCOL_777, "エンティティ種別", id775);
+            return PIG_ENTITY_TYPE_777;
+        }
+        return ENTITY_TYPE_777_MAP[id775];
+    }
+
+    /** 777のエンティティ種別ID → 775のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_775 に相当する代替。 */
+    public static int mapEntityType777To775(int id777) {
+        if (id777 < 0 || id777 > MAX_ENTITY_TYPE_777) {
+            logUnknownUp777Once("エンティティ種別", id777);
+            return PIG_ENTITY_TYPE_775;
+        }
+        return ENTITY_TYPE_UP_777_MAP[id777];
+    }
+
+    /** mapEntityType777To775 の別名（776 の Up 命名に合わせたもの）。 */
+    public static int mapEntityTypeUp777(int id777) {
+        return mapEntityType777To775(id777);
+    }
+
+    /** 775の音ID → 777の音ID。範囲外はGENERIC_SOUND_777 に相当する代替。 */
+    public static int mapSound775To777(int id775) {
+        if (id775 < 0 || id775 > MAX_SOUND_775) {
+            logUnknownOnce(PROTOCOL_777, "音", id775);
+            return GENERIC_SOUND_777;
+        }
+        return SOUND_777_MAP[id775];
+    }
+
+    /** 777の音ID → 775の音ID。範囲外はGENERIC_SOUND_775 に相当する代替。 */
+    public static int mapSound777To775(int id777) {
+        if (id777 < 0 || id777 > MAX_SOUND_777) {
+            logUnknownUp777Once("音", id777);
+            return GENERIC_SOUND_775;
+        }
+        return SOUND_UP_777_MAP[id777];
+    }
+
+    /** mapSound777To775 の別名（776 の Up 命名に合わせたもの）。 */
+    public static int mapSoundUp777(int id777) {
+        return mapSound777To775(id777);
+    }
+
+    /** 775のパーティクルID → 777のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_777 に相当する代替。 */
+    public static int mapParticle775To777(int id775) {
+        if (id775 < 0 || id775 > MAX_PARTICLE_775) {
+            logUnknownOnce(PROTOCOL_777, "パーティクル", id775);
+            return ENTITY_EFFECT_PARTICLE_777;
+        }
+        return PARTICLE_777_MAP[id775];
+    }
+
+    /** 777のパーティクルID → 775のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_775 に相当する代替。 */
+    public static int mapParticle777To775(int id777) {
+        if (id777 < 0 || id777 > MAX_PARTICLE_777) {
+            logUnknownUp777Once("パーティクル", id777);
+            return ENTITY_EFFECT_PARTICLE_775;
+        }
+        return PARTICLE_UP_777_MAP[id777];
+    }
+
+    /** mapParticle777To775 の別名（776 の Up 命名に合わせたもの）。 */
+    public static int mapParticleUp777(int id777) {
+        return mapParticle777To775(id777);
+    }
+
+    /** 775のブロックID → 777のブロックID。範囲外はSTONE_BLOCK_777 に相当する代替。 */
+    public static int mapBlock775To777(int id775) {
+        if (id775 < 0 || id775 > MAX_BLOCK_775) {
+            logUnknownOnce(PROTOCOL_777, "ブロック", id775);
+            return STONE_BLOCK_777;
+        }
+        return BLOCK_777_MAP[id775];
+    }
+
+    /** 777のブロックID → 775のブロックID。範囲外はSTONE_BLOCK_775 に相当する代替。 */
+    public static int mapBlock777To775(int id777) {
+        if (id777 < 0 || id777 > MAX_BLOCK_777) {
+            logUnknownUp777Once("ブロック", id777);
+            return STONE_BLOCK_775;
+        }
+        return BLOCK_UP_777_MAP[id777];
+    }
+
+    /** mapBlock777To775 の別名（776 の Up 命名に合わせたもの）。 */
+    public static int mapBlockUp777(int id777) {
+        return mapBlock777To775(id777);
+    }
+
+    /** 775のメニュー種別ID → 777のメニュー種別ID。範囲外はCRAFTING_MENU_777 に相当する代替。 */
+    public static int mapMenu775To777(int id775) {
+        if (id775 < 0 || id775 > MAX_MENU_775) {
+            logUnknownOnce(PROTOCOL_777, "メニュー種別", id775);
+            return CRAFTING_MENU_777;
+        }
+        return MENU_777_MAP[id775];
+    }
+
+    /** 777のメニュー種別ID → 775のメニュー種別ID。範囲外はCRAFTING_MENU_775 に相当する代替。 */
+    public static int mapMenu777To775(int id777) {
+        if (id777 < 0 || id777 > MAX_MENU_777) {
+            logUnknownUp777Once("メニュー種別", id777);
+            return CRAFTING_MENU_775;
+        }
+        return MENU_UP_777_MAP[id777];
+    }
+
+    /** mapMenu777To775 の別名（776 の Up 命名に合わせたもの）。 */
+    public static int mapMenuUp777(int id777) {
+        return mapMenu777To775(id777);
+    }
+
+    /**
+     * 775のエフェクトID → 777のエフェクトID。0〜39 は同一のため恒等写像。
+     * 範囲外は Speed（0）。
+     */
+    public static int mapEffect775To777(int id775) {
+        if (id775 < 0 || id775 > MAX_EFFECT_775) {
+            logUnknownOnce(PROTOCOL_777, "エフェクト", id775);
+            return SPEED_EFFECT_777;
+        }
+        return id775;
+    }
+
+    /**
+     * 777のエフェクトID → 775のエフェクトID。0〜39 は同一のため恒等写像。
+     * 範囲外は Speed（0）。
+     */
+    public static int mapEffect777To775(int id777) {
+        if (id777 < 0 || id777 > MAX_EFFECT_777) {
+            logUnknownUp777Once("エフェクト", id777);
+            return SPEED_EFFECT_775;
+        }
+        return id777;
+    }
+
+    /** mapEffect777To775 の別名。 */
+    public static int mapEffectUp777(int id777) {
+        return mapEffect777To775(id777);
+    }
+
+    /**
+     * 775のブロックエンティティ種別ID → 777の種別ID。
+     * bed（775 では 25）は 777 に無いため {@link #DROP}。
+     * 26 以降は -1 ずれる（potent_sulfur は 777 の 48）。
+     * 範囲外は {@link #DROP}。
+     */
+    public static int mapBlockEntityType775To777(int id775) {
+        if (id775 < 0 || id775 > BLOCK_ENTITY_COPPER_GOLEM_STATUE_775) {
+            logUnknownOnce(PROTOCOL_777, "ブロックエンティティ種別", id775);
+            return DROP;
+        }
+        if (id775 == BLOCK_ENTITY_BED_775) {
+            return DROP;
+        }
+        return id775 > BLOCK_ENTITY_BED_775 ? id775 - 1 : id775;
+    }
+
+    /**
+     * 777のブロックエンティティ種別ID → 775の種別ID。
+     * potent_sulfur（777 では 48）は 775 に無いため {@link #DROP}。
+     * 25 以降は +1 ずれる（bed は 775 の 25）。範囲外は {@link #DROP}。
+     */
+    public static int mapBlockEntityType777To775(int id777) {
+        if (id777 < 0 || id777 > BLOCK_ENTITY_POTENT_SULFUR_777) {
+            logUnknownUp777Once("ブロックエンティティ種別", id777);
+            return DROP;
+        }
+        if (id777 == BLOCK_ENTITY_POTENT_SULFUR_777) {
+            return DROP;
+        }
+        return id777 >= BLOCK_ENTITY_BED_775 ? id777 + 1 : id777;
+    }
+
+    /** mapBlockEntityType777To775 の別名。 */
+    public static int mapBlockEntityTypeUp777(int id777) {
+        return mapBlockEntityType777To775(id777);
+    }
+
+    /** 音の名前を777向けに変換する。775の音の名前は 777 にすべてあるため代替は無い。 */
+    public static String mapSoundName775To777(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_775_TO_777_MAP);
+    }
+
+    /** 音の名前を775向けに変換する。777の新音は代替の音の名前にする。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName777To775(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_777_TO_775_MAP);
+    }
+
+    /**
+     * 音の名前を777向けに変換する際の代替表を当てる（ビルド2 jar の
+     * mapSoundNameUp777 と同じ。逆向きではない。逆向きは
+     * {@link #mapSoundName777To775}）。
+     */
+    public static String mapSoundNameUp777(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_777_MAP);
+    }
+
+    /** 775のバナーパターンID → 777のバナーパターンID。775と777で同一のため恒等写像。範囲外は {@link #DROP}。 */
+    public static int mapBannerPattern775To777(int id775) {
+        if (id775 < 0 || id775 > MAX_BANNER_PATTERN_775) {
+            logUnknownOnce(PROTOCOL_777, "バナーパターン", id775);
+            return DROP;
+        }
+        return id775;
+    }
+
+    /** 777のバナーパターンID → 775のバナーパターンID。775と777で同一のため恒等写像。範囲外は {@link #DROP}。 */
+    public static int mapBannerPattern777To775(int id777) {
+        if (id777 < 0 || id777 > MAX_BANNER_PATTERN_777) {
+            logUnknownOnce(PROTOCOL_777, "バナーパターン", id777);
+            return DROP;
+        }
+        return id777;
+    }
+
+    /** 775の絵画バリアントID → 777の絵画バリアントID。775と777で同一のため恒等写像。範囲外は {@link #DROP}。 */
+    public static int mapPaintingVariant775To777(int id775) {
+        if (id775 < 0 || id775 > MAX_PAINTING_VARIANT_775) {
+            logUnknownOnce(PROTOCOL_777, "絵画バリアント", id775);
+            return DROP;
+        }
+        return id775;
+    }
+
+    /** 777の絵画バリアントID → 775の絵画バリアントID。775と777で同一のため恒等写像。範囲外は {@link #DROP}。 */
+    public static int mapPaintingVariant777To775(int id777) {
+        if (id777 < 0 || id777 > MAX_PAINTING_VARIANT_777) {
+            logUnknownOnce(PROTOCOL_777, "絵画バリアント", id777);
+            return DROP;
+        }
+        return id777;
+    }
+
+    /** 775の装飾パターンID → 777の装飾パターンID。775と777で同一のため恒等写像。範囲外は {@link #DROP}。 */
+    public static int mapTrimPattern775To777(int id775) {
+        if (id775 < 0 || id775 > MAX_TRIM_PATTERN_775) {
+            logUnknownOnce(PROTOCOL_777, "装飾パターン", id775);
+            return DROP;
+        }
+        return id775;
+    }
+
+    /** 777の装飾パターンID → 775の装飾パターンID。775と777で同一のため恒等写像。範囲外は {@link #DROP}。 */
+    public static int mapTrimPattern777To775(int id777) {
+        if (id777 < 0 || id777 > MAX_TRIM_PATTERN_777) {
+            logUnknownOnce(PROTOCOL_777, "装飾パターン", id777);
+            return DROP;
+        }
+        return id777;
+    }
+
+    /** 775のダメージ種別ID → 777のダメージ種別ID。42 以降は +1 ずれる。範囲外は {@link #DROP}。 */
+    public static int mapDamageType775To777(int id775) {
+        if (id775 < 0 || id775 > MAX_DAMAGE_TYPE_775) {
+            logUnknownOnce(PROTOCOL_777, "ダメージ種別", id775);
+            return DROP;
+        }
+        return DAMAGE_TYPE_777_MAP[id775];
+    }
+
+    /** 777のダメージ種別ID → 775のダメージ種別ID。42 の sulfur_cube_hot は 775 に無いため {@link #DROP}。範囲外は {@link #DROP}。 */
+    public static int mapDamageType777To775(int id777) {
+        if (id777 < 0 || id777 > MAX_DAMAGE_TYPE_777) {
+            logUnknownOnce(PROTOCOL_777, "ダメージ種別", id777);
+            return DROP;
+        }
+        return DAMAGE_TYPE_REVERSE_777_MAP[id777];
+    }
+
+    /** 775の属性ID → 777の属性ID。新規5件の挿入でずれる。範囲外は {@link #DROP}。 */
+    public static int mapAttribute775To777(int id775) {
+        if (id775 < 0 || id775 > MAX_ATTRIBUTE_775) {
+            logUnknownOnce(PROTOCOL_777, "属性", id775);
+            return DROP;
+        }
+        return ATTRIBUTE_777_MAP[id775];
+    }
+
+    /** 777の属性ID → 775の属性ID。新規5件は 775 に無いため {@link #DROP}。範囲外は {@link #DROP}。 */
+    public static int mapAttribute777To775(int id777) {
+        if (id777 < 0 || id777 > MAX_ATTRIBUTE_777) {
+            logUnknownOnce(PROTOCOL_777, "属性", id777);
+            return DROP;
+        }
+        return ATTRIBUTE_REVERSE_777_MAP[id777];
+    }
+
+    /** 777の属性ID → 属性の名前。 */
+    public static String attributeName777(int id777) {
+        if (id777 < 0 || id777 >= ATTRIBUTE_777_NAMES.length) {
+            return null;
+        }
+        return ATTRIBUTE_777_NAMES[id777];
+    }
+
+    /** 属性の名前 → 777の属性ID。無い名前は {@link #DROP}。 */
+    public static int attributeId777(String name) {
+        if (name == null) {
+            return DROP;
+        }
+        String plain = stripMinecraftPrefix(name);
+        for (int i = 0; i < ATTRIBUTE_777_NAMES.length; i++) {
+            if (ATTRIBUTE_777_NAMES[i].equals(plain)) {
+                return i;
+            }
+        }
+        return DROP;
+    }
+
+    /** 775のエンチャントID → 777のエンチャントID。並びは同一。範囲外は {@link #DROP}。 */
+    public static int mapEnchantment775To777(int id775) {
+        if (id775 < 0 || id775 > MAX_ENCHANTMENT_775) {
+            logUnknownOnce(PROTOCOL_777, "エンチャント", id775);
+            return DROP;
+        }
+        return ENCHANTMENT_777_MAP[id775];
+    }
+
+    /** 777のエンチャントID → 775のエンチャントID。並びは同一。範囲外は {@link #DROP}。 */
+    public static int mapEnchantment777To775(int id777) {
+        if (id777 < 0 || id777 > MAX_ENCHANTMENT_777) {
+            logUnknownOnce(PROTOCOL_777, "エンチャント", id777);
+            return DROP;
+        }
+        return ENCHANTMENT_REVERSE_777_MAP[id777];
+    }
+
+    /** 775のジュークボックスの曲ID → 777の曲ID。bounce が 4 に挿入されるため 4 以降は +1。範囲外は {@link #DROP}。 */
+    public static int mapJukeboxSong775To777(int id775) {
+        if (id775 < 0 || id775 >= JUKEBOX_SONG_773_NAMES.length) {
+            logUnknownOnce(PROTOCOL_777, "ジュークボックスの曲", id775);
+            return DROP;
+        }
+        return id775 < 4 ? id775 : id775 + 1;
+    }
+
+    /** 777のジュークボックスの曲ID → 775の曲ID。4 の bounce は 775 に無いため {@link #DROP}。5 以降は -1。範囲外は {@link #DROP}。 */
+    public static int mapJukeboxSong777To775(int id777) {
+        if (id777 < 0 || id777 >= JUKEBOX_SONG_777_NAMES.length) {
+            logUnknownOnce(PROTOCOL_777, "ジュークボックスの曲", id777);
+            return DROP;
+        }
+        if (id777 == 4) {
+            return DROP;
+        }
+        return id777 < 4 ? id777 : id777 - 1;
+    }
+
+    /** 777のジュークボックスの曲ID → 曲の名前。 */
+    public static String jukeboxSongName777(int id777) {
+        if (id777 < 0 || id777 >= JUKEBOX_SONG_777_NAMES.length) {
+            return null;
+        }
+        return JUKEBOX_SONG_777_NAMES[id777];
+    }
+
+    /** 曲の名前 → 777のジュークボックスの曲ID。無い名前は {@link #DROP}。 */
+    public static int jukeboxSongId777(String name) {
+        if (name == null) {
+            return DROP;
+        }
+        String plain = stripMinecraftPrefix(name);
+        for (int i = 0; i < JUKEBOX_SONG_777_NAMES.length; i++) {
+            if (JUKEBOX_SONG_777_NAMES[i].equals(plain)) {
+                return i;
+            }
+        }
+        return DROP;
+    }
+
+    // 763〜774 ⇔ 777（合成表を直接引く。エフェクト・ブロックエンティティ
+    // 種別・音名・バナー・絵画・装飾・ダメージは 775 経由）。
+
+    /** 763のブロック状態ID → 777のブロック状態ID。範囲外はSTONE_BLOCK_STATE_777 に相当する代替。 */
+    public static int mapBlockState763To777(int id763) {
+        if (id763 < 0 || id763 >= BLOCK_STATE_763_TO_777_MAP.length) {
+            logUnknownComposedOnce("763→777", "ブロック状態", id763);
+            return STONE_BLOCK_STATE_777;
+        }
+        return BLOCK_STATE_763_TO_777_MAP[id763];
+    }
+
+    /** 777のブロック状態ID → 763のブロック状態ID。範囲外はSTONE_BLOCK_STATE_763 に相当する代替。 */
+    public static int mapBlockState777To763(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_STATE_777_TO_763_MAP.length) {
+            logUnknownComposedOnce("777→763", "ブロック状態", id777);
+            return STONE_BLOCK_STATE_763;
+        }
+        return BLOCK_STATE_777_TO_763_MAP[id777];
+    }
+
+    /** 763のアイテムID → 777のアイテムID。範囲外はSTONE_ITEM_777 に相当する代替。 */
+    public static int mapItem763To777(int id763) {
+        if (id763 < 0 || id763 >= ITEM_763_TO_777_MAP.length) {
+            logUnknownComposedOnce("763→777", "アイテム", id763);
+            return STONE_ITEM_777;
+        }
+        return ITEM_763_TO_777_MAP[id763];
+    }
+
+    /** 777のアイテムID → 763のアイテムID。範囲外はSTONE_ITEM_763 に相当する代替。 */
+    public static int mapItem777To763(int id777) {
+        if (id777 < 0 || id777 >= ITEM_777_TO_763_MAP.length) {
+            logUnknownComposedOnce("777→763", "アイテム", id777);
+            return STONE_ITEM_763;
+        }
+        return ITEM_777_TO_763_MAP[id777];
+    }
+
+    /** 763のエンティティ種別ID → 777のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_777 に相当する代替。 */
+    public static int mapEntityType763To777(int id763) {
+        if (id763 < 0 || id763 >= ENTITY_TYPE_763_TO_777_MAP.length) {
+            logUnknownComposedOnce("763→777", "エンティティ種別", id763);
+            return PIG_ENTITY_TYPE_777;
+        }
+        return ENTITY_TYPE_763_TO_777_MAP[id763];
+    }
+
+    /** 777のエンティティ種別ID → 763のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_763 に相当する代替。 */
+    public static int mapEntityType777To763(int id777) {
+        if (id777 < 0 || id777 >= ENTITY_TYPE_777_TO_763_MAP.length) {
+            logUnknownComposedOnce("777→763", "エンティティ種別", id777);
+            return PIG_ENTITY_TYPE_763;
+        }
+        return ENTITY_TYPE_777_TO_763_MAP[id777];
+    }
+
+    /** 763の音ID → 777の音ID。範囲外はGENERIC_SOUND_777 に相当する代替。 */
+    public static int mapSound763To777(int id763) {
+        if (id763 < 0 || id763 >= SOUND_763_TO_777_MAP.length) {
+            logUnknownComposedOnce("763→777", "音", id763);
+            return GENERIC_SOUND_777;
+        }
+        return SOUND_763_TO_777_MAP[id763];
+    }
+
+    /** 777の音ID → 763の音ID。範囲外はGENERIC_SOUND_763 に相当する代替。 */
+    public static int mapSound777To763(int id777) {
+        if (id777 < 0 || id777 >= SOUND_777_TO_763_MAP.length) {
+            logUnknownComposedOnce("777→763", "音", id777);
+            return GENERIC_SOUND_763;
+        }
+        return SOUND_777_TO_763_MAP[id777];
+    }
+
+    /** 763のパーティクルID → 777のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_777 に相当する代替。 */
+    public static int mapParticle763To777(int id763) {
+        if (id763 < 0 || id763 >= PARTICLE_763_TO_777_MAP.length) {
+            logUnknownComposedOnce("763→777", "パーティクル", id763);
+            return ENTITY_EFFECT_PARTICLE_777;
+        }
+        return PARTICLE_763_TO_777_MAP[id763];
+    }
+
+    /** 777のパーティクルID → 763のパーティクルID。範囲外はAMBIENT_PARTICLE_763 に相当する代替。 */
+    public static int mapParticle777To763(int id777) {
+        if (id777 < 0 || id777 >= PARTICLE_777_TO_763_MAP.length) {
+            logUnknownComposedOnce("777→763", "パーティクル", id777);
+            return AMBIENT_PARTICLE_763;
+        }
+        return PARTICLE_777_TO_763_MAP[id777];
+    }
+
+    /** 763のブロックID → 777のブロックID。範囲外はSTONE_BLOCK_777 に相当する代替。 */
+    public static int mapBlock763To777(int id763) {
+        if (id763 < 0 || id763 >= BLOCK_763_TO_777_MAP.length) {
+            logUnknownComposedOnce("763→777", "ブロック", id763);
+            return STONE_BLOCK_777;
+        }
+        return BLOCK_763_TO_777_MAP[id763];
+    }
+
+    /** 777のブロックID → 763のブロックID。範囲外はSTONE_BLOCK_763 に相当する代替。 */
+    public static int mapBlock777To763(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_777_TO_763_MAP.length) {
+            logUnknownComposedOnce("777→763", "ブロック", id777);
+            return STONE_BLOCK_763;
+        }
+        return BLOCK_777_TO_763_MAP[id777];
+    }
+
+    /** 763のメニュー種別ID → 777のメニュー種別ID。範囲外はCRAFTING_MENU_777 に相当する代替。 */
+    public static int mapMenu763To777(int id763) {
+        if (id763 < 0 || id763 >= MENU_763_TO_777_MAP.length) {
+            logUnknownComposedOnce("763→777", "メニュー種別", id763);
+            return CRAFTING_MENU_777;
+        }
+        return MENU_763_TO_777_MAP[id763];
+    }
+
+    /** 777のメニュー種別ID → 763のメニュー種別ID。範囲外はCRAFTING_MENU_763 に相当する代替。 */
+    public static int mapMenu777To763(int id777) {
+        if (id777 < 0 || id777 >= MENU_777_TO_763_MAP.length) {
+            logUnknownComposedOnce("777→763", "メニュー種別", id777);
+            return CRAFTING_MENU_763;
+        }
+        return MENU_777_TO_763_MAP[id777];
+    }
+
+    /** 763のエフェクトID → 777のエフェクトID（775経由）。 */
+    public static int mapEffect763To777(int id763) {
+        return mapEffect775To777(mapEffect763To775(id763));
+    }
+
+    /** 777のエフェクトID → 763のエフェクトID（775経由）。 */
+    public static int mapEffect777To763(int id777) {
+        return mapEffect775To763(mapEffect777To775(id777));
+    }
+
+    /** 763のブロックエンティティ種別ID → 777の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType763To777(int id763) {
+        int id775 = mapBlockEntityType763To775(id763);
+        return id775 == DROP ? DROP : mapBlockEntityType775To777(id775);
+    }
+
+    /** 777のブロックエンティティ種別ID → 763の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType777To763(int id777) {
+        int id775 = mapBlockEntityType777To775(id777);
+        return id775 == DROP ? DROP : mapBlockEntityType775To763(id775);
+    }
+
+    /** 音の名前を777向けに変換する（775経由）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName763To777(String name) {
+        return mapSoundNameComposed(mapSoundName763To775(name), SOUND_NAME_FALLBACK_777_MAP);
+    }
+
+    /** 音の名前を763向けに変換する（777→763 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName777To763(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_777_TO_763_MAP);
+    }
+
+    /** 763のバナーパターンID → 777のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern763To777(int id763) {
+        int id775 = mapBannerPattern763To775(id763);
+        return id775 == DROP ? DROP : mapBannerPattern775To777(id775);
+    }
+
+    /** 777のバナーパターンID → 763のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern777To763(int id777) {
+        int id775 = mapBannerPattern777To775(id777);
+        return id775 == DROP ? DROP : mapBannerPattern775To763(id775);
+    }
+
+    /** 763の絵画バリアントID → 777の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant763To777(int id763) {
+        int id775 = mapPaintingVariant763To775(id763);
+        return id775 == DROP ? DROP : mapPaintingVariant775To777(id775);
+    }
+
+    /** 777の絵画バリアントID → 763の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant777To763(int id777) {
+        int id775 = mapPaintingVariant777To775(id777);
+        return id775 == DROP ? DROP : mapPaintingVariant775To763(id775);
+    }
+
+    /** 763の装飾パターンID → 777の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern763To777(int id763) {
+        int id775 = mapTrimPattern763To775(id763);
+        return id775 == DROP ? DROP : mapTrimPattern775To777(id775);
+    }
+
+    /** 777の装飾パターンID → 763の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern777To763(int id777) {
+        int id775 = mapTrimPattern777To775(id777);
+        return id775 == DROP ? DROP : mapTrimPattern775To763(id775);
+    }
+
+    /** 763のダメージ種別ID → 777のダメージ種別ID（775経由）。 */
+    public static int mapDamageType763To777(int id763) {
+        int id775 = mapDamageType763To775(id763);
+        return id775 == DROP ? DROP : mapDamageType775To777(id775);
+    }
+
+    /** 777のダメージ種別ID → 763のダメージ種別ID（775経由）。 */
+    public static int mapDamageType777To763(int id777) {
+        int id775 = mapDamageType777To775(id777);
+        return id775 == DROP ? DROP : mapDamageType775To763(id775);
+    }
+
+    /** 764のブロック状態ID → 777のブロック状態ID。範囲外はSTONE_BLOCK_STATE_777 に相当する代替。 */
+    public static int mapBlockState764To777(int id764) {
+        if (id764 < 0 || id764 >= BLOCK_STATE_764_TO_777_MAP.length) {
+            logUnknownComposedOnce("764→777", "ブロック状態", id764);
+            return STONE_BLOCK_STATE_777;
+        }
+        return BLOCK_STATE_764_TO_777_MAP[id764];
+    }
+
+    /** 777のブロック状態ID → 764のブロック状態ID。範囲外はSTONE_BLOCK_STATE_764 に相当する代替。 */
+    public static int mapBlockState777To764(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_STATE_777_TO_764_MAP.length) {
+            logUnknownComposedOnce("777→764", "ブロック状態", id777);
+            return STONE_BLOCK_STATE_764;
+        }
+        return BLOCK_STATE_777_TO_764_MAP[id777];
+    }
+
+    /** 764のアイテムID → 777のアイテムID。範囲外はSTONE_ITEM_777 に相当する代替。 */
+    public static int mapItem764To777(int id764) {
+        if (id764 < 0 || id764 >= ITEM_764_TO_777_MAP.length) {
+            logUnknownComposedOnce("764→777", "アイテム", id764);
+            return STONE_ITEM_777;
+        }
+        return ITEM_764_TO_777_MAP[id764];
+    }
+
+    /** 777のアイテムID → 764のアイテムID。範囲外はSTONE_ITEM_764 に相当する代替。 */
+    public static int mapItem777To764(int id777) {
+        if (id777 < 0 || id777 >= ITEM_777_TO_764_MAP.length) {
+            logUnknownComposedOnce("777→764", "アイテム", id777);
+            return STONE_ITEM_764;
+        }
+        return ITEM_777_TO_764_MAP[id777];
+    }
+
+    /** 764のエンティティ種別ID → 777のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_777 に相当する代替。 */
+    public static int mapEntityType764To777(int id764) {
+        if (id764 < 0 || id764 >= ENTITY_TYPE_764_TO_777_MAP.length) {
+            logUnknownComposedOnce("764→777", "エンティティ種別", id764);
+            return PIG_ENTITY_TYPE_777;
+        }
+        return ENTITY_TYPE_764_TO_777_MAP[id764];
+    }
+
+    /** 777のエンティティ種別ID → 764のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_764 に相当する代替。 */
+    public static int mapEntityType777To764(int id777) {
+        if (id777 < 0 || id777 >= ENTITY_TYPE_777_TO_764_MAP.length) {
+            logUnknownComposedOnce("777→764", "エンティティ種別", id777);
+            return PIG_ENTITY_TYPE_764;
+        }
+        return ENTITY_TYPE_777_TO_764_MAP[id777];
+    }
+
+    /** 764の音ID → 777の音ID。範囲外はGENERIC_SOUND_777 に相当する代替。 */
+    public static int mapSound764To777(int id764) {
+        if (id764 < 0 || id764 >= SOUND_764_TO_777_MAP.length) {
+            logUnknownComposedOnce("764→777", "音", id764);
+            return GENERIC_SOUND_777;
+        }
+        return SOUND_764_TO_777_MAP[id764];
+    }
+
+    /** 777の音ID → 764の音ID。範囲外はGENERIC_SOUND_764 に相当する代替。 */
+    public static int mapSound777To764(int id777) {
+        if (id777 < 0 || id777 >= SOUND_777_TO_764_MAP.length) {
+            logUnknownComposedOnce("777→764", "音", id777);
+            return GENERIC_SOUND_764;
+        }
+        return SOUND_777_TO_764_MAP[id777];
+    }
+
+    /** 764のパーティクルID → 777のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_777 に相当する代替。 */
+    public static int mapParticle764To777(int id764) {
+        if (id764 < 0 || id764 >= PARTICLE_764_TO_777_MAP.length) {
+            logUnknownComposedOnce("764→777", "パーティクル", id764);
+            return ENTITY_EFFECT_PARTICLE_777;
+        }
+        return PARTICLE_764_TO_777_MAP[id764];
+    }
+
+    /** 777のパーティクルID → 764のパーティクルID。範囲外はAMBIENT_PARTICLE_764 に相当する代替。 */
+    public static int mapParticle777To764(int id777) {
+        if (id777 < 0 || id777 >= PARTICLE_777_TO_764_MAP.length) {
+            logUnknownComposedOnce("777→764", "パーティクル", id777);
+            return AMBIENT_PARTICLE_764;
+        }
+        return PARTICLE_777_TO_764_MAP[id777];
+    }
+
+    /** 764のブロックID → 777のブロックID。範囲外はSTONE_BLOCK_777 に相当する代替。 */
+    public static int mapBlock764To777(int id764) {
+        if (id764 < 0 || id764 >= BLOCK_764_TO_777_MAP.length) {
+            logUnknownComposedOnce("764→777", "ブロック", id764);
+            return STONE_BLOCK_777;
+        }
+        return BLOCK_764_TO_777_MAP[id764];
+    }
+
+    /** 777のブロックID → 764のブロックID。範囲外はSTONE_BLOCK_764 に相当する代替。 */
+    public static int mapBlock777To764(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_777_TO_764_MAP.length) {
+            logUnknownComposedOnce("777→764", "ブロック", id777);
+            return STONE_BLOCK_764;
+        }
+        return BLOCK_777_TO_764_MAP[id777];
+    }
+
+    /** 764のメニュー種別ID → 777のメニュー種別ID。範囲外はCRAFTING_MENU_777 に相当する代替。 */
+    public static int mapMenu764To777(int id764) {
+        if (id764 < 0 || id764 >= MENU_764_TO_777_MAP.length) {
+            logUnknownComposedOnce("764→777", "メニュー種別", id764);
+            return CRAFTING_MENU_777;
+        }
+        return MENU_764_TO_777_MAP[id764];
+    }
+
+    /** 777のメニュー種別ID → 764のメニュー種別ID。範囲外はCRAFTING_MENU_764 に相当する代替。 */
+    public static int mapMenu777To764(int id777) {
+        if (id777 < 0 || id777 >= MENU_777_TO_764_MAP.length) {
+            logUnknownComposedOnce("777→764", "メニュー種別", id777);
+            return CRAFTING_MENU_764;
+        }
+        return MENU_777_TO_764_MAP[id777];
+    }
+
+    /** 764のエフェクトID → 777のエフェクトID（775経由）。 */
+    public static int mapEffect764To777(int id764) {
+        return mapEffect775To777(mapEffect764To775(id764));
+    }
+
+    /** 777のエフェクトID → 764のエフェクトID（775経由）。 */
+    public static int mapEffect777To764(int id777) {
+        return mapEffect775To764(mapEffect777To775(id777));
+    }
+
+    /** 764のブロックエンティティ種別ID → 777の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType764To777(int id764) {
+        int id775 = mapBlockEntityType764To775(id764);
+        return id775 == DROP ? DROP : mapBlockEntityType775To777(id775);
+    }
+
+    /** 777のブロックエンティティ種別ID → 764の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType777To764(int id777) {
+        int id775 = mapBlockEntityType777To775(id777);
+        return id775 == DROP ? DROP : mapBlockEntityType775To764(id775);
+    }
+
+    /** 音の名前を777向けに変換する（775経由）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName764To777(String name) {
+        return mapSoundNameComposed(mapSoundName764To775(name), SOUND_NAME_FALLBACK_777_MAP);
+    }
+
+    /** 音の名前を764向けに変換する（777→764 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName777To764(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_777_TO_764_MAP);
+    }
+
+    /** 764のバナーパターンID → 777のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern764To777(int id764) {
+        int id775 = mapBannerPattern764To775(id764);
+        return id775 == DROP ? DROP : mapBannerPattern775To777(id775);
+    }
+
+    /** 777のバナーパターンID → 764のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern777To764(int id777) {
+        int id775 = mapBannerPattern777To775(id777);
+        return id775 == DROP ? DROP : mapBannerPattern775To764(id775);
+    }
+
+    /** 764の絵画バリアントID → 777の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant764To777(int id764) {
+        int id775 = mapPaintingVariant764To775(id764);
+        return id775 == DROP ? DROP : mapPaintingVariant775To777(id775);
+    }
+
+    /** 777の絵画バリアントID → 764の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant777To764(int id777) {
+        int id775 = mapPaintingVariant777To775(id777);
+        return id775 == DROP ? DROP : mapPaintingVariant775To764(id775);
+    }
+
+    /** 764の装飾パターンID → 777の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern764To777(int id764) {
+        int id775 = mapTrimPattern764To775(id764);
+        return id775 == DROP ? DROP : mapTrimPattern775To777(id775);
+    }
+
+    /** 777の装飾パターンID → 764の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern777To764(int id777) {
+        int id775 = mapTrimPattern777To775(id777);
+        return id775 == DROP ? DROP : mapTrimPattern775To764(id775);
+    }
+
+    /** 764のダメージ種別ID → 777のダメージ種別ID（775経由）。 */
+    public static int mapDamageType764To777(int id764) {
+        int id775 = mapDamageType764To775(id764);
+        return id775 == DROP ? DROP : mapDamageType775To777(id775);
+    }
+
+    /** 777のダメージ種別ID → 764のダメージ種別ID（775経由）。 */
+    public static int mapDamageType777To764(int id777) {
+        int id775 = mapDamageType777To775(id777);
+        return id775 == DROP ? DROP : mapDamageType775To764(id775);
+    }
+
+    /** 765のブロック状態ID → 777のブロック状態ID。範囲外はSTONE_BLOCK_STATE_777 に相当する代替。 */
+    public static int mapBlockState765To777(int id765) {
+        if (id765 < 0 || id765 >= BLOCK_STATE_765_TO_777_MAP.length) {
+            logUnknownComposedOnce("765→777", "ブロック状態", id765);
+            return STONE_BLOCK_STATE_777;
+        }
+        return BLOCK_STATE_765_TO_777_MAP[id765];
+    }
+
+    /** 777のブロック状態ID → 765のブロック状態ID。範囲外はSTONE_BLOCK_STATE_765 に相当する代替。 */
+    public static int mapBlockState777To765(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_STATE_777_TO_765_MAP.length) {
+            logUnknownComposedOnce("777→765", "ブロック状態", id777);
+            return STONE_BLOCK_STATE_765;
+        }
+        return BLOCK_STATE_777_TO_765_MAP[id777];
+    }
+
+    /** 765のアイテムID → 777のアイテムID。範囲外はSTONE_ITEM_777 に相当する代替。 */
+    public static int mapItem765To777(int id765) {
+        if (id765 < 0 || id765 >= ITEM_765_TO_777_MAP.length) {
+            logUnknownComposedOnce("765→777", "アイテム", id765);
+            return STONE_ITEM_777;
+        }
+        return ITEM_765_TO_777_MAP[id765];
+    }
+
+    /** 777のアイテムID → 765のアイテムID。範囲外はSTONE_ITEM_765 に相当する代替。 */
+    public static int mapItem777To765(int id777) {
+        if (id777 < 0 || id777 >= ITEM_777_TO_765_MAP.length) {
+            logUnknownComposedOnce("777→765", "アイテム", id777);
+            return STONE_ITEM_765;
+        }
+        return ITEM_777_TO_765_MAP[id777];
+    }
+
+    /** 765のエンティティ種別ID → 777のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_777 に相当する代替。 */
+    public static int mapEntityType765To777(int id765) {
+        if (id765 < 0 || id765 >= ENTITY_TYPE_765_TO_777_MAP.length) {
+            logUnknownComposedOnce("765→777", "エンティティ種別", id765);
+            return PIG_ENTITY_TYPE_777;
+        }
+        return ENTITY_TYPE_765_TO_777_MAP[id765];
+    }
+
+    /** 777のエンティティ種別ID → 765のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_765 に相当する代替。 */
+    public static int mapEntityType777To765(int id777) {
+        if (id777 < 0 || id777 >= ENTITY_TYPE_777_TO_765_MAP.length) {
+            logUnknownComposedOnce("777→765", "エンティティ種別", id777);
+            return PIG_ENTITY_TYPE_765;
+        }
+        return ENTITY_TYPE_777_TO_765_MAP[id777];
+    }
+
+    /** 765の音ID → 777の音ID。範囲外はGENERIC_SOUND_777 に相当する代替。 */
+    public static int mapSound765To777(int id765) {
+        if (id765 < 0 || id765 >= SOUND_765_TO_777_MAP.length) {
+            logUnknownComposedOnce("765→777", "音", id765);
+            return GENERIC_SOUND_777;
+        }
+        return SOUND_765_TO_777_MAP[id765];
+    }
+
+    /** 777の音ID → 765の音ID。範囲外はGENERIC_SOUND_765 に相当する代替。 */
+    public static int mapSound777To765(int id777) {
+        if (id777 < 0 || id777 >= SOUND_777_TO_765_MAP.length) {
+            logUnknownComposedOnce("777→765", "音", id777);
+            return GENERIC_SOUND_765;
+        }
+        return SOUND_777_TO_765_MAP[id777];
+    }
+
+    /** 765のパーティクルID → 777のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_777 に相当する代替。 */
+    public static int mapParticle765To777(int id765) {
+        if (id765 < 0 || id765 >= PARTICLE_765_TO_777_MAP.length) {
+            logUnknownComposedOnce("765→777", "パーティクル", id765);
+            return ENTITY_EFFECT_PARTICLE_777;
+        }
+        return PARTICLE_765_TO_777_MAP[id765];
+    }
+
+    /** 777のパーティクルID → 765のパーティクルID。範囲外はAMBIENT_PARTICLE_765 に相当する代替。 */
+    public static int mapParticle777To765(int id777) {
+        if (id777 < 0 || id777 >= PARTICLE_777_TO_765_MAP.length) {
+            logUnknownComposedOnce("777→765", "パーティクル", id777);
+            return AMBIENT_PARTICLE_765;
+        }
+        return PARTICLE_777_TO_765_MAP[id777];
+    }
+
+    /** 765のブロックID → 777のブロックID。範囲外はSTONE_BLOCK_777 に相当する代替。 */
+    public static int mapBlock765To777(int id765) {
+        if (id765 < 0 || id765 >= BLOCK_765_TO_777_MAP.length) {
+            logUnknownComposedOnce("765→777", "ブロック", id765);
+            return STONE_BLOCK_777;
+        }
+        return BLOCK_765_TO_777_MAP[id765];
+    }
+
+    /** 777のブロックID → 765のブロックID。範囲外はSTONE_BLOCK_765 に相当する代替。 */
+    public static int mapBlock777To765(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_777_TO_765_MAP.length) {
+            logUnknownComposedOnce("777→765", "ブロック", id777);
+            return STONE_BLOCK_765;
+        }
+        return BLOCK_777_TO_765_MAP[id777];
+    }
+
+    /** 765のメニュー種別ID → 777のメニュー種別ID。範囲外はCRAFTING_MENU_777 に相当する代替。 */
+    public static int mapMenu765To777(int id765) {
+        if (id765 < 0 || id765 >= MENU_765_TO_777_MAP.length) {
+            logUnknownComposedOnce("765→777", "メニュー種別", id765);
+            return CRAFTING_MENU_777;
+        }
+        return MENU_765_TO_777_MAP[id765];
+    }
+
+    /** 777のメニュー種別ID → 765のメニュー種別ID。範囲外はCRAFTING_MENU_765 に相当する代替。 */
+    public static int mapMenu777To765(int id777) {
+        if (id777 < 0 || id777 >= MENU_777_TO_765_MAP.length) {
+            logUnknownComposedOnce("777→765", "メニュー種別", id777);
+            return CRAFTING_MENU_765;
+        }
+        return MENU_777_TO_765_MAP[id777];
+    }
+
+    /** 765のエフェクトID → 777のエフェクトID（775経由）。 */
+    public static int mapEffect765To777(int id765) {
+        return mapEffect775To777(mapEffect765To775(id765));
+    }
+
+    /** 777のエフェクトID → 765のエフェクトID（775経由）。 */
+    public static int mapEffect777To765(int id777) {
+        return mapEffect775To765(mapEffect777To775(id777));
+    }
+
+    /** 765のブロックエンティティ種別ID → 777の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType765To777(int id765) {
+        int id775 = mapBlockEntityType765To775(id765);
+        return id775 == DROP ? DROP : mapBlockEntityType775To777(id775);
+    }
+
+    /** 777のブロックエンティティ種別ID → 765の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType777To765(int id777) {
+        int id775 = mapBlockEntityType777To775(id777);
+        return id775 == DROP ? DROP : mapBlockEntityType775To765(id775);
+    }
+
+    /** 音の名前を777向けに変換する（775経由）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName765To777(String name) {
+        return mapSoundNameComposed(mapSoundName765To775(name), SOUND_NAME_FALLBACK_777_MAP);
+    }
+
+    /** 音の名前を765向けに変換する（777→765 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName777To765(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_777_TO_765_MAP);
+    }
+
+    /** 765のバナーパターンID → 777のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern765To777(int id765) {
+        int id775 = mapBannerPattern765To775(id765);
+        return id775 == DROP ? DROP : mapBannerPattern775To777(id775);
+    }
+
+    /** 777のバナーパターンID → 765のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern777To765(int id777) {
+        int id775 = mapBannerPattern777To775(id777);
+        return id775 == DROP ? DROP : mapBannerPattern775To765(id775);
+    }
+
+    /** 765の絵画バリアントID → 777の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant765To777(int id765) {
+        int id775 = mapPaintingVariant765To775(id765);
+        return id775 == DROP ? DROP : mapPaintingVariant775To777(id775);
+    }
+
+    /** 777の絵画バリアントID → 765の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant777To765(int id777) {
+        int id775 = mapPaintingVariant777To775(id777);
+        return id775 == DROP ? DROP : mapPaintingVariant775To765(id775);
+    }
+
+    /** 765の装飾パターンID → 777の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern765To777(int id765) {
+        int id775 = mapTrimPattern765To775(id765);
+        return id775 == DROP ? DROP : mapTrimPattern775To777(id775);
+    }
+
+    /** 777の装飾パターンID → 765の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern777To765(int id777) {
+        int id775 = mapTrimPattern777To775(id777);
+        return id775 == DROP ? DROP : mapTrimPattern775To765(id775);
+    }
+
+    /** 765のダメージ種別ID → 777のダメージ種別ID（775経由）。 */
+    public static int mapDamageType765To777(int id765) {
+        int id775 = mapDamageType765To775(id765);
+        return id775 == DROP ? DROP : mapDamageType775To777(id775);
+    }
+
+    /** 777のダメージ種別ID → 765のダメージ種別ID（775経由）。 */
+    public static int mapDamageType777To765(int id777) {
+        int id775 = mapDamageType777To775(id777);
+        return id775 == DROP ? DROP : mapDamageType775To765(id775);
+    }
+
+    /** 766のブロック状態ID → 777のブロック状態ID。範囲外はSTONE_BLOCK_STATE_777 に相当する代替。 */
+    public static int mapBlockState766To777(int id766) {
+        if (id766 < 0 || id766 >= BLOCK_STATE_766_TO_777_MAP.length) {
+            logUnknownComposedOnce("766→777", "ブロック状態", id766);
+            return STONE_BLOCK_STATE_777;
+        }
+        return BLOCK_STATE_766_TO_777_MAP[id766];
+    }
+
+    /** 777のブロック状態ID → 766のブロック状態ID。範囲外はSTONE_BLOCK_STATE_766 に相当する代替。 */
+    public static int mapBlockState777To766(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_STATE_777_TO_766_MAP.length) {
+            logUnknownComposedOnce("777→766", "ブロック状態", id777);
+            return STONE_BLOCK_STATE_766;
+        }
+        return BLOCK_STATE_777_TO_766_MAP[id777];
+    }
+
+    /** 766のアイテムID → 777のアイテムID。範囲外はSTONE_ITEM_777 に相当する代替。 */
+    public static int mapItem766To777(int id766) {
+        if (id766 < 0 || id766 >= ITEM_766_TO_777_MAP.length) {
+            logUnknownComposedOnce("766→777", "アイテム", id766);
+            return STONE_ITEM_777;
+        }
+        return ITEM_766_TO_777_MAP[id766];
+    }
+
+    /** 777のアイテムID → 766のアイテムID。範囲外はSTONE_ITEM_766 に相当する代替。 */
+    public static int mapItem777To766(int id777) {
+        if (id777 < 0 || id777 >= ITEM_777_TO_766_MAP.length) {
+            logUnknownComposedOnce("777→766", "アイテム", id777);
+            return STONE_ITEM_766;
+        }
+        return ITEM_777_TO_766_MAP[id777];
+    }
+
+    /** 766のエンティティ種別ID → 777のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_777 に相当する代替。 */
+    public static int mapEntityType766To777(int id766) {
+        if (id766 < 0 || id766 >= ENTITY_TYPE_766_TO_777_MAP.length) {
+            logUnknownComposedOnce("766→777", "エンティティ種別", id766);
+            return PIG_ENTITY_TYPE_777;
+        }
+        return ENTITY_TYPE_766_TO_777_MAP[id766];
+    }
+
+    /** 777のエンティティ種別ID → 766のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_766 に相当する代替。 */
+    public static int mapEntityType777To766(int id777) {
+        if (id777 < 0 || id777 >= ENTITY_TYPE_777_TO_766_MAP.length) {
+            logUnknownComposedOnce("777→766", "エンティティ種別", id777);
+            return PIG_ENTITY_TYPE_766;
+        }
+        return ENTITY_TYPE_777_TO_766_MAP[id777];
+    }
+
+    /** 766の音ID → 777の音ID。範囲外はGENERIC_SOUND_777 に相当する代替。 */
+    public static int mapSound766To777(int id766) {
+        if (id766 < 0 || id766 >= SOUND_766_TO_777_MAP.length) {
+            logUnknownComposedOnce("766→777", "音", id766);
+            return GENERIC_SOUND_777;
+        }
+        return SOUND_766_TO_777_MAP[id766];
+    }
+
+    /** 777の音ID → 766の音ID。範囲外はGENERIC_SOUND_766 に相当する代替。 */
+    public static int mapSound777To766(int id777) {
+        if (id777 < 0 || id777 >= SOUND_777_TO_766_MAP.length) {
+            logUnknownComposedOnce("777→766", "音", id777);
+            return GENERIC_SOUND_766;
+        }
+        return SOUND_777_TO_766_MAP[id777];
+    }
+
+    /** 766のパーティクルID → 777のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_777 に相当する代替。 */
+    public static int mapParticle766To777(int id766) {
+        if (id766 < 0 || id766 >= PARTICLE_766_TO_777_MAP.length) {
+            logUnknownComposedOnce("766→777", "パーティクル", id766);
+            return ENTITY_EFFECT_PARTICLE_777;
+        }
+        return PARTICLE_766_TO_777_MAP[id766];
+    }
+
+    /** 777のパーティクルID → 766のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_766 に相当する代替。 */
+    public static int mapParticle777To766(int id777) {
+        if (id777 < 0 || id777 >= PARTICLE_777_TO_766_MAP.length) {
+            logUnknownComposedOnce("777→766", "パーティクル", id777);
+            return ENTITY_EFFECT_PARTICLE_766;
+        }
+        return PARTICLE_777_TO_766_MAP[id777];
+    }
+
+    /** 766のブロックID → 777のブロックID。範囲外はSTONE_BLOCK_777 に相当する代替。 */
+    public static int mapBlock766To777(int id766) {
+        if (id766 < 0 || id766 >= BLOCK_766_TO_777_MAP.length) {
+            logUnknownComposedOnce("766→777", "ブロック", id766);
+            return STONE_BLOCK_777;
+        }
+        return BLOCK_766_TO_777_MAP[id766];
+    }
+
+    /** 777のブロックID → 766のブロックID。範囲外はSTONE_BLOCK_766 に相当する代替。 */
+    public static int mapBlock777To766(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_777_TO_766_MAP.length) {
+            logUnknownComposedOnce("777→766", "ブロック", id777);
+            return STONE_BLOCK_766;
+        }
+        return BLOCK_777_TO_766_MAP[id777];
+    }
+
+    /** 766のメニュー種別ID → 777のメニュー種別ID。範囲外はCRAFTING_MENU_777 に相当する代替。 */
+    public static int mapMenu766To777(int id766) {
+        if (id766 < 0 || id766 >= MENU_766_TO_777_MAP.length) {
+            logUnknownComposedOnce("766→777", "メニュー種別", id766);
+            return CRAFTING_MENU_777;
+        }
+        return MENU_766_TO_777_MAP[id766];
+    }
+
+    /** 777のメニュー種別ID → 766のメニュー種別ID。範囲外はCRAFTING_MENU_766 に相当する代替。 */
+    public static int mapMenu777To766(int id777) {
+        if (id777 < 0 || id777 >= MENU_777_TO_766_MAP.length) {
+            logUnknownComposedOnce("777→766", "メニュー種別", id777);
+            return CRAFTING_MENU_766;
+        }
+        return MENU_777_TO_766_MAP[id777];
+    }
+
+    /** 766のエフェクトID → 777のエフェクトID（775経由）。 */
+    public static int mapEffect766To777(int id766) {
+        return mapEffect775To777(mapEffect766To775(id766));
+    }
+
+    /** 777のエフェクトID → 766のエフェクトID（775経由）。 */
+    public static int mapEffect777To766(int id777) {
+        return mapEffect775To766(mapEffect777To775(id777));
+    }
+
+    /** 766のブロックエンティティ種別ID → 777の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType766To777(int id766) {
+        int id775 = mapBlockEntityType766To775(id766);
+        return id775 == DROP ? DROP : mapBlockEntityType775To777(id775);
+    }
+
+    /** 777のブロックエンティティ種別ID → 766の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType777To766(int id777) {
+        int id775 = mapBlockEntityType777To775(id777);
+        return id775 == DROP ? DROP : mapBlockEntityType775To766(id775);
+    }
+
+    /** 音の名前を777向けに変換する（775経由）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName766To777(String name) {
+        return mapSoundNameComposed(mapSoundName766To775(name), SOUND_NAME_FALLBACK_777_MAP);
+    }
+
+    /** 音の名前を766向けに変換する（777→766 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName777To766(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_777_TO_766_MAP);
+    }
+
+    /** 766のバナーパターンID → 777のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern766To777(int id766) {
+        int id775 = mapBannerPattern766To775(id766);
+        return id775 == DROP ? DROP : mapBannerPattern775To777(id775);
+    }
+
+    /** 777のバナーパターンID → 766のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern777To766(int id777) {
+        int id775 = mapBannerPattern777To775(id777);
+        return id775 == DROP ? DROP : mapBannerPattern775To766(id775);
+    }
+
+    /** 766の絵画バリアントID → 777の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant766To777(int id766) {
+        int id775 = mapPaintingVariant766To775(id766);
+        return id775 == DROP ? DROP : mapPaintingVariant775To777(id775);
+    }
+
+    /** 777の絵画バリアントID → 766の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant777To766(int id777) {
+        int id775 = mapPaintingVariant777To775(id777);
+        return id775 == DROP ? DROP : mapPaintingVariant775To766(id775);
+    }
+
+    /** 766の装飾パターンID → 777の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern766To777(int id766) {
+        int id775 = mapTrimPattern766To775(id766);
+        return id775 == DROP ? DROP : mapTrimPattern775To777(id775);
+    }
+
+    /** 777の装飾パターンID → 766の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern777To766(int id777) {
+        int id775 = mapTrimPattern777To775(id777);
+        return id775 == DROP ? DROP : mapTrimPattern775To766(id775);
+    }
+
+    /** 766のダメージ種別ID → 777のダメージ種別ID（775経由）。 */
+    public static int mapDamageType766To777(int id766) {
+        int id775 = mapDamageType766To775(id766);
+        return id775 == DROP ? DROP : mapDamageType775To777(id775);
+    }
+
+    /** 777のダメージ種別ID → 766のダメージ種別ID（775経由）。 */
+    public static int mapDamageType777To766(int id777) {
+        int id775 = mapDamageType777To775(id777);
+        return id775 == DROP ? DROP : mapDamageType775To766(id775);
+    }
+
+    /** 767のブロック状態ID → 777のブロック状態ID。範囲外はSTONE_BLOCK_STATE_777 に相当する代替。 */
+    public static int mapBlockState767To777(int id767) {
+        if (id767 < 0 || id767 >= BLOCK_STATE_767_TO_777_MAP.length) {
+            logUnknownComposedOnce("767→777", "ブロック状態", id767);
+            return STONE_BLOCK_STATE_777;
+        }
+        return BLOCK_STATE_767_TO_777_MAP[id767];
+    }
+
+    /** 777のブロック状態ID → 767のブロック状態ID。範囲外はSTONE_BLOCK_STATE_767 に相当する代替。 */
+    public static int mapBlockState777To767(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_STATE_777_TO_767_MAP.length) {
+            logUnknownComposedOnce("777→767", "ブロック状態", id777);
+            return STONE_BLOCK_STATE_767;
+        }
+        return BLOCK_STATE_777_TO_767_MAP[id777];
+    }
+
+    /** 767のアイテムID → 777のアイテムID。範囲外はSTONE_ITEM_777 に相当する代替。 */
+    public static int mapItem767To777(int id767) {
+        if (id767 < 0 || id767 >= ITEM_767_TO_777_MAP.length) {
+            logUnknownComposedOnce("767→777", "アイテム", id767);
+            return STONE_ITEM_777;
+        }
+        return ITEM_767_TO_777_MAP[id767];
+    }
+
+    /** 777のアイテムID → 767のアイテムID。範囲外はSTONE_ITEM_767 に相当する代替。 */
+    public static int mapItem777To767(int id777) {
+        if (id777 < 0 || id777 >= ITEM_777_TO_767_MAP.length) {
+            logUnknownComposedOnce("777→767", "アイテム", id777);
+            return STONE_ITEM_767;
+        }
+        return ITEM_777_TO_767_MAP[id777];
+    }
+
+    /** 767のエンティティ種別ID → 777のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_777 に相当する代替。 */
+    public static int mapEntityType767To777(int id767) {
+        if (id767 < 0 || id767 >= ENTITY_TYPE_767_TO_777_MAP.length) {
+            logUnknownComposedOnce("767→777", "エンティティ種別", id767);
+            return PIG_ENTITY_TYPE_777;
+        }
+        return ENTITY_TYPE_767_TO_777_MAP[id767];
+    }
+
+    /** 777のエンティティ種別ID → 767のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_767 に相当する代替。 */
+    public static int mapEntityType777To767(int id777) {
+        if (id777 < 0 || id777 >= ENTITY_TYPE_777_TO_767_MAP.length) {
+            logUnknownComposedOnce("777→767", "エンティティ種別", id777);
+            return PIG_ENTITY_TYPE_767;
+        }
+        return ENTITY_TYPE_777_TO_767_MAP[id777];
+    }
+
+    /** 767の音ID → 777の音ID。範囲外はGENERIC_SOUND_777 に相当する代替。 */
+    public static int mapSound767To777(int id767) {
+        if (id767 < 0 || id767 >= SOUND_767_TO_777_MAP.length) {
+            logUnknownComposedOnce("767→777", "音", id767);
+            return GENERIC_SOUND_777;
+        }
+        return SOUND_767_TO_777_MAP[id767];
+    }
+
+    /** 777の音ID → 767の音ID。範囲外はGENERIC_SOUND_767 に相当する代替。 */
+    public static int mapSound777To767(int id777) {
+        if (id777 < 0 || id777 >= SOUND_777_TO_767_MAP.length) {
+            logUnknownComposedOnce("777→767", "音", id777);
+            return GENERIC_SOUND_767;
+        }
+        return SOUND_777_TO_767_MAP[id777];
+    }
+
+    /** 767のパーティクルID → 777のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_777 に相当する代替。 */
+    public static int mapParticle767To777(int id767) {
+        if (id767 < 0 || id767 >= PARTICLE_767_TO_777_MAP.length) {
+            logUnknownComposedOnce("767→777", "パーティクル", id767);
+            return ENTITY_EFFECT_PARTICLE_777;
+        }
+        return PARTICLE_767_TO_777_MAP[id767];
+    }
+
+    /** 777のパーティクルID → 767のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_767 に相当する代替。 */
+    public static int mapParticle777To767(int id777) {
+        if (id777 < 0 || id777 >= PARTICLE_777_TO_767_MAP.length) {
+            logUnknownComposedOnce("777→767", "パーティクル", id777);
+            return ENTITY_EFFECT_PARTICLE_767;
+        }
+        return PARTICLE_777_TO_767_MAP[id777];
+    }
+
+    /** 767のブロックID → 777のブロックID。範囲外はSTONE_BLOCK_777 に相当する代替。 */
+    public static int mapBlock767To777(int id767) {
+        if (id767 < 0 || id767 >= BLOCK_767_TO_777_MAP.length) {
+            logUnknownComposedOnce("767→777", "ブロック", id767);
+            return STONE_BLOCK_777;
+        }
+        return BLOCK_767_TO_777_MAP[id767];
+    }
+
+    /** 777のブロックID → 767のブロックID。範囲外はSTONE_BLOCK_767 に相当する代替。 */
+    public static int mapBlock777To767(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_777_TO_767_MAP.length) {
+            logUnknownComposedOnce("777→767", "ブロック", id777);
+            return STONE_BLOCK_767;
+        }
+        return BLOCK_777_TO_767_MAP[id777];
+    }
+
+    /** 767のメニュー種別ID → 777のメニュー種別ID。範囲外はCRAFTING_MENU_777 に相当する代替。 */
+    public static int mapMenu767To777(int id767) {
+        if (id767 < 0 || id767 >= MENU_767_TO_777_MAP.length) {
+            logUnknownComposedOnce("767→777", "メニュー種別", id767);
+            return CRAFTING_MENU_777;
+        }
+        return MENU_767_TO_777_MAP[id767];
+    }
+
+    /** 777のメニュー種別ID → 767のメニュー種別ID。範囲外はCRAFTING_MENU_767 に相当する代替。 */
+    public static int mapMenu777To767(int id777) {
+        if (id777 < 0 || id777 >= MENU_777_TO_767_MAP.length) {
+            logUnknownComposedOnce("777→767", "メニュー種別", id777);
+            return CRAFTING_MENU_767;
+        }
+        return MENU_777_TO_767_MAP[id777];
+    }
+
+    /** 767のエフェクトID → 777のエフェクトID（775経由）。 */
+    public static int mapEffect767To777(int id767) {
+        return mapEffect775To777(mapEffect767To775(id767));
+    }
+
+    /** 777のエフェクトID → 767のエフェクトID（775経由）。 */
+    public static int mapEffect777To767(int id777) {
+        return mapEffect775To767(mapEffect777To775(id777));
+    }
+
+    /** 767のブロックエンティティ種別ID → 777の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType767To777(int id767) {
+        int id775 = mapBlockEntityType767To775(id767);
+        return id775 == DROP ? DROP : mapBlockEntityType775To777(id775);
+    }
+
+    /** 777のブロックエンティティ種別ID → 767の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType777To767(int id777) {
+        int id775 = mapBlockEntityType777To775(id777);
+        return id775 == DROP ? DROP : mapBlockEntityType775To767(id775);
+    }
+
+    /** 音の名前を777向けに変換する（767→777 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName767To777(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_767_TO_777_MAP);
+    }
+
+    /** 音の名前を767向けに変換する（777→767 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName777To767(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_777_TO_767_MAP);
+    }
+
+    /** 767のバナーパターンID → 777のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern767To777(int id767) {
+        int id775 = mapBannerPattern767To775(id767);
+        return id775 == DROP ? DROP : mapBannerPattern775To777(id775);
+    }
+
+    /** 777のバナーパターンID → 767のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern777To767(int id777) {
+        int id775 = mapBannerPattern777To775(id777);
+        return id775 == DROP ? DROP : mapBannerPattern775To767(id775);
+    }
+
+    /** 767の絵画バリアントID → 777の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant767To777(int id767) {
+        int id775 = mapPaintingVariant767To775(id767);
+        return id775 == DROP ? DROP : mapPaintingVariant775To777(id775);
+    }
+
+    /** 777の絵画バリアントID → 767の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant777To767(int id777) {
+        int id775 = mapPaintingVariant777To775(id777);
+        return id775 == DROP ? DROP : mapPaintingVariant775To767(id775);
+    }
+
+    /** 767の装飾パターンID → 777の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern767To777(int id767) {
+        int id775 = mapTrimPattern767To775(id767);
+        return id775 == DROP ? DROP : mapTrimPattern775To777(id775);
+    }
+
+    /** 777の装飾パターンID → 767の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern777To767(int id777) {
+        int id775 = mapTrimPattern777To775(id777);
+        return id775 == DROP ? DROP : mapTrimPattern775To767(id775);
+    }
+
+    /** 767のダメージ種別ID → 777のダメージ種別ID（775経由）。 */
+    public static int mapDamageType767To777(int id767) {
+        int id775 = mapDamageType767To775(id767);
+        return id775 == DROP ? DROP : mapDamageType775To777(id775);
+    }
+
+    /** 777のダメージ種別ID → 767のダメージ種別ID（775経由）。 */
+    public static int mapDamageType777To767(int id777) {
+        int id775 = mapDamageType777To775(id777);
+        return id775 == DROP ? DROP : mapDamageType775To767(id775);
+    }
+
+    /** 768のブロック状態ID → 777のブロック状態ID。範囲外はSTONE_BLOCK_STATE_777 に相当する代替。 */
+    public static int mapBlockState768To777(int id768) {
+        if (id768 < 0 || id768 >= BLOCK_STATE_768_TO_777_MAP.length) {
+            logUnknownComposedOnce("768→777", "ブロック状態", id768);
+            return STONE_BLOCK_STATE_777;
+        }
+        return BLOCK_STATE_768_TO_777_MAP[id768];
+    }
+
+    /** 777のブロック状態ID → 768のブロック状態ID。範囲外はSTONE_BLOCK_STATE_768 に相当する代替。 */
+    public static int mapBlockState777To768(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_STATE_777_TO_768_MAP.length) {
+            logUnknownComposedOnce("777→768", "ブロック状態", id777);
+            return STONE_BLOCK_STATE_768;
+        }
+        return BLOCK_STATE_777_TO_768_MAP[id777];
+    }
+
+    /** 768のアイテムID → 777のアイテムID。範囲外はSTONE_ITEM_777 に相当する代替。 */
+    public static int mapItem768To777(int id768) {
+        if (id768 < 0 || id768 >= ITEM_768_TO_777_MAP.length) {
+            logUnknownComposedOnce("768→777", "アイテム", id768);
+            return STONE_ITEM_777;
+        }
+        return ITEM_768_TO_777_MAP[id768];
+    }
+
+    /** 777のアイテムID → 768のアイテムID。範囲外はSTONE_ITEM_768 に相当する代替。 */
+    public static int mapItem777To768(int id777) {
+        if (id777 < 0 || id777 >= ITEM_777_TO_768_MAP.length) {
+            logUnknownComposedOnce("777→768", "アイテム", id777);
+            return STONE_ITEM_768;
+        }
+        return ITEM_777_TO_768_MAP[id777];
+    }
+
+    /** 768のエンティティ種別ID → 777のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_777 に相当する代替。 */
+    public static int mapEntityType768To777(int id768) {
+        if (id768 < 0 || id768 >= ENTITY_TYPE_768_TO_777_MAP.length) {
+            logUnknownComposedOnce("768→777", "エンティティ種別", id768);
+            return PIG_ENTITY_TYPE_777;
+        }
+        return ENTITY_TYPE_768_TO_777_MAP[id768];
+    }
+
+    /** 777のエンティティ種別ID → 768のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_768 に相当する代替。 */
+    public static int mapEntityType777To768(int id777) {
+        if (id777 < 0 || id777 >= ENTITY_TYPE_777_TO_768_MAP.length) {
+            logUnknownComposedOnce("777→768", "エンティティ種別", id777);
+            return PIG_ENTITY_TYPE_768;
+        }
+        return ENTITY_TYPE_777_TO_768_MAP[id777];
+    }
+
+    /** 768の音ID → 777の音ID。範囲外はGENERIC_SOUND_777 に相当する代替。 */
+    public static int mapSound768To777(int id768) {
+        if (id768 < 0 || id768 >= SOUND_768_TO_777_MAP.length) {
+            logUnknownComposedOnce("768→777", "音", id768);
+            return GENERIC_SOUND_777;
+        }
+        return SOUND_768_TO_777_MAP[id768];
+    }
+
+    /** 777の音ID → 768の音ID。範囲外はGENERIC_SOUND_768 に相当する代替。 */
+    public static int mapSound777To768(int id777) {
+        if (id777 < 0 || id777 >= SOUND_777_TO_768_MAP.length) {
+            logUnknownComposedOnce("777→768", "音", id777);
+            return GENERIC_SOUND_768;
+        }
+        return SOUND_777_TO_768_MAP[id777];
+    }
+
+    /** 768のパーティクルID → 777のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_777 に相当する代替。 */
+    public static int mapParticle768To777(int id768) {
+        if (id768 < 0 || id768 >= PARTICLE_768_TO_777_MAP.length) {
+            logUnknownComposedOnce("768→777", "パーティクル", id768);
+            return ENTITY_EFFECT_PARTICLE_777;
+        }
+        return PARTICLE_768_TO_777_MAP[id768];
+    }
+
+    /** 777のパーティクルID → 768のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_768 に相当する代替。 */
+    public static int mapParticle777To768(int id777) {
+        if (id777 < 0 || id777 >= PARTICLE_777_TO_768_MAP.length) {
+            logUnknownComposedOnce("777→768", "パーティクル", id777);
+            return ENTITY_EFFECT_PARTICLE_768;
+        }
+        return PARTICLE_777_TO_768_MAP[id777];
+    }
+
+    /** 768のブロックID → 777のブロックID。範囲外はSTONE_BLOCK_777 に相当する代替。 */
+    public static int mapBlock768To777(int id768) {
+        if (id768 < 0 || id768 >= BLOCK_768_TO_777_MAP.length) {
+            logUnknownComposedOnce("768→777", "ブロック", id768);
+            return STONE_BLOCK_777;
+        }
+        return BLOCK_768_TO_777_MAP[id768];
+    }
+
+    /** 777のブロックID → 768のブロックID。範囲外はSTONE_BLOCK_768 に相当する代替。 */
+    public static int mapBlock777To768(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_777_TO_768_MAP.length) {
+            logUnknownComposedOnce("777→768", "ブロック", id777);
+            return STONE_BLOCK_768;
+        }
+        return BLOCK_777_TO_768_MAP[id777];
+    }
+
+    /** 768のメニュー種別ID → 777のメニュー種別ID。範囲外はCRAFTING_MENU_777 に相当する代替。 */
+    public static int mapMenu768To777(int id768) {
+        if (id768 < 0 || id768 >= MENU_768_TO_777_MAP.length) {
+            logUnknownComposedOnce("768→777", "メニュー種別", id768);
+            return CRAFTING_MENU_777;
+        }
+        return MENU_768_TO_777_MAP[id768];
+    }
+
+    /** 777のメニュー種別ID → 768のメニュー種別ID。範囲外はCRAFTING_MENU_768 に相当する代替。 */
+    public static int mapMenu777To768(int id777) {
+        if (id777 < 0 || id777 >= MENU_777_TO_768_MAP.length) {
+            logUnknownComposedOnce("777→768", "メニュー種別", id777);
+            return CRAFTING_MENU_768;
+        }
+        return MENU_777_TO_768_MAP[id777];
+    }
+
+    /** 768のエフェクトID → 777のエフェクトID（775経由）。 */
+    public static int mapEffect768To777(int id768) {
+        return mapEffect775To777(mapEffect768To775(id768));
+    }
+
+    /** 777のエフェクトID → 768のエフェクトID（775経由）。 */
+    public static int mapEffect777To768(int id777) {
+        return mapEffect775To768(mapEffect777To775(id777));
+    }
+
+    /** 768のブロックエンティティ種別ID → 777の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType768To777(int id768) {
+        int id775 = mapBlockEntityType768To775(id768);
+        return id775 == DROP ? DROP : mapBlockEntityType775To777(id775);
+    }
+
+    /** 777のブロックエンティティ種別ID → 768の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType777To768(int id777) {
+        int id775 = mapBlockEntityType777To775(id777);
+        return id775 == DROP ? DROP : mapBlockEntityType775To768(id775);
+    }
+
+    /** 音の名前を777向けに変換する（768→777 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName768To777(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_768_TO_777_MAP);
+    }
+
+    /** 音の名前を768向けに変換する（777→768 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName777To768(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_777_TO_768_MAP);
+    }
+
+    /** 768のバナーパターンID → 777のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern768To777(int id768) {
+        int id775 = mapBannerPattern768To775(id768);
+        return id775 == DROP ? DROP : mapBannerPattern775To777(id775);
+    }
+
+    /** 777のバナーパターンID → 768のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern777To768(int id777) {
+        int id775 = mapBannerPattern777To775(id777);
+        return id775 == DROP ? DROP : mapBannerPattern775To768(id775);
+    }
+
+    /** 768の絵画バリアントID → 777の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant768To777(int id768) {
+        int id775 = mapPaintingVariant768To775(id768);
+        return id775 == DROP ? DROP : mapPaintingVariant775To777(id775);
+    }
+
+    /** 777の絵画バリアントID → 768の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant777To768(int id777) {
+        int id775 = mapPaintingVariant777To775(id777);
+        return id775 == DROP ? DROP : mapPaintingVariant775To768(id775);
+    }
+
+    /** 768の装飾パターンID → 777の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern768To777(int id768) {
+        int id775 = mapTrimPattern768To775(id768);
+        return id775 == DROP ? DROP : mapTrimPattern775To777(id775);
+    }
+
+    /** 777の装飾パターンID → 768の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern777To768(int id777) {
+        int id775 = mapTrimPattern777To775(id777);
+        return id775 == DROP ? DROP : mapTrimPattern775To768(id775);
+    }
+
+    /** 768のダメージ種別ID → 777のダメージ種別ID（775経由）。 */
+    public static int mapDamageType768To777(int id768) {
+        int id775 = mapDamageType768To775(id768);
+        return id775 == DROP ? DROP : mapDamageType775To777(id775);
+    }
+
+    /** 777のダメージ種別ID → 768のダメージ種別ID（775経由）。 */
+    public static int mapDamageType777To768(int id777) {
+        int id775 = mapDamageType777To775(id777);
+        return id775 == DROP ? DROP : mapDamageType775To768(id775);
+    }
+
+    /** 769のブロック状態ID → 777のブロック状態ID。範囲外はSTONE_BLOCK_STATE_777 に相当する代替。 */
+    public static int mapBlockState769To777(int id769) {
+        if (id769 < 0 || id769 >= BLOCK_STATE_769_TO_777_MAP.length) {
+            logUnknownComposedOnce("769→777", "ブロック状態", id769);
+            return STONE_BLOCK_STATE_777;
+        }
+        return BLOCK_STATE_769_TO_777_MAP[id769];
+    }
+
+    /** 777のブロック状態ID → 769のブロック状態ID。範囲外はSTONE_BLOCK_STATE_769 に相当する代替。 */
+    public static int mapBlockState777To769(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_STATE_777_TO_769_MAP.length) {
+            logUnknownComposedOnce("777→769", "ブロック状態", id777);
+            return STONE_BLOCK_STATE_769;
+        }
+        return BLOCK_STATE_777_TO_769_MAP[id777];
+    }
+
+    /** 769のアイテムID → 777のアイテムID。範囲外はSTONE_ITEM_777 に相当する代替。 */
+    public static int mapItem769To777(int id769) {
+        if (id769 < 0 || id769 >= ITEM_769_TO_777_MAP.length) {
+            logUnknownComposedOnce("769→777", "アイテム", id769);
+            return STONE_ITEM_777;
+        }
+        return ITEM_769_TO_777_MAP[id769];
+    }
+
+    /** 777のアイテムID → 769のアイテムID。範囲外はSTONE_ITEM_769 に相当する代替。 */
+    public static int mapItem777To769(int id777) {
+        if (id777 < 0 || id777 >= ITEM_777_TO_769_MAP.length) {
+            logUnknownComposedOnce("777→769", "アイテム", id777);
+            return STONE_ITEM_769;
+        }
+        return ITEM_777_TO_769_MAP[id777];
+    }
+
+    /** 769のエンティティ種別ID → 777のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_777 に相当する代替。 */
+    public static int mapEntityType769To777(int id769) {
+        if (id769 < 0 || id769 >= ENTITY_TYPE_769_TO_777_MAP.length) {
+            logUnknownComposedOnce("769→777", "エンティティ種別", id769);
+            return PIG_ENTITY_TYPE_777;
+        }
+        return ENTITY_TYPE_769_TO_777_MAP[id769];
+    }
+
+    /** 777のエンティティ種別ID → 769のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_769 に相当する代替。 */
+    public static int mapEntityType777To769(int id777) {
+        if (id777 < 0 || id777 >= ENTITY_TYPE_777_TO_769_MAP.length) {
+            logUnknownComposedOnce("777→769", "エンティティ種別", id777);
+            return PIG_ENTITY_TYPE_769;
+        }
+        return ENTITY_TYPE_777_TO_769_MAP[id777];
+    }
+
+    /** 769の音ID → 777の音ID。範囲外はGENERIC_SOUND_777 に相当する代替。 */
+    public static int mapSound769To777(int id769) {
+        if (id769 < 0 || id769 >= SOUND_769_TO_777_MAP.length) {
+            logUnknownComposedOnce("769→777", "音", id769);
+            return GENERIC_SOUND_777;
+        }
+        return SOUND_769_TO_777_MAP[id769];
+    }
+
+    /** 777の音ID → 769の音ID。範囲外はGENERIC_SOUND_769 に相当する代替。 */
+    public static int mapSound777To769(int id777) {
+        if (id777 < 0 || id777 >= SOUND_777_TO_769_MAP.length) {
+            logUnknownComposedOnce("777→769", "音", id777);
+            return GENERIC_SOUND_769;
+        }
+        return SOUND_777_TO_769_MAP[id777];
+    }
+
+    /** 769のパーティクルID → 777のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_777 に相当する代替。 */
+    public static int mapParticle769To777(int id769) {
+        if (id769 < 0 || id769 >= PARTICLE_769_TO_777_MAP.length) {
+            logUnknownComposedOnce("769→777", "パーティクル", id769);
+            return ENTITY_EFFECT_PARTICLE_777;
+        }
+        return PARTICLE_769_TO_777_MAP[id769];
+    }
+
+    /** 777のパーティクルID → 769のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_769 に相当する代替。 */
+    public static int mapParticle777To769(int id777) {
+        if (id777 < 0 || id777 >= PARTICLE_777_TO_769_MAP.length) {
+            logUnknownComposedOnce("777→769", "パーティクル", id777);
+            return ENTITY_EFFECT_PARTICLE_769;
+        }
+        return PARTICLE_777_TO_769_MAP[id777];
+    }
+
+    /** 769のブロックID → 777のブロックID。範囲外はSTONE_BLOCK_777 に相当する代替。 */
+    public static int mapBlock769To777(int id769) {
+        if (id769 < 0 || id769 >= BLOCK_769_TO_777_MAP.length) {
+            logUnknownComposedOnce("769→777", "ブロック", id769);
+            return STONE_BLOCK_777;
+        }
+        return BLOCK_769_TO_777_MAP[id769];
+    }
+
+    /** 777のブロックID → 769のブロックID。範囲外はSTONE_BLOCK_769 に相当する代替。 */
+    public static int mapBlock777To769(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_777_TO_769_MAP.length) {
+            logUnknownComposedOnce("777→769", "ブロック", id777);
+            return STONE_BLOCK_769;
+        }
+        return BLOCK_777_TO_769_MAP[id777];
+    }
+
+    /** 769のメニュー種別ID → 777のメニュー種別ID。範囲外はCRAFTING_MENU_777 に相当する代替。 */
+    public static int mapMenu769To777(int id769) {
+        if (id769 < 0 || id769 >= MENU_769_TO_777_MAP.length) {
+            logUnknownComposedOnce("769→777", "メニュー種別", id769);
+            return CRAFTING_MENU_777;
+        }
+        return MENU_769_TO_777_MAP[id769];
+    }
+
+    /** 777のメニュー種別ID → 769のメニュー種別ID。範囲外はCRAFTING_MENU_769 に相当する代替。 */
+    public static int mapMenu777To769(int id777) {
+        if (id777 < 0 || id777 >= MENU_777_TO_769_MAP.length) {
+            logUnknownComposedOnce("777→769", "メニュー種別", id777);
+            return CRAFTING_MENU_769;
+        }
+        return MENU_777_TO_769_MAP[id777];
+    }
+
+    /** 769のエフェクトID → 777のエフェクトID（775経由）。 */
+    public static int mapEffect769To777(int id769) {
+        return mapEffect775To777(mapEffect769To775(id769));
+    }
+
+    /** 777のエフェクトID → 769のエフェクトID（775経由）。 */
+    public static int mapEffect777To769(int id777) {
+        return mapEffect775To769(mapEffect777To775(id777));
+    }
+
+    /** 769のブロックエンティティ種別ID → 777の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType769To777(int id769) {
+        int id775 = mapBlockEntityType769To775(id769);
+        return id775 == DROP ? DROP : mapBlockEntityType775To777(id775);
+    }
+
+    /** 777のブロックエンティティ種別ID → 769の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType777To769(int id777) {
+        int id775 = mapBlockEntityType777To775(id777);
+        return id775 == DROP ? DROP : mapBlockEntityType775To769(id775);
+    }
+
+    /** 音の名前を777向けに変換する（769→777 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName769To777(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_769_TO_777_MAP);
+    }
+
+    /** 音の名前を769向けに変換する（777→769 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName777To769(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_777_TO_769_MAP);
+    }
+
+    /** 769のバナーパターンID → 777のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern769To777(int id769) {
+        int id775 = mapBannerPattern769To775(id769);
+        return id775 == DROP ? DROP : mapBannerPattern775To777(id775);
+    }
+
+    /** 777のバナーパターンID → 769のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern777To769(int id777) {
+        int id775 = mapBannerPattern777To775(id777);
+        return id775 == DROP ? DROP : mapBannerPattern775To769(id775);
+    }
+
+    /** 769の絵画バリアントID → 777の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant769To777(int id769) {
+        int id775 = mapPaintingVariant769To775(id769);
+        return id775 == DROP ? DROP : mapPaintingVariant775To777(id775);
+    }
+
+    /** 777の絵画バリアントID → 769の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant777To769(int id777) {
+        int id775 = mapPaintingVariant777To775(id777);
+        return id775 == DROP ? DROP : mapPaintingVariant775To769(id775);
+    }
+
+    /** 769の装飾パターンID → 777の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern769To777(int id769) {
+        int id775 = mapTrimPattern769To775(id769);
+        return id775 == DROP ? DROP : mapTrimPattern775To777(id775);
+    }
+
+    /** 777の装飾パターンID → 769の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern777To769(int id777) {
+        int id775 = mapTrimPattern777To775(id777);
+        return id775 == DROP ? DROP : mapTrimPattern775To769(id775);
+    }
+
+    /** 769のダメージ種別ID → 777のダメージ種別ID（775経由）。 */
+    public static int mapDamageType769To777(int id769) {
+        int id775 = mapDamageType769To775(id769);
+        return id775 == DROP ? DROP : mapDamageType775To777(id775);
+    }
+
+    /** 777のダメージ種別ID → 769のダメージ種別ID（775経由）。 */
+    public static int mapDamageType777To769(int id777) {
+        int id775 = mapDamageType777To775(id777);
+        return id775 == DROP ? DROP : mapDamageType775To769(id775);
+    }
+
+    /** 770のブロック状態ID → 777のブロック状態ID。範囲外はSTONE_BLOCK_STATE_777 に相当する代替。 */
+    public static int mapBlockState770To777(int id770) {
+        if (id770 < 0 || id770 >= BLOCK_STATE_770_TO_777_MAP.length) {
+            logUnknownComposedOnce("770→777", "ブロック状態", id770);
+            return STONE_BLOCK_STATE_777;
+        }
+        return BLOCK_STATE_770_TO_777_MAP[id770];
+    }
+
+    /** 777のブロック状態ID → 770のブロック状態ID。範囲外はSTONE_BLOCK_STATE_770 に相当する代替。 */
+    public static int mapBlockState777To770(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_STATE_777_TO_770_MAP.length) {
+            logUnknownComposedOnce("777→770", "ブロック状態", id777);
+            return STONE_BLOCK_STATE_770;
+        }
+        return BLOCK_STATE_777_TO_770_MAP[id777];
+    }
+
+    /** 770のアイテムID → 777のアイテムID。範囲外はSTONE_ITEM_777 に相当する代替。 */
+    public static int mapItem770To777(int id770) {
+        if (id770 < 0 || id770 >= ITEM_770_TO_777_MAP.length) {
+            logUnknownComposedOnce("770→777", "アイテム", id770);
+            return STONE_ITEM_777;
+        }
+        return ITEM_770_TO_777_MAP[id770];
+    }
+
+    /** 777のアイテムID → 770のアイテムID。範囲外はSTONE_ITEM_770 に相当する代替。 */
+    public static int mapItem777To770(int id777) {
+        if (id777 < 0 || id777 >= ITEM_777_TO_770_MAP.length) {
+            logUnknownComposedOnce("777→770", "アイテム", id777);
+            return STONE_ITEM_770;
+        }
+        return ITEM_777_TO_770_MAP[id777];
+    }
+
+    /** 770のエンティティ種別ID → 777のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_777 に相当する代替。 */
+    public static int mapEntityType770To777(int id770) {
+        if (id770 < 0 || id770 >= ENTITY_TYPE_770_TO_777_MAP.length) {
+            logUnknownComposedOnce("770→777", "エンティティ種別", id770);
+            return PIG_ENTITY_TYPE_777;
+        }
+        return ENTITY_TYPE_770_TO_777_MAP[id770];
+    }
+
+    /** 777のエンティティ種別ID → 770のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_770 に相当する代替。 */
+    public static int mapEntityType777To770(int id777) {
+        if (id777 < 0 || id777 >= ENTITY_TYPE_777_TO_770_MAP.length) {
+            logUnknownComposedOnce("777→770", "エンティティ種別", id777);
+            return PIG_ENTITY_TYPE_770;
+        }
+        return ENTITY_TYPE_777_TO_770_MAP[id777];
+    }
+
+    /** 770の音ID → 777の音ID。範囲外はGENERIC_SOUND_777 に相当する代替。 */
+    public static int mapSound770To777(int id770) {
+        if (id770 < 0 || id770 >= SOUND_770_TO_777_MAP.length) {
+            logUnknownComposedOnce("770→777", "音", id770);
+            return GENERIC_SOUND_777;
+        }
+        return SOUND_770_TO_777_MAP[id770];
+    }
+
+    /** 777の音ID → 770の音ID。範囲外はGENERIC_SOUND_770 に相当する代替。 */
+    public static int mapSound777To770(int id777) {
+        if (id777 < 0 || id777 >= SOUND_777_TO_770_MAP.length) {
+            logUnknownComposedOnce("777→770", "音", id777);
+            return GENERIC_SOUND_770;
+        }
+        return SOUND_777_TO_770_MAP[id777];
+    }
+
+    /** 770のパーティクルID → 777のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_777 に相当する代替。 */
+    public static int mapParticle770To777(int id770) {
+        if (id770 < 0 || id770 >= PARTICLE_770_TO_777_MAP.length) {
+            logUnknownComposedOnce("770→777", "パーティクル", id770);
+            return ENTITY_EFFECT_PARTICLE_777;
+        }
+        return PARTICLE_770_TO_777_MAP[id770];
+    }
+
+    /** 777のパーティクルID → 770のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_770 に相当する代替。 */
+    public static int mapParticle777To770(int id777) {
+        if (id777 < 0 || id777 >= PARTICLE_777_TO_770_MAP.length) {
+            logUnknownComposedOnce("777→770", "パーティクル", id777);
+            return ENTITY_EFFECT_PARTICLE_770;
+        }
+        return PARTICLE_777_TO_770_MAP[id777];
+    }
+
+    /** 770のブロックID → 777のブロックID。範囲外はSTONE_BLOCK_777 に相当する代替。 */
+    public static int mapBlock770To777(int id770) {
+        if (id770 < 0 || id770 >= BLOCK_770_TO_777_MAP.length) {
+            logUnknownComposedOnce("770→777", "ブロック", id770);
+            return STONE_BLOCK_777;
+        }
+        return BLOCK_770_TO_777_MAP[id770];
+    }
+
+    /** 777のブロックID → 770のブロックID。範囲外はSTONE_BLOCK_770 に相当する代替。 */
+    public static int mapBlock777To770(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_777_TO_770_MAP.length) {
+            logUnknownComposedOnce("777→770", "ブロック", id777);
+            return STONE_BLOCK_770;
+        }
+        return BLOCK_777_TO_770_MAP[id777];
+    }
+
+    /** 770のメニュー種別ID → 777のメニュー種別ID。範囲外はCRAFTING_MENU_777 に相当する代替。 */
+    public static int mapMenu770To777(int id770) {
+        if (id770 < 0 || id770 >= MENU_770_TO_777_MAP.length) {
+            logUnknownComposedOnce("770→777", "メニュー種別", id770);
+            return CRAFTING_MENU_777;
+        }
+        return MENU_770_TO_777_MAP[id770];
+    }
+
+    /** 777のメニュー種別ID → 770のメニュー種別ID。範囲外はCRAFTING_MENU_770 に相当する代替。 */
+    public static int mapMenu777To770(int id777) {
+        if (id777 < 0 || id777 >= MENU_777_TO_770_MAP.length) {
+            logUnknownComposedOnce("777→770", "メニュー種別", id777);
+            return CRAFTING_MENU_770;
+        }
+        return MENU_777_TO_770_MAP[id777];
+    }
+
+    /** 770のエフェクトID → 777のエフェクトID（775経由）。 */
+    public static int mapEffect770To777(int id770) {
+        return mapEffect775To777(mapEffect770To775(id770));
+    }
+
+    /** 777のエフェクトID → 770のエフェクトID（775経由）。 */
+    public static int mapEffect777To770(int id777) {
+        return mapEffect775To770(mapEffect777To775(id777));
+    }
+
+    /** 770のブロックエンティティ種別ID → 777の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType770To777(int id770) {
+        int id775 = mapBlockEntityType770To775(id770);
+        return id775 == DROP ? DROP : mapBlockEntityType775To777(id775);
+    }
+
+    /** 777のブロックエンティティ種別ID → 770の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType777To770(int id777) {
+        int id775 = mapBlockEntityType777To775(id777);
+        return id775 == DROP ? DROP : mapBlockEntityType775To770(id775);
+    }
+
+    /** 音の名前を777向けに変換する（770→777 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName770To777(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_770_TO_777_MAP);
+    }
+
+    /** 音の名前を770向けに変換する（777→770 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName777To770(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_777_TO_770_MAP);
+    }
+
+    /** 770のバナーパターンID → 777のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern770To777(int id770) {
+        int id775 = mapBannerPattern770To775(id770);
+        return id775 == DROP ? DROP : mapBannerPattern775To777(id775);
+    }
+
+    /** 777のバナーパターンID → 770のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern777To770(int id777) {
+        int id775 = mapBannerPattern777To775(id777);
+        return id775 == DROP ? DROP : mapBannerPattern775To770(id775);
+    }
+
+    /** 770の絵画バリアントID → 777の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant770To777(int id770) {
+        int id775 = mapPaintingVariant770To775(id770);
+        return id775 == DROP ? DROP : mapPaintingVariant775To777(id775);
+    }
+
+    /** 777の絵画バリアントID → 770の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant777To770(int id777) {
+        int id775 = mapPaintingVariant777To775(id777);
+        return id775 == DROP ? DROP : mapPaintingVariant775To770(id775);
+    }
+
+    /** 770の装飾パターンID → 777の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern770To777(int id770) {
+        int id775 = mapTrimPattern770To775(id770);
+        return id775 == DROP ? DROP : mapTrimPattern775To777(id775);
+    }
+
+    /** 777の装飾パターンID → 770の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern777To770(int id777) {
+        int id775 = mapTrimPattern777To775(id777);
+        return id775 == DROP ? DROP : mapTrimPattern775To770(id775);
+    }
+
+    /** 770のダメージ種別ID → 777のダメージ種別ID（775経由）。 */
+    public static int mapDamageType770To777(int id770) {
+        int id775 = mapDamageType770To775(id770);
+        return id775 == DROP ? DROP : mapDamageType775To777(id775);
+    }
+
+    /** 777のダメージ種別ID → 770のダメージ種別ID（775経由）。 */
+    public static int mapDamageType777To770(int id777) {
+        int id775 = mapDamageType777To775(id777);
+        return id775 == DROP ? DROP : mapDamageType775To770(id775);
+    }
+
+    /** 771のブロック状態ID → 777のブロック状態ID。範囲外はSTONE_BLOCK_STATE_777 に相当する代替。 */
+    public static int mapBlockState771To777(int id771) {
+        if (id771 < 0 || id771 >= BLOCK_STATE_771_TO_777_MAP.length) {
+            logUnknownComposedOnce("771→777", "ブロック状態", id771);
+            return STONE_BLOCK_STATE_777;
+        }
+        return BLOCK_STATE_771_TO_777_MAP[id771];
+    }
+
+    /** 777のブロック状態ID → 771のブロック状態ID。範囲外はSTONE_BLOCK_STATE_771 に相当する代替。 */
+    public static int mapBlockState777To771(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_STATE_777_TO_771_MAP.length) {
+            logUnknownComposedOnce("777→771", "ブロック状態", id777);
+            return STONE_BLOCK_STATE_771;
+        }
+        return BLOCK_STATE_777_TO_771_MAP[id777];
+    }
+
+    /** 771のアイテムID → 777のアイテムID。範囲外はSTONE_ITEM_777 に相当する代替。 */
+    public static int mapItem771To777(int id771) {
+        if (id771 < 0 || id771 >= ITEM_771_TO_777_MAP.length) {
+            logUnknownComposedOnce("771→777", "アイテム", id771);
+            return STONE_ITEM_777;
+        }
+        return ITEM_771_TO_777_MAP[id771];
+    }
+
+    /** 777のアイテムID → 771のアイテムID。範囲外はSTONE_ITEM_771 に相当する代替。 */
+    public static int mapItem777To771(int id777) {
+        if (id777 < 0 || id777 >= ITEM_777_TO_771_MAP.length) {
+            logUnknownComposedOnce("777→771", "アイテム", id777);
+            return STONE_ITEM_771;
+        }
+        return ITEM_777_TO_771_MAP[id777];
+    }
+
+    /** 771のエンティティ種別ID → 777のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_777 に相当する代替。 */
+    public static int mapEntityType771To777(int id771) {
+        if (id771 < 0 || id771 >= ENTITY_TYPE_771_TO_777_MAP.length) {
+            logUnknownComposedOnce("771→777", "エンティティ種別", id771);
+            return PIG_ENTITY_TYPE_777;
+        }
+        return ENTITY_TYPE_771_TO_777_MAP[id771];
+    }
+
+    /** 777のエンティティ種別ID → 771のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_771 に相当する代替。 */
+    public static int mapEntityType777To771(int id777) {
+        if (id777 < 0 || id777 >= ENTITY_TYPE_777_TO_771_MAP.length) {
+            logUnknownComposedOnce("777→771", "エンティティ種別", id777);
+            return PIG_ENTITY_TYPE_771;
+        }
+        return ENTITY_TYPE_777_TO_771_MAP[id777];
+    }
+
+    /** 771の音ID → 777の音ID。範囲外はGENERIC_SOUND_777 に相当する代替。 */
+    public static int mapSound771To777(int id771) {
+        if (id771 < 0 || id771 >= SOUND_771_TO_777_MAP.length) {
+            logUnknownComposedOnce("771→777", "音", id771);
+            return GENERIC_SOUND_777;
+        }
+        return SOUND_771_TO_777_MAP[id771];
+    }
+
+    /** 777の音ID → 771の音ID。範囲外はGENERIC_SOUND_771 に相当する代替。 */
+    public static int mapSound777To771(int id777) {
+        if (id777 < 0 || id777 >= SOUND_777_TO_771_MAP.length) {
+            logUnknownComposedOnce("777→771", "音", id777);
+            return GENERIC_SOUND_771;
+        }
+        return SOUND_777_TO_771_MAP[id777];
+    }
+
+    /** 771のパーティクルID → 777のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_777 に相当する代替。 */
+    public static int mapParticle771To777(int id771) {
+        if (id771 < 0 || id771 >= PARTICLE_771_TO_777_MAP.length) {
+            logUnknownComposedOnce("771→777", "パーティクル", id771);
+            return ENTITY_EFFECT_PARTICLE_777;
+        }
+        return PARTICLE_771_TO_777_MAP[id771];
+    }
+
+    /** 777のパーティクルID → 771のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_771 に相当する代替。 */
+    public static int mapParticle777To771(int id777) {
+        if (id777 < 0 || id777 >= PARTICLE_777_TO_771_MAP.length) {
+            logUnknownComposedOnce("777→771", "パーティクル", id777);
+            return ENTITY_EFFECT_PARTICLE_771;
+        }
+        return PARTICLE_777_TO_771_MAP[id777];
+    }
+
+    /** 771のブロックID → 777のブロックID。範囲外はSTONE_BLOCK_777 に相当する代替。 */
+    public static int mapBlock771To777(int id771) {
+        if (id771 < 0 || id771 >= BLOCK_771_TO_777_MAP.length) {
+            logUnknownComposedOnce("771→777", "ブロック", id771);
+            return STONE_BLOCK_777;
+        }
+        return BLOCK_771_TO_777_MAP[id771];
+    }
+
+    /** 777のブロックID → 771のブロックID。範囲外はSTONE_BLOCK_771 に相当する代替。 */
+    public static int mapBlock777To771(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_777_TO_771_MAP.length) {
+            logUnknownComposedOnce("777→771", "ブロック", id777);
+            return STONE_BLOCK_771;
+        }
+        return BLOCK_777_TO_771_MAP[id777];
+    }
+
+    /** 771のメニュー種別ID → 777のメニュー種別ID。範囲外はCRAFTING_MENU_777 に相当する代替。 */
+    public static int mapMenu771To777(int id771) {
+        if (id771 < 0 || id771 >= MENU_771_TO_777_MAP.length) {
+            logUnknownComposedOnce("771→777", "メニュー種別", id771);
+            return CRAFTING_MENU_777;
+        }
+        return MENU_771_TO_777_MAP[id771];
+    }
+
+    /** 777のメニュー種別ID → 771のメニュー種別ID。範囲外はCRAFTING_MENU_771 に相当する代替。 */
+    public static int mapMenu777To771(int id777) {
+        if (id777 < 0 || id777 >= MENU_777_TO_771_MAP.length) {
+            logUnknownComposedOnce("777→771", "メニュー種別", id777);
+            return CRAFTING_MENU_771;
+        }
+        return MENU_777_TO_771_MAP[id777];
+    }
+
+    /** 771のエフェクトID → 777のエフェクトID（775経由）。 */
+    public static int mapEffect771To777(int id771) {
+        return mapEffect775To777(mapEffect771To775(id771));
+    }
+
+    /** 777のエフェクトID → 771のエフェクトID（775経由）。 */
+    public static int mapEffect777To771(int id777) {
+        return mapEffect775To771(mapEffect777To775(id777));
+    }
+
+    /** 771のブロックエンティティ種別ID → 777の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType771To777(int id771) {
+        int id775 = mapBlockEntityType771To775(id771);
+        return id775 == DROP ? DROP : mapBlockEntityType775To777(id775);
+    }
+
+    /** 777のブロックエンティティ種別ID → 771の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType777To771(int id777) {
+        int id775 = mapBlockEntityType777To775(id777);
+        return id775 == DROP ? DROP : mapBlockEntityType775To771(id775);
+    }
+
+    /** 音の名前を777向けに変換する（771→777 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName771To777(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_771_TO_777_MAP);
+    }
+
+    /** 音の名前を771向けに変換する（777→771 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName777To771(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_777_TO_771_MAP);
+    }
+
+    /** 771のバナーパターンID → 777のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern771To777(int id771) {
+        int id775 = mapBannerPattern771To775(id771);
+        return id775 == DROP ? DROP : mapBannerPattern775To777(id775);
+    }
+
+    /** 777のバナーパターンID → 771のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern777To771(int id777) {
+        int id775 = mapBannerPattern777To775(id777);
+        return id775 == DROP ? DROP : mapBannerPattern775To771(id775);
+    }
+
+    /** 771の絵画バリアントID → 777の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant771To777(int id771) {
+        int id775 = mapPaintingVariant771To775(id771);
+        return id775 == DROP ? DROP : mapPaintingVariant775To777(id775);
+    }
+
+    /** 777の絵画バリアントID → 771の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant777To771(int id777) {
+        int id775 = mapPaintingVariant777To775(id777);
+        return id775 == DROP ? DROP : mapPaintingVariant775To771(id775);
+    }
+
+    /** 771の装飾パターンID → 777の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern771To777(int id771) {
+        int id775 = mapTrimPattern771To775(id771);
+        return id775 == DROP ? DROP : mapTrimPattern775To777(id775);
+    }
+
+    /** 777の装飾パターンID → 771の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern777To771(int id777) {
+        int id775 = mapTrimPattern777To775(id777);
+        return id775 == DROP ? DROP : mapTrimPattern775To771(id775);
+    }
+
+    /** 771のダメージ種別ID → 777のダメージ種別ID（775経由）。 */
+    public static int mapDamageType771To777(int id771) {
+        int id775 = mapDamageType771To775(id771);
+        return id775 == DROP ? DROP : mapDamageType775To777(id775);
+    }
+
+    /** 777のダメージ種別ID → 771のダメージ種別ID（775経由）。 */
+    public static int mapDamageType777To771(int id777) {
+        int id775 = mapDamageType777To775(id777);
+        return id775 == DROP ? DROP : mapDamageType775To771(id775);
+    }
+
+    /** 772のブロック状態ID → 777のブロック状態ID。範囲外はSTONE_BLOCK_STATE_777 に相当する代替。 */
+    public static int mapBlockState772To777(int id772) {
+        if (id772 < 0 || id772 >= BLOCK_STATE_772_TO_777_MAP.length) {
+            logUnknownComposedOnce("772→777", "ブロック状態", id772);
+            return STONE_BLOCK_STATE_777;
+        }
+        return BLOCK_STATE_772_TO_777_MAP[id772];
+    }
+
+    /** 777のブロック状態ID → 772のブロック状態ID。範囲外はSTONE_BLOCK_STATE_772 に相当する代替。 */
+    public static int mapBlockState777To772(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_STATE_777_TO_772_MAP.length) {
+            logUnknownComposedOnce("777→772", "ブロック状態", id777);
+            return STONE_BLOCK_STATE_772;
+        }
+        return BLOCK_STATE_777_TO_772_MAP[id777];
+    }
+
+    /** 772のアイテムID → 777のアイテムID。範囲外はSTONE_ITEM_777 に相当する代替。 */
+    public static int mapItem772To777(int id772) {
+        if (id772 < 0 || id772 >= ITEM_772_TO_777_MAP.length) {
+            logUnknownComposedOnce("772→777", "アイテム", id772);
+            return STONE_ITEM_777;
+        }
+        return ITEM_772_TO_777_MAP[id772];
+    }
+
+    /** 777のアイテムID → 772のアイテムID。範囲外はSTONE_ITEM_772 に相当する代替。 */
+    public static int mapItem777To772(int id777) {
+        if (id777 < 0 || id777 >= ITEM_777_TO_772_MAP.length) {
+            logUnknownComposedOnce("777→772", "アイテム", id777);
+            return STONE_ITEM_772;
+        }
+        return ITEM_777_TO_772_MAP[id777];
+    }
+
+    /** 772のエンティティ種別ID → 777のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_777 に相当する代替。 */
+    public static int mapEntityType772To777(int id772) {
+        if (id772 < 0 || id772 >= ENTITY_TYPE_772_TO_777_MAP.length) {
+            logUnknownComposedOnce("772→777", "エンティティ種別", id772);
+            return PIG_ENTITY_TYPE_777;
+        }
+        return ENTITY_TYPE_772_TO_777_MAP[id772];
+    }
+
+    /** 777のエンティティ種別ID → 772のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_772 に相当する代替。 */
+    public static int mapEntityType777To772(int id777) {
+        if (id777 < 0 || id777 >= ENTITY_TYPE_777_TO_772_MAP.length) {
+            logUnknownComposedOnce("777→772", "エンティティ種別", id777);
+            return PIG_ENTITY_TYPE_772;
+        }
+        return ENTITY_TYPE_777_TO_772_MAP[id777];
+    }
+
+    /** 772の音ID → 777の音ID。範囲外はGENERIC_SOUND_777 に相当する代替。 */
+    public static int mapSound772To777(int id772) {
+        if (id772 < 0 || id772 >= SOUND_772_TO_777_MAP.length) {
+            logUnknownComposedOnce("772→777", "音", id772);
+            return GENERIC_SOUND_777;
+        }
+        return SOUND_772_TO_777_MAP[id772];
+    }
+
+    /** 777の音ID → 772の音ID。範囲外はGENERIC_SOUND_772 に相当する代替。 */
+    public static int mapSound777To772(int id777) {
+        if (id777 < 0 || id777 >= SOUND_777_TO_772_MAP.length) {
+            logUnknownComposedOnce("777→772", "音", id777);
+            return GENERIC_SOUND_772;
+        }
+        return SOUND_777_TO_772_MAP[id777];
+    }
+
+    /** 772のパーティクルID → 777のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_777 に相当する代替。 */
+    public static int mapParticle772To777(int id772) {
+        if (id772 < 0 || id772 >= PARTICLE_772_TO_777_MAP.length) {
+            logUnknownComposedOnce("772→777", "パーティクル", id772);
+            return ENTITY_EFFECT_PARTICLE_777;
+        }
+        return PARTICLE_772_TO_777_MAP[id772];
+    }
+
+    /** 777のパーティクルID → 772のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_772 に相当する代替。 */
+    public static int mapParticle777To772(int id777) {
+        if (id777 < 0 || id777 >= PARTICLE_777_TO_772_MAP.length) {
+            logUnknownComposedOnce("777→772", "パーティクル", id777);
+            return ENTITY_EFFECT_PARTICLE_772;
+        }
+        return PARTICLE_777_TO_772_MAP[id777];
+    }
+
+    /** 772のブロックID → 777のブロックID。範囲外はSTONE_BLOCK_777 に相当する代替。 */
+    public static int mapBlock772To777(int id772) {
+        if (id772 < 0 || id772 >= BLOCK_772_TO_777_MAP.length) {
+            logUnknownComposedOnce("772→777", "ブロック", id772);
+            return STONE_BLOCK_777;
+        }
+        return BLOCK_772_TO_777_MAP[id772];
+    }
+
+    /** 777のブロックID → 772のブロックID。範囲外はSTONE_BLOCK_772 に相当する代替。 */
+    public static int mapBlock777To772(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_777_TO_772_MAP.length) {
+            logUnknownComposedOnce("777→772", "ブロック", id777);
+            return STONE_BLOCK_772;
+        }
+        return BLOCK_777_TO_772_MAP[id777];
+    }
+
+    /** 772のメニュー種別ID → 777のメニュー種別ID。範囲外はCRAFTING_MENU_777 に相当する代替。 */
+    public static int mapMenu772To777(int id772) {
+        if (id772 < 0 || id772 >= MENU_772_TO_777_MAP.length) {
+            logUnknownComposedOnce("772→777", "メニュー種別", id772);
+            return CRAFTING_MENU_777;
+        }
+        return MENU_772_TO_777_MAP[id772];
+    }
+
+    /** 777のメニュー種別ID → 772のメニュー種別ID。範囲外はCRAFTING_MENU_772 に相当する代替。 */
+    public static int mapMenu777To772(int id777) {
+        if (id777 < 0 || id777 >= MENU_777_TO_772_MAP.length) {
+            logUnknownComposedOnce("777→772", "メニュー種別", id777);
+            return CRAFTING_MENU_772;
+        }
+        return MENU_777_TO_772_MAP[id777];
+    }
+
+    /** 772のエフェクトID → 777のエフェクトID（775経由）。 */
+    public static int mapEffect772To777(int id772) {
+        return mapEffect775To777(mapEffect772To775(id772));
+    }
+
+    /** 777のエフェクトID → 772のエフェクトID（775経由）。 */
+    public static int mapEffect777To772(int id777) {
+        return mapEffect775To772(mapEffect777To775(id777));
+    }
+
+    /** 772のブロックエンティティ種別ID → 777の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType772To777(int id772) {
+        int id775 = mapBlockEntityType772To775(id772);
+        return id775 == DROP ? DROP : mapBlockEntityType775To777(id775);
+    }
+
+    /** 777のブロックエンティティ種別ID → 772の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType777To772(int id777) {
+        int id775 = mapBlockEntityType777To775(id777);
+        return id775 == DROP ? DROP : mapBlockEntityType775To772(id775);
+    }
+
+    /** 音の名前を777向けに変換する（772→777 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName772To777(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_772_TO_777_MAP);
+    }
+
+    /** 音の名前を772向けに変換する（777→772 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName777To772(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_777_TO_772_MAP);
+    }
+
+    /** 772のバナーパターンID → 777のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern772To777(int id772) {
+        int id775 = mapBannerPattern772To775(id772);
+        return id775 == DROP ? DROP : mapBannerPattern775To777(id775);
+    }
+
+    /** 777のバナーパターンID → 772のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern777To772(int id777) {
+        int id775 = mapBannerPattern777To775(id777);
+        return id775 == DROP ? DROP : mapBannerPattern775To772(id775);
+    }
+
+    /** 772の絵画バリアントID → 777の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant772To777(int id772) {
+        int id775 = mapPaintingVariant772To775(id772);
+        return id775 == DROP ? DROP : mapPaintingVariant775To777(id775);
+    }
+
+    /** 777の絵画バリアントID → 772の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant777To772(int id777) {
+        int id775 = mapPaintingVariant777To775(id777);
+        return id775 == DROP ? DROP : mapPaintingVariant775To772(id775);
+    }
+
+    /** 772の装飾パターンID → 777の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern772To777(int id772) {
+        int id775 = mapTrimPattern772To775(id772);
+        return id775 == DROP ? DROP : mapTrimPattern775To777(id775);
+    }
+
+    /** 777の装飾パターンID → 772の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern777To772(int id777) {
+        int id775 = mapTrimPattern777To775(id777);
+        return id775 == DROP ? DROP : mapTrimPattern775To772(id775);
+    }
+
+    /** 772のダメージ種別ID → 777のダメージ種別ID（775経由）。 */
+    public static int mapDamageType772To777(int id772) {
+        int id775 = mapDamageType772To775(id772);
+        return id775 == DROP ? DROP : mapDamageType775To777(id775);
+    }
+
+    /** 777のダメージ種別ID → 772のダメージ種別ID（775経由）。 */
+    public static int mapDamageType777To772(int id777) {
+        int id775 = mapDamageType777To775(id777);
+        return id775 == DROP ? DROP : mapDamageType775To772(id775);
+    }
+
+    /** 773のブロック状態ID → 777のブロック状態ID。範囲外はSTONE_BLOCK_STATE_777 に相当する代替。 */
+    public static int mapBlockState773To777(int id773) {
+        if (id773 < 0 || id773 >= BLOCK_STATE_773_TO_777_MAP.length) {
+            logUnknownComposedOnce("773→777", "ブロック状態", id773);
+            return STONE_BLOCK_STATE_777;
+        }
+        return BLOCK_STATE_773_TO_777_MAP[id773];
+    }
+
+    /** 777のブロック状態ID → 773のブロック状態ID。範囲外はSTONE_BLOCK_STATE_773 に相当する代替。 */
+    public static int mapBlockState777To773(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_STATE_777_TO_773_MAP.length) {
+            logUnknownComposedOnce("777→773", "ブロック状態", id777);
+            return STONE_BLOCK_STATE_773;
+        }
+        return BLOCK_STATE_777_TO_773_MAP[id777];
+    }
+
+    /** 773のアイテムID → 777のアイテムID。範囲外はSTONE_ITEM_777 に相当する代替。 */
+    public static int mapItem773To777(int id773) {
+        if (id773 < 0 || id773 >= ITEM_773_TO_777_MAP.length) {
+            logUnknownComposedOnce("773→777", "アイテム", id773);
+            return STONE_ITEM_777;
+        }
+        return ITEM_773_TO_777_MAP[id773];
+    }
+
+    /** 777のアイテムID → 773のアイテムID。範囲外はSTONE_ITEM_773 に相当する代替。 */
+    public static int mapItem777To773(int id777) {
+        if (id777 < 0 || id777 >= ITEM_777_TO_773_MAP.length) {
+            logUnknownComposedOnce("777→773", "アイテム", id777);
+            return STONE_ITEM_773;
+        }
+        return ITEM_777_TO_773_MAP[id777];
+    }
+
+    /** 773のエンティティ種別ID → 777のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_777 に相当する代替。 */
+    public static int mapEntityType773To777(int id773) {
+        if (id773 < 0 || id773 >= ENTITY_TYPE_773_TO_777_MAP.length) {
+            logUnknownComposedOnce("773→777", "エンティティ種別", id773);
+            return PIG_ENTITY_TYPE_777;
+        }
+        return ENTITY_TYPE_773_TO_777_MAP[id773];
+    }
+
+    /** 777のエンティティ種別ID → 773のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_773 に相当する代替。 */
+    public static int mapEntityType777To773(int id777) {
+        if (id777 < 0 || id777 >= ENTITY_TYPE_777_TO_773_MAP.length) {
+            logUnknownComposedOnce("777→773", "エンティティ種別", id777);
+            return PIG_ENTITY_TYPE_773;
+        }
+        return ENTITY_TYPE_777_TO_773_MAP[id777];
+    }
+
+    /** 773の音ID → 777の音ID。範囲外はGENERIC_SOUND_777 に相当する代替。 */
+    public static int mapSound773To777(int id773) {
+        if (id773 < 0 || id773 >= SOUND_773_TO_777_MAP.length) {
+            logUnknownComposedOnce("773→777", "音", id773);
+            return GENERIC_SOUND_777;
+        }
+        return SOUND_773_TO_777_MAP[id773];
+    }
+
+    /** 777の音ID → 773の音ID。範囲外はGENERIC_SOUND_773 に相当する代替。 */
+    public static int mapSound777To773(int id777) {
+        if (id777 < 0 || id777 >= SOUND_777_TO_773_MAP.length) {
+            logUnknownComposedOnce("777→773", "音", id777);
+            return GENERIC_SOUND_773;
+        }
+        return SOUND_777_TO_773_MAP[id777];
+    }
+
+    /** 773のパーティクルID → 777のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_777 に相当する代替。 */
+    public static int mapParticle773To777(int id773) {
+        if (id773 < 0 || id773 >= PARTICLE_773_TO_777_MAP.length) {
+            logUnknownComposedOnce("773→777", "パーティクル", id773);
+            return ENTITY_EFFECT_PARTICLE_777;
+        }
+        return PARTICLE_773_TO_777_MAP[id773];
+    }
+
+    /** 777のパーティクルID → 773のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_773 に相当する代替。 */
+    public static int mapParticle777To773(int id777) {
+        if (id777 < 0 || id777 >= PARTICLE_777_TO_773_MAP.length) {
+            logUnknownComposedOnce("777→773", "パーティクル", id777);
+            return ENTITY_EFFECT_PARTICLE_773;
+        }
+        return PARTICLE_777_TO_773_MAP[id777];
+    }
+
+    /** 773のブロックID → 777のブロックID。範囲外はSTONE_BLOCK_777 に相当する代替。 */
+    public static int mapBlock773To777(int id773) {
+        if (id773 < 0 || id773 >= BLOCK_773_TO_777_MAP.length) {
+            logUnknownComposedOnce("773→777", "ブロック", id773);
+            return STONE_BLOCK_777;
+        }
+        return BLOCK_773_TO_777_MAP[id773];
+    }
+
+    /** 777のブロックID → 773のブロックID。範囲外はSTONE_BLOCK_773 に相当する代替。 */
+    public static int mapBlock777To773(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_777_TO_773_MAP.length) {
+            logUnknownComposedOnce("777→773", "ブロック", id777);
+            return STONE_BLOCK_773;
+        }
+        return BLOCK_777_TO_773_MAP[id777];
+    }
+
+    /** 773のメニュー種別ID → 777のメニュー種別ID。範囲外はCRAFTING_MENU_777 に相当する代替。 */
+    public static int mapMenu773To777(int id773) {
+        if (id773 < 0 || id773 >= MENU_773_TO_777_MAP.length) {
+            logUnknownComposedOnce("773→777", "メニュー種別", id773);
+            return CRAFTING_MENU_777;
+        }
+        return MENU_773_TO_777_MAP[id773];
+    }
+
+    /** 777のメニュー種別ID → 773のメニュー種別ID。範囲外はCRAFTING_MENU_773 に相当する代替。 */
+    public static int mapMenu777To773(int id777) {
+        if (id777 < 0 || id777 >= MENU_777_TO_773_MAP.length) {
+            logUnknownComposedOnce("777→773", "メニュー種別", id777);
+            return CRAFTING_MENU_773;
+        }
+        return MENU_777_TO_773_MAP[id777];
+    }
+
+    /** 773のエフェクトID → 777のエフェクトID（775経由）。 */
+    public static int mapEffect773To777(int id773) {
+        return mapEffect775To777(mapEffect773To775(id773));
+    }
+
+    /** 777のエフェクトID → 773のエフェクトID（775経由）。 */
+    public static int mapEffect777To773(int id777) {
+        return mapEffect775To773(mapEffect777To775(id777));
+    }
+
+    /** 773のブロックエンティティ種別ID → 777の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType773To777(int id773) {
+        int id775 = mapBlockEntityType773To775(id773);
+        return id775 == DROP ? DROP : mapBlockEntityType775To777(id775);
+    }
+
+    /** 777のブロックエンティティ種別ID → 773の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType777To773(int id777) {
+        int id775 = mapBlockEntityType777To775(id777);
+        return id775 == DROP ? DROP : mapBlockEntityType775To773(id775);
+    }
+
+    /** 音の名前を777向けに変換する（773→777 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName773To777(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_773_TO_777_MAP);
+    }
+
+    /** 音の名前を773向けに変換する（777→773 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName777To773(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_777_TO_773_MAP);
+    }
+
+    /** 773のバナーパターンID → 777のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern773To777(int id773) {
+        int id775 = mapBannerPattern773To775(id773);
+        return id775 == DROP ? DROP : mapBannerPattern775To777(id775);
+    }
+
+    /** 777のバナーパターンID → 773のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern777To773(int id777) {
+        int id775 = mapBannerPattern777To775(id777);
+        return id775 == DROP ? DROP : mapBannerPattern775To773(id775);
+    }
+
+    /** 773の絵画バリアントID → 777の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant773To777(int id773) {
+        int id775 = mapPaintingVariant773To775(id773);
+        return id775 == DROP ? DROP : mapPaintingVariant775To777(id775);
+    }
+
+    /** 777の絵画バリアントID → 773の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant777To773(int id777) {
+        int id775 = mapPaintingVariant777To775(id777);
+        return id775 == DROP ? DROP : mapPaintingVariant775To773(id775);
+    }
+
+    /** 773の装飾パターンID → 777の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern773To777(int id773) {
+        int id775 = mapTrimPattern773To775(id773);
+        return id775 == DROP ? DROP : mapTrimPattern775To777(id775);
+    }
+
+    /** 777の装飾パターンID → 773の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern777To773(int id777) {
+        int id775 = mapTrimPattern777To775(id777);
+        return id775 == DROP ? DROP : mapTrimPattern775To773(id775);
+    }
+
+    /** 773のダメージ種別ID → 777のダメージ種別ID（775経由）。 */
+    public static int mapDamageType773To777(int id773) {
+        int id775 = mapDamageType773To775(id773);
+        return id775 == DROP ? DROP : mapDamageType775To777(id775);
+    }
+
+    /** 777のダメージ種別ID → 773のダメージ種別ID（775経由）。 */
+    public static int mapDamageType777To773(int id777) {
+        int id775 = mapDamageType777To775(id777);
+        return id775 == DROP ? DROP : mapDamageType775To773(id775);
+    }
+
+    /** 774のブロック状態ID → 777のブロック状態ID。範囲外はSTONE_BLOCK_STATE_777 に相当する代替。 */
+    public static int mapBlockState774To777(int id774) {
+        if (id774 < 0 || id774 >= BLOCK_STATE_774_TO_777_MAP.length) {
+            logUnknownComposedOnce("774→777", "ブロック状態", id774);
+            return STONE_BLOCK_STATE_777;
+        }
+        return BLOCK_STATE_774_TO_777_MAP[id774];
+    }
+
+    /** 777のブロック状態ID → 774のブロック状態ID。範囲外はSTONE_BLOCK_STATE_774 に相当する代替。 */
+    public static int mapBlockState777To774(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_STATE_777_TO_774_MAP.length) {
+            logUnknownComposedOnce("777→774", "ブロック状態", id777);
+            return STONE_BLOCK_STATE_774;
+        }
+        return BLOCK_STATE_777_TO_774_MAP[id777];
+    }
+
+    /** 774のアイテムID → 777のアイテムID。範囲外はSTONE_ITEM_777 に相当する代替。 */
+    public static int mapItem774To777(int id774) {
+        if (id774 < 0 || id774 >= ITEM_774_TO_777_MAP.length) {
+            logUnknownComposedOnce("774→777", "アイテム", id774);
+            return STONE_ITEM_777;
+        }
+        return ITEM_774_TO_777_MAP[id774];
+    }
+
+    /** 777のアイテムID → 774のアイテムID。範囲外はSTONE_ITEM_774 に相当する代替。 */
+    public static int mapItem777To774(int id777) {
+        if (id777 < 0 || id777 >= ITEM_777_TO_774_MAP.length) {
+            logUnknownComposedOnce("777→774", "アイテム", id777);
+            return STONE_ITEM_774;
+        }
+        return ITEM_777_TO_774_MAP[id777];
+    }
+
+    /** 774のエンティティ種別ID → 777のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_777 に相当する代替。 */
+    public static int mapEntityType774To777(int id774) {
+        if (id774 < 0 || id774 >= ENTITY_TYPE_774_TO_777_MAP.length) {
+            logUnknownComposedOnce("774→777", "エンティティ種別", id774);
+            return PIG_ENTITY_TYPE_777;
+        }
+        return ENTITY_TYPE_774_TO_777_MAP[id774];
+    }
+
+    /** 777のエンティティ種別ID → 774のエンティティ種別ID。範囲外はPIG_ENTITY_TYPE_774 に相当する代替。 */
+    public static int mapEntityType777To774(int id777) {
+        if (id777 < 0 || id777 >= ENTITY_TYPE_777_TO_774_MAP.length) {
+            logUnknownComposedOnce("777→774", "エンティティ種別", id777);
+            return PIG_ENTITY_TYPE_774;
+        }
+        return ENTITY_TYPE_777_TO_774_MAP[id777];
+    }
+
+    /** 774の音ID → 777の音ID。範囲外はGENERIC_SOUND_777 に相当する代替。 */
+    public static int mapSound774To777(int id774) {
+        if (id774 < 0 || id774 >= SOUND_774_TO_777_MAP.length) {
+            logUnknownComposedOnce("774→777", "音", id774);
+            return GENERIC_SOUND_777;
+        }
+        return SOUND_774_TO_777_MAP[id774];
+    }
+
+    /** 777の音ID → 774の音ID。範囲外はGENERIC_SOUND_774 に相当する代替。 */
+    public static int mapSound777To774(int id777) {
+        if (id777 < 0 || id777 >= SOUND_777_TO_774_MAP.length) {
+            logUnknownComposedOnce("777→774", "音", id777);
+            return GENERIC_SOUND_774;
+        }
+        return SOUND_777_TO_774_MAP[id777];
+    }
+
+    /** 774のパーティクルID → 777のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_777 に相当する代替。 */
+    public static int mapParticle774To777(int id774) {
+        if (id774 < 0 || id774 >= PARTICLE_774_TO_777_MAP.length) {
+            logUnknownComposedOnce("774→777", "パーティクル", id774);
+            return ENTITY_EFFECT_PARTICLE_777;
+        }
+        return PARTICLE_774_TO_777_MAP[id774];
+    }
+
+    /** 777のパーティクルID → 774のパーティクルID。範囲外はENTITY_EFFECT_PARTICLE_774 に相当する代替。 */
+    public static int mapParticle777To774(int id777) {
+        if (id777 < 0 || id777 >= PARTICLE_777_TO_774_MAP.length) {
+            logUnknownComposedOnce("777→774", "パーティクル", id777);
+            return ENTITY_EFFECT_PARTICLE_774;
+        }
+        return PARTICLE_777_TO_774_MAP[id777];
+    }
+
+    /** 774のブロックID → 777のブロックID。範囲外はSTONE_BLOCK_777 に相当する代替。 */
+    public static int mapBlock774To777(int id774) {
+        if (id774 < 0 || id774 >= BLOCK_774_TO_777_MAP.length) {
+            logUnknownComposedOnce("774→777", "ブロック", id774);
+            return STONE_BLOCK_777;
+        }
+        return BLOCK_774_TO_777_MAP[id774];
+    }
+
+    /** 777のブロックID → 774のブロックID。範囲外はSTONE_BLOCK_774 に相当する代替。 */
+    public static int mapBlock777To774(int id777) {
+        if (id777 < 0 || id777 >= BLOCK_777_TO_774_MAP.length) {
+            logUnknownComposedOnce("777→774", "ブロック", id777);
+            return STONE_BLOCK_774;
+        }
+        return BLOCK_777_TO_774_MAP[id777];
+    }
+
+    /** 774のメニュー種別ID → 777のメニュー種別ID。範囲外はCRAFTING_MENU_777 に相当する代替。 */
+    public static int mapMenu774To777(int id774) {
+        if (id774 < 0 || id774 >= MENU_774_TO_777_MAP.length) {
+            logUnknownComposedOnce("774→777", "メニュー種別", id774);
+            return CRAFTING_MENU_777;
+        }
+        return MENU_774_TO_777_MAP[id774];
+    }
+
+    /** 777のメニュー種別ID → 774のメニュー種別ID。範囲外はCRAFTING_MENU_774 に相当する代替。 */
+    public static int mapMenu777To774(int id777) {
+        if (id777 < 0 || id777 >= MENU_777_TO_774_MAP.length) {
+            logUnknownComposedOnce("777→774", "メニュー種別", id777);
+            return CRAFTING_MENU_774;
+        }
+        return MENU_777_TO_774_MAP[id777];
+    }
+
+    /** 774のエフェクトID → 777のエフェクトID（775経由）。 */
+    public static int mapEffect774To777(int id774) {
+        return mapEffect775To777(mapEffect774To775(id774));
+    }
+
+    /** 777のエフェクトID → 774のエフェクトID（775経由）。 */
+    public static int mapEffect777To774(int id777) {
+        return mapEffectUp775(mapEffect777To775(id777));
+    }
+
+    /** 774のブロックエンティティ種別ID → 777の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType774To777(int id774) {
+        int id775 = mapBlockEntityType774To775(id774);
+        return id775 == DROP ? DROP : mapBlockEntityType775To777(id775);
+    }
+
+    /** 777のブロックエンティティ種別ID → 774の種別ID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapBlockEntityType777To774(int id777) {
+        int id775 = mapBlockEntityType777To775(id777);
+        return id775 == DROP ? DROP : mapBlockEntityTypeUp775(id775);
+    }
+
+    /** 音の名前を777向けに変換する（774→777 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName774To777(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_774_TO_777_MAP);
+    }
+
+    /** 音の名前を774向けに変換する（777→774 の代替表を直接使う）。{@code null} は石の破壊音にする。 */
+    public static String mapSoundName777To774(String name) {
+        return mapSoundNameComposed(name, SOUND_NAME_FALLBACK_777_TO_774_MAP);
+    }
+
+    /** 774のバナーパターンID → 777のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern774To777(int id774) {
+        int id775 = mapBannerPattern774To775(id774);
+        return id775 == DROP ? DROP : mapBannerPattern775To777(id775);
+    }
+
+    /** 777のバナーパターンID → 774のバナーパターンID（775経由）。 */
+    public static int mapBannerPattern777To774(int id777) {
+        int id775 = mapBannerPattern777To775(id777);
+        return id775 == DROP ? DROP : mapBannerPattern775To774(id775);
+    }
+
+    /** 774の絵画バリアントID → 777の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant774To777(int id774) {
+        int id775 = mapPaintingVariant774To775(id774);
+        return id775 == DROP ? DROP : mapPaintingVariant775To777(id775);
+    }
+
+    /** 777の絵画バリアントID → 774の絵画バリアントID（775経由）。 */
+    public static int mapPaintingVariant777To774(int id777) {
+        int id775 = mapPaintingVariant777To775(id777);
+        return id775 == DROP ? DROP : mapPaintingVariant775To774(id775);
+    }
+
+    /** 774の装飾パターンID → 777の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern774To777(int id774) {
+        int id775 = mapTrimPattern774To775(id774);
+        return id775 == DROP ? DROP : mapTrimPattern775To777(id775);
+    }
+
+    /** 777の装飾パターンID → 774の装飾パターンID（775経由）。 */
+    public static int mapTrimPattern777To774(int id777) {
+        int id775 = mapTrimPattern777To775(id777);
+        return id775 == DROP ? DROP : mapTrimPattern775To774(id775);
+    }
+
+    /** 774のダメージ種別ID → 777のダメージ種別ID（775経由）。 */
+    public static int mapDamageType774To777(int id774) {
+        int id775 = mapDamageType774To775(id774);
+        return id775 == DROP ? DROP : mapDamageType775To777(id775);
+    }
+
+    /** 777のダメージ種別ID → 774のダメージ種別ID（775経由）。 */
+    public static int mapDamageType777To774(int id777) {
+        int id775 = mapDamageType777To775(id777);
+        return id775 == DROP ? DROP : mapDamageType775To774(id775);
+    }
+
+    /** 767のエンチャントID → 777のエンチャントID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapEnchantment767To777(int id767) {
+        int id775 = mapEnchantment767To775(id767);
+        return id775 == DROP ? DROP : mapEnchantment775To777(id775);
+    }
+
+    /** 777のエンチャントID → 767のエンチャントID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapEnchantment777To767(int id777) {
+        int id775 = mapEnchantment777To775(id777);
+        return id775 == DROP ? DROP : mapEnchantment775To767(id775);
+    }
+
+    /** 766のエンチャントID → 777のエンチャントID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapEnchantment766To777(int id766) {
+        int id775 = mapEnchantment766To775(id766);
+        return id775 == DROP ? DROP : mapEnchantment775To777(id775);
+    }
+
+    /** 777のエンチャントID → 766のエンチャントID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapEnchantment777To766(int id777) {
+        int id775 = mapEnchantment777To775(id777);
+        return id775 == DROP ? DROP : mapEnchantment775To766(id775);
+    }
+
+    /** 765のエンチャントID → 777のエンチャントID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapEnchantment765To777(int id765) {
+        int id775 = mapEnchantment765To775(id765);
+        return id775 == DROP ? DROP : mapEnchantment775To777(id775);
+    }
+
+    /** 777のエンチャントID → 765のエンチャントID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapEnchantment777To765(int id777) {
+        int id775 = mapEnchantment777To775(id777);
+        return id775 == DROP ? DROP : mapEnchantment775To765(id775);
+    }
+
+    /** 763のエンチャントID → 777のエンチャントID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapEnchantment763To777(int id763) {
+        int id775 = mapEnchantment763To775(id763);
+        return id775 == DROP ? DROP : mapEnchantment775To777(id775);
+    }
+
+    /** 777のエンチャントID → 763のエンチャントID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapEnchantment777To763(int id777) {
+        int id775 = mapEnchantment777To775(id777);
+        return id775 == DROP ? DROP : mapEnchantment775To763(id775);
+    }
+
+    /** 764のエンチャントID → 777のエンチャントID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapEnchantment764To777(int id764) {
+        int id775 = mapEnchantment764To775(id764);
+        return id775 == DROP ? DROP : mapEnchantment775To777(id775);
+    }
+
+    /** 777のエンチャントID → 764のエンチャントID（775経由）。範囲外は {@link #DROP}。 */
+    public static int mapEnchantment777To764(int id777) {
+        int id775 = mapEnchantment777To775(id777);
+        return id775 == DROP ? DROP : mapEnchantment775To764(id775);
+    }
+
+    // ------------------------------------------------------------------
+    // 776 ⇔ 777。直接表が無いため 775 経由の合成で実装する:
+    //   mapX776To777(x) = mapX775To777(mapX776To775(x))
+    //   mapX777To776(x) = mapX775To776(mapX777To775(x))
+    // 限界: 776 と 777 の両方にあって 775 に無いもの（ダメージ種別
+    // sulfur_cube_hot=42、ジュークボックス bounce=4、属性の新規5件、
+    // ブロックエンティティ potent_sulfur=48、776 の新規アイテム・
+    // ブロック・ブロック状態・音・パーティクル等）は、途中で代替
+    // （石・ブタ等）や DROP に落ち、777 側の正しい番号には戻らない。
+    // DROP を返すカテゴリは、途中の DROP をそのまま返す（余分な
+    // 範囲外ログを出さないため。結果は合成そのものと同じ）。
+    // ------------------------------------------------------------------
+
+    /** 776のブロック状態ID → 777のブロック状態ID（775経由の合成。直接表は無い）。 */
+    public static int mapBlockState776To777(int id776) {
+        return mapBlockState775To777(mapBlockStateUp776(id776));
+    }
+
+    /** 777のブロック状態ID → 776のブロック状態ID（775経由の合成。直接表は無い）。 */
+    public static int mapBlockState777To776(int id777) {
+        return mapBlockState775To776(mapBlockState777To775(id777));
+    }
+
+    /** 776のアイテムID → 777のアイテムID（775経由の合成。直接表は無い）。 */
+    public static int mapItem776To777(int id776) {
+        return mapItem775To777(mapItemUp776(id776));
+    }
+
+    /** 777のアイテムID → 776のアイテムID（775経由の合成。直接表は無い）。 */
+    public static int mapItem777To776(int id777) {
+        return mapItem775To776(mapItem777To775(id777));
+    }
+
+    /** 776のエンティティ種別ID → 777のエンティティ種別ID（775経由の合成。直接表は無い）。 */
+    public static int mapEntityType776To777(int id776) {
+        return mapEntityType775To777(mapEntityTypeUp776(id776));
+    }
+
+    /** 777のエンティティ種別ID → 776のエンティティ種別ID（775経由の合成。直接表は無い）。 */
+    public static int mapEntityType777To776(int id777) {
+        return mapEntityType775To776(mapEntityType777To775(id777));
+    }
+
+    /** 776の音ID → 777の音ID（775経由の合成。直接表は無い）。 */
+    public static int mapSound776To777(int id776) {
+        return mapSound775To777(mapSoundUp776(id776));
+    }
+
+    /** 777の音ID → 776の音ID（775経由の合成。直接表は無い）。 */
+    public static int mapSound777To776(int id777) {
+        return mapSound775To776(mapSound777To775(id777));
+    }
+
+    /** 776のパーティクルID → 777のパーティクルID（775経由の合成。直接表は無い）。 */
+    public static int mapParticle776To777(int id776) {
+        return mapParticle775To777(mapParticleUp776(id776));
+    }
+
+    /** 777のパーティクルID → 776のパーティクルID（775経由の合成。直接表は無い）。 */
+    public static int mapParticle777To776(int id777) {
+        return mapParticle775To776(mapParticle777To775(id777));
+    }
+
+    /** 776のブロックID → 777のブロックID（775経由の合成。直接表は無い）。 */
+    public static int mapBlock776To777(int id776) {
+        return mapBlock775To777(mapBlockUp776(id776));
+    }
+
+    /** 777のブロックID → 776のブロックID（775経由の合成。直接表は無い）。 */
+    public static int mapBlock777To776(int id777) {
+        return mapBlock775To776(mapBlock777To775(id777));
+    }
+
+    /** 776のメニュー種別ID → 777のメニュー種別ID（775経由の合成。直接表は無い）。 */
+    public static int mapMenu776To777(int id776) {
+        return mapMenu775To777(mapMenuUp776(id776));
+    }
+
+    /** 777のメニュー種別ID → 776のメニュー種別ID（775経由の合成。直接表は無い）。 */
+    public static int mapMenu777To776(int id777) {
+        return mapMenu775To776(mapMenu777To775(id777));
+    }
+
+    /** 776のエフェクトID → 777のエフェクトID（775経由の合成）。 */
+    public static int mapEffect776To777(int id776) {
+        return mapEffect775To777(mapEffectUp776(id776));
+    }
+
+    /** 777のエフェクトID → 776のエフェクトID（775経由の合成）。 */
+    public static int mapEffect777To776(int id777) {
+        return mapEffect775To776(mapEffect777To775(id777));
+    }
+
+    /** 776のブロックエンティティ種別ID → 777の種別ID（775経由の合成。potent_sulfur は DROP になる）。 */
+    public static int mapBlockEntityType776To777(int id776) {
+        int id775 = mapBlockEntityTypeUp776(id776);
+        return id775 == DROP ? DROP : mapBlockEntityType775To777(id775);
+    }
+
+    /** 777のブロックエンティティ種別ID → 776の種別ID（775経由の合成。potent_sulfur は DROP になる）。 */
+    public static int mapBlockEntityType777To776(int id777) {
+        int id775 = mapBlockEntityType777To775(id777);
+        return id775 == DROP ? DROP : mapBlockEntityType775To776(id775);
+    }
+
+    /** 音の名前を777向けに変換する（776 から。775経由の合成）。 */
+    public static String mapSoundName776To777(String name) {
+        return mapSoundName775To777(mapSoundNameUp776(name));
+    }
+
+    /** 音の名前を776向けに変換する（777 から。775経由の合成）。 */
+    public static String mapSoundName777To776(String name) {
+        return mapSoundName775To776(mapSoundName777To775(name));
+    }
+
+    /** 776のバナーパターンID → 777のバナーパターンID（775経由の合成。直接表は無い）。 */
+    public static int mapBannerPattern776To777(int id776) {
+        int id775 = mapBannerPattern776To775(id776);
+        return id775 == DROP ? DROP : mapBannerPattern775To777(id775);
+    }
+
+    /** 777のバナーパターンID → 776のバナーパターンID（775経由の合成。直接表は無い）。 */
+    public static int mapBannerPattern777To776(int id777) {
+        int id775 = mapBannerPattern777To775(id777);
+        return id775 == DROP ? DROP : mapBannerPattern775To776(id775);
+    }
+
+    /** 776の絵画バリアントID → 777の絵画バリアントID（775経由の合成。直接表は無い）。 */
+    public static int mapPaintingVariant776To777(int id776) {
+        int id775 = mapPaintingVariant776To775(id776);
+        return id775 == DROP ? DROP : mapPaintingVariant775To777(id775);
+    }
+
+    /** 777の絵画バリアントID → 776の絵画バリアントID（775経由の合成。直接表は無い）。 */
+    public static int mapPaintingVariant777To776(int id777) {
+        int id775 = mapPaintingVariant777To775(id777);
+        return id775 == DROP ? DROP : mapPaintingVariant775To776(id775);
+    }
+
+    /** 776の装飾パターンID → 777の装飾パターンID（775経由の合成。直接表は無い）。 */
+    public static int mapTrimPattern776To777(int id776) {
+        int id775 = mapTrimPattern776To775(id776);
+        return id775 == DROP ? DROP : mapTrimPattern775To777(id775);
+    }
+
+    /** 777の装飾パターンID → 776の装飾パターンID（775経由の合成。直接表は無い）。 */
+    public static int mapTrimPattern777To776(int id777) {
+        int id775 = mapTrimPattern777To775(id777);
+        return id775 == DROP ? DROP : mapTrimPattern775To776(id775);
+    }
+
+    /** 776のダメージ種別ID → 777のダメージ種別ID（775経由の合成。直接表は無い）。 */
+    public static int mapDamageType776To777(int id776) {
+        int id775 = mapDamageType776To775(id776);
+        return id775 == DROP ? DROP : mapDamageType775To777(id775);
+    }
+
+    /** 777のダメージ種別ID → 776のダメージ種別ID（775経由の合成。直接表は無い）。 */
+    public static int mapDamageType777To776(int id777) {
+        int id775 = mapDamageType777To775(id777);
+        return id775 == DROP ? DROP : mapDamageType775To776(id775);
+    }
+
+    /** 776の属性ID → 777の属性ID（775経由の合成。直接表は無い）。 */
+    public static int mapAttribute776To777(int id776) {
+        int id775 = mapAttribute776To775(id776);
+        return id775 == DROP ? DROP : mapAttribute775To777(id775);
+    }
+
+    /** 777の属性ID → 776の属性ID（775経由の合成。直接表は無い）。 */
+    public static int mapAttribute777To776(int id777) {
+        int id775 = mapAttribute777To775(id777);
+        return id775 == DROP ? DROP : mapAttribute775To776(id775);
+    }
+
+    /** 776のエンチャントID → 777のエンチャントID（775経由の合成。直接表は無い）。 */
+    public static int mapEnchantment776To777(int id776) {
+        int id775 = mapEnchantment776To775(id776);
+        return id775 == DROP ? DROP : mapEnchantment775To777(id775);
+    }
+
+    /** 777のエンチャントID → 776のエンチャントID（775経由の合成。直接表は無い）。 */
+    public static int mapEnchantment777To776(int id777) {
+        int id775 = mapEnchantment777To775(id777);
+        return id775 == DROP ? DROP : mapEnchantment775To776(id775);
+    }
+
+    /** 776のジュークボックスの曲ID → 777のジュークボックスの曲ID（775経由の合成。直接表は無い）。 */
+    public static int mapJukeboxSong776To777(int id776) {
+        int id775 = mapJukeboxSong776To775(id776);
+        return id775 == DROP ? DROP : mapJukeboxSong775To777(id775);
+    }
+
+    /** 777のジュークボックスの曲ID → 776のジュークボックスの曲ID（775経由の合成。直接表は無い）。 */
+    public static int mapJukeboxSong777To776(int id777) {
+        int id775 = mapJukeboxSong777To775(id777);
+        return id775 == DROP ? DROP : mapJukeboxSong775To776(id775);
+    }
+
     /** 765のブロック状態ID → クライアント向けのブロック状態ID。 */
     public static int mapBlockState(int id765, int clientProtocol) {
         if (clientProtocol == PROTOCOL_735) {
@@ -36845,6 +40207,9 @@ public final class RegistryRemapper {
         }
         if (clientProtocol == PROTOCOL_776) {
             return mapBlockState765To776(id765);
+        }
+        if (clientProtocol == PROTOCOL_777) {
+            return mapBlockState765To777(id765);
         }
         if (clientProtocol >= PROTOCOL_765) {
             return id765;
@@ -36925,6 +40290,9 @@ public final class RegistryRemapper {
         }
         if (clientProtocol == PROTOCOL_776) {
             return mapItem765To776(id765);
+        }
+        if (clientProtocol == PROTOCOL_777) {
+            return mapItem765To777(id765);
         }
         if (clientProtocol >= PROTOCOL_765) {
             return id765;
@@ -37026,6 +40394,11 @@ public final class RegistryRemapper {
             // mapItemReverse776 は 776→775 のため、ここでは合成表を使う。
             return mapItem776To765(id);
         }
+        if (clientProtocol == PROTOCOL_777) {
+            // 777クライアントのアイテムID → 765サーバーのアイテムID。
+            // mapItemReverse777 は 777→775 のため、ここでは合成表を使う。
+            return mapItem777To765(id);
+        }
         if (clientProtocol >= PROTOCOL_765) {
             return id;
         }
@@ -37105,6 +40478,9 @@ public final class RegistryRemapper {
         }
         if (clientProtocol == PROTOCOL_776) {
             return mapEntityType765To776(id765);
+        }
+        if (clientProtocol == PROTOCOL_777) {
+            return mapEntityType765To777(id765);
         }
         if (clientProtocol >= PROTOCOL_765) {
             return id765;
@@ -37186,6 +40562,9 @@ public final class RegistryRemapper {
         if (clientProtocol == PROTOCOL_776) {
             return mapSound765To776(id765);
         }
+        if (clientProtocol == PROTOCOL_777) {
+            return mapSound765To777(id765);
+        }
         if (clientProtocol >= PROTOCOL_765) {
             return id765;
         }
@@ -37265,6 +40644,9 @@ public final class RegistryRemapper {
         }
         if (clientProtocol == PROTOCOL_776) {
             return mapParticle765To776(id765);
+        }
+        if (clientProtocol == PROTOCOL_777) {
+            return mapParticle765To777(id765);
         }
         if (clientProtocol >= PROTOCOL_765) {
             return id765;
@@ -37346,6 +40728,9 @@ public final class RegistryRemapper {
         if (clientProtocol == PROTOCOL_776) {
             return mapBlock765To776(id765);
         }
+        if (clientProtocol == PROTOCOL_777) {
+            return mapBlock765To777(id765);
+        }
         if (clientProtocol >= PROTOCOL_765) {
             return id765;
         }
@@ -37425,6 +40810,9 @@ public final class RegistryRemapper {
         }
         if (clientProtocol == PROTOCOL_776) {
             return mapMenu765To776(id765);
+        }
+        if (clientProtocol == PROTOCOL_777) {
+            return mapMenu765To777(id765);
         }
         if (clientProtocol >= PROTOCOL_765) {
             return id765;
@@ -37506,6 +40894,9 @@ public final class RegistryRemapper {
         if (clientProtocol == PROTOCOL_776) {
             return mapEffect765To776(id765);
         }
+        if (clientProtocol == PROTOCOL_777) {
+            return mapEffect765To777(id765);
+        }
         if (clientProtocol >= PROTOCOL_765) {
             return id765;
         }
@@ -37585,6 +40976,9 @@ public final class RegistryRemapper {
         }
         if (clientProtocol == PROTOCOL_776) {
             return mapBlockEntityType765To776(id765);
+        }
+        if (clientProtocol == PROTOCOL_777) {
+            return mapBlockEntityType765To777(id765);
         }
         if (clientProtocol >= PROTOCOL_765) {
             return id765;
@@ -37666,6 +41060,9 @@ public final class RegistryRemapper {
         }
         if (clientProtocol == PROTOCOL_776) {
             return mapSoundName765To776(name);
+        }
+        if (clientProtocol == PROTOCOL_777) {
+            return mapSoundName765To777(name);
         }
         if (clientProtocol >= PROTOCOL_765) {
             return name;
