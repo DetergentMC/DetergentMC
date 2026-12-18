@@ -300,7 +300,8 @@ public final class ClientAdapter {
                 || clientProtocol == ProtocolVersion.V1_21_9
                 || clientProtocol == ProtocolVersion.V1_21_11
                 || clientProtocol == ProtocolVersion.V26_1
-                || clientProtocol == ProtocolVersion.V26_2) {
+                || clientProtocol == ProtocolVersion.V26_2
+                || clientProtocol == ProtocolVersion.V26_3) {
             Direction dir = direction(clientProtocol, serverProtocol);
             if (clientProtocol == ProtocolVersion.V1_20_2) {
                 return new Handshake(Decision.ACCEPT_VIA_ADAPTER, clientProtocol,
@@ -855,6 +856,24 @@ public final class ClientAdapter {
                                         + "（763／764／765向けはWindow Click・Set Creative Slotを落とします）。"
                                         + "パケットIDは775から変わらないため番号の付け替えは要りません。");
             }
+            if (clientProtocol == ProtocolVersion.V26_3) {
+                return new Handshake(Decision.ACCEPT_VIA_ADAPTER, clientProtocol,
+                        dir == Direction.UP
+                                ? "プロトコル777（26.3）のクライアントを変換して受け入れます。"
+                                        + "設定フェーズは中継し、Registry Data の順序と"
+                                        + "パケットID（776から131件変更）を付け替えます。"
+                                        + "スロットと属性は776⇔777で変換します"
+                                        + "（763／764／765向けはWindow Click・Set Creative Slotを落とします）。"
+                                        + "新規パケット（Post Effects・Add Transient Block・"
+                                        + "Swing Animation・Punch）と Arm Animation 削除に対応します。"
+                                : "プロトコル777（26.3）のクライアントを下向き変換で受け入れます。"
+                                        + "設定フェーズは中継し、Registry Data の順序と"
+                                        + "パケットID（776から131件変更）を付け替えます。"
+                                        + "スロットと属性は776⇔777で変換します"
+                                        + "（763／764／765向けはWindow Click・Set Creative Slotを落とします）。"
+                                        + "新規パケット（Post Effects・Add Transient Block・"
+                                        + "Swing Animation・Punch）と Arm Animation 削除に対応します。");
+            }
             if (clientProtocol == ProtocolVersion.V1_21_7) {
                 return new Handshake(Decision.ACCEPT_VIA_ADAPTER, clientProtocol,
                         dir == Direction.UP
@@ -880,7 +899,7 @@ public final class ClientAdapter {
         }
         return new Handshake(Decision.REJECT_TOO_NEW, clientProtocol,
                 "プロトコル" + clientProtocol + "は新しすぎます。"
-                        + "このサーバーは26.2（776）まで対応しています。");
+                        + "このサーバーは26.3（777）まで対応しています。");
     }
 
     /** 受け入れるクライアントのプロトコル番号の一覧。 */
@@ -894,7 +913,7 @@ public final class ClientAdapter {
                 SERVER_PROTOCOL, ProtocolVersion.V1_20_5, ProtocolVersion.V1_21, ProtocolVersion.V1_21_2,
                 ProtocolVersion.V1_21_4, ProtocolVersion.V1_21_5, ProtocolVersion.V1_21_6,
                 ProtocolVersion.V1_21_7, ProtocolVersion.V1_21_9, ProtocolVersion.V1_21_11,
-                ProtocolVersion.V26_1, ProtocolVersion.V26_2);
+                ProtocolVersion.V26_1, ProtocolVersion.V26_2, ProtocolVersion.V26_3);
     }
 
     /** プロトコル番号に対応する表示バージョン（"1.20.1" 等）。未知の番号は null。 */
@@ -1048,6 +1067,9 @@ public final class ClientAdapter {
         }
         if (protocol == ProtocolVersion.V26_2) {
             return "26.2";
+        }
+        if (protocol == ProtocolVersion.V26_3) {
+            return "26.3";
         }
         if (protocol == ProtocolVersion.V1_21_7) {
             return "1.21.7";
@@ -2150,6 +2172,85 @@ public final class ClientAdapter {
                                     + "スライムに代替する。Window Click・Set Creative Slot は"
                                     + "763／764／765向けに落とす。Declare Recipes・Tags・"
                                     + "Statistics・World Event は全方向で未対応（1.20系と同じ）。"));
+        }
+        if (clientProtocol == ProtocolVersion.V26_3) {
+            return List.of(
+                    new Difference("HANDSHAKE",
+                            "ハンドシェイク自体の形は同じ。プロトコル番号が777と名乗るだけ。",
+                            Handling.UNAFFECTED,
+                            "ハンドシェイクパケットの構造は26.2と26.3で変わっていない。"),
+                    new Difference("LOGIN",
+                            "ログイン開始・暗号化は776と同じ形。Login Success は末尾の"
+                                    + " sessionId（UUID）が777でもある前提。",
+                            Handling.TRANSLATED,
+                            "776と777の Login Success は同形と仮定する（未確認："
+                                    + "復元jarからは確認できていない）。777→776では"
+                                    + "そのまま、776→777でもそのまま通す。内部が776以下では"
+                                    + "末尾 UUID の付け外しは776経路が担う。"),
+                    new Difference("CONFIGURATION",
+                            "設定フェーズは777にもある。Post Effects（0x0A）が挿入され、"
+                                    + "Store Cookie 以降の clientbound ID が+1ずれる。"
+                                    + "Registry Data のレジストリは28→32件。",
+                            Handling.TRANSLATED,
+                            "設定フェーズの段階の順番は776と同じ。Post Effects（設定 0x0A）は"
+                                    + "776以下には無いため落とし、Store Cookie（0x0B→0x0A）以降は"
+                                    + "番号を付け替える。Registry Data は776形式に並べ替えてから"
+                                    + "既存の776経路へ渡す（biome は dappled_forest を8番に挿入した分"
+                                    + "だけずれ、damage_type・jukebox_song は776と同位置のため恒等）。"
+                                    + "新規レジストリ sulfur_cube_archetype・decorated_pot_pattern・"
+                                    + "block_transformer・worldgen/block_state_provider は776以下へは"
+                                    + "落とす。serverbound 設定 ID は776と同IDのため素通し。"
+                                    + "Code of Conduct は777では設定 0x14。"),
+                    new Difference("REGISTRY",
+                            "レジストリの順序・件数が776から変わった（アイテム・"
+                                    + "ブロック状態・音・パーティクル・データコンポーネント種別・"
+                                    + "エンティティ・ブロック・バイオーム）。",
+                            Handling.TRANSLATED,
+                            "ブロック状態は 32,366→35,723件、"
+                                    + "ブロックは 1,196→1,286件、"
+                                    + "アイテムは 1,537→1,658件、"
+                                    + "エンティティは 158→161件、"
+                                    + "音は 1,968→1,991件、"
+                                    + "パーティクルは 125→128件、"
+                                    + "データコンポーネント種別は 111→122件"
+                                    + "（swing_animation・map_color を削除し attack_animation・"
+                                    + "interact_animation 等14件を追加）、"
+                                    + "属性は 40件で同一、エンチャントは 43件で同一、"
+                                    + "効果は 40件で同一、メニューは 25件、"
+                                    + "ダメージ種別は 51件で776と同位置、"
+                                    + "ジュークボックスの歌は 22件で776と同位置、"
+                                    + "バイオームは 66→67件（dappled_forest を8番、"
+                                    + "sulfur_caves を54番に挿入）。"
+                                    + "Registry Data で送られるレジストリは32件。"
+                                    + "リソースパックは pack_format 97"
+                                    + "（min_format／max_format 97）。"),
+                    new Difference("PLAY",
+                            "777で新規のパケットは Post Effects・Add Transient Block・"
+                                    + "Swing Animation・Punch、削除は Arm Animation、"
+                                    + "パケットIDは776から131件変わる。",
+                            Handling.TRANSLATED,
+                            "パケットIDは776から131件変わるため名前経由で番号を付け替える"
+                                    + "（Join Game 0x31→0x32、Respawn 0x52→0x54、"
+                                    + "Keep Alive 0x2C→0x2D、Ping 0x3D→0x3E、"
+                                    + "Start Configuration 0x76→0x78、Spawn Position 0x61→0x63、"
+                                    + "Add Resource Pack 0x51→0x52、Disconnect 0x20は同ID）。"
+                                    + "Join Game は onlineMode が enforcesSecureChat の直前にあり、"
+                                    + "SpawnInfo の previousGameMode が Optional 相当 varint"
+                                    + "（値+1、0が無し）になったため専用変換する"
+                                    + "（776の Join Game 形式が775と同形かは未確認）。"
+                                    + "Swing Animation は Play Animation に変換し、"
+                                    + "Punch は Arm Animation（main-hand）と相互変換する"
+                                    + "（off-hand の swing は落とす）。Add Transient Block と"
+                                    + "play Post Effects は776以下へは落とす。"
+                                    + "Spectator Action は776にもあり ID が 0x3E→0x3F になるだけ。"
+                                    + "Chat checksum が777でも要るかは未確認のため、"
+                                    + "776⇔777では付け外しを PlayTranslator 側に委ねる。"
+                                    + "スロット・Entity Metadata・Update Attributes・Explosion・"
+                                    + "移動パケットは776⇔777で変換する。"
+                                    + "Window Click・Set Creative Slot は"
+                                    + "763／764／765向けに落とす。Declare Recipes・Tags・"
+                                    + "Statistics・World Event は全方向で未対応（1.20系と同じ）。"
+                                    + "実クライアント確認は未実施。"));
         }
         if (clientProtocol == ProtocolVersion.V1_16) {
             return List.of(
@@ -4285,7 +4386,8 @@ public final class ClientAdapter {
                 || serverProtocol == ProtocolVersion.V1_21_9
                 || serverProtocol == ProtocolVersion.V1_21_11
                 || serverProtocol == ProtocolVersion.V26_1
-                || serverProtocol == ProtocolVersion.V26_2) {
+                || serverProtocol == ProtocolVersion.V26_2
+                || serverProtocol == ProtocolVersion.V26_3) {
             // 内部763・766・767・768・769・770・771・772・773・774・775・776の差の一覧は、対応表・レジストリ表の766／767／768／769／770／771／772／773／774／775／776対応と
             // 内部763向けのプレイ変換が揃ってから書く。設定フェーズの
             // 扱いだけは決まっている（内部763は合成、内部766・767・768・769・770・771・772・773・774・775・776は消費・中継）。
@@ -4302,7 +4404,8 @@ public final class ClientAdapter {
                     && clientProtocol != ProtocolVersion.V1_21_9
                     && clientProtocol != ProtocolVersion.V1_21_11
                     && clientProtocol != ProtocolVersion.V26_1
-                    && clientProtocol != ProtocolVersion.V26_2) {
+                    && clientProtocol != ProtocolVersion.V26_2
+                    && clientProtocol != ProtocolVersion.V26_3) {
                 return List.of(new Difference("HANDSHAKE",
                         "このプロトコルには対応していません。",
                         Handling.NOT_SUPPORTED,
@@ -4319,6 +4422,11 @@ public final class ClientAdapter {
                                                     + "には中継する（Registry Data の形式だけ変換）。"
                                                     + "767の新規パケット（Server Links・Custom Report Details）は"
                                                     + "古いクライアントには落とす。"
+                                            : serverProtocol == ProtocolVersion.V26_3
+                                                    ? "内部777の設定フェーズは、763クライアントにはプロキシが"
+                                                            + "777クライアント役として消費し、764／765／766／767／768／769／770／771／772／773／774／775／776クライアント"
+                                                            + "には中継する（Registry Data の形式と順序、設定IDの付け替え）。"
+                                                            + "Post Effects は古いクライアントには落とす。"
                                             : serverProtocol == ProtocolVersion.V26_2
                                                     ? "内部776の設定フェーズは、763クライアントにはプロキシが"
                                                             + "776クライアント役として消費し、764／765／766／767／768／769／770／771／772／773／774／775クライアント"
@@ -4374,8 +4482,8 @@ public final class ClientAdapter {
                     new Difference("PLAY",
                             "内部" + serverProtocol + "とクライアント" + clientProtocol
                                     + "の間のプレイ状態の変換は、対応表（PacketIds・"
-                                    + "RegistryRemapper）の767／768／769／770／771／772／773／774／775／776対応で実装済み。スロットは"
-                                    + "766⇔767⇔768⇔769⇔770⇔771⇔772⇔773⇔774⇔775⇔776で変換し、763／764／765向けの Window Click・"
+                                    + "RegistryRemapper）の767／768／769／770／771／772／773／774／775／776／777対応で実装済み。スロットは"
+                                    + "766⇔767⇔768⇔769⇔770⇔771⇔772⇔773⇔774⇔775⇔776⇔777で変換し、763／764／765向けの Window Click・"
                                     + "Set Creative Slot は落とす。Declare Recipes・Tags・"
                                     + "Statistics・World Event は全方向で未対応。",
                             Handling.TRANSLATED,
@@ -4395,7 +4503,8 @@ public final class ClientAdapter {
                 && clientProtocol != ProtocolVersion.V1_21_9
                 && clientProtocol != ProtocolVersion.V1_21_11
                 && clientProtocol != ProtocolVersion.V26_1
-                && clientProtocol != ProtocolVersion.V26_2) {
+                && clientProtocol != ProtocolVersion.V26_2
+                && clientProtocol != ProtocolVersion.V26_3) {
             return List.of(new Difference("HANDSHAKE",
                     "このプロトコルには対応していません。",
                     Handling.NOT_SUPPORTED,
@@ -4411,7 +4520,8 @@ public final class ClientAdapter {
                 || clientProtocol == ProtocolVersion.V1_21_9
                 || clientProtocol == ProtocolVersion.V1_21_11
                 || clientProtocol == ProtocolVersion.V26_1
-                || clientProtocol == ProtocolVersion.V26_2) {
+                || clientProtocol == ProtocolVersion.V26_2
+                || clientProtocol == ProtocolVersion.V26_3) {
             return List.of(
                     new Difference("HANDSHAKE",
                             "ハンドシェイク自体の形は同じ。プロトコル番号が"
@@ -4447,7 +4557,8 @@ public final class ClientAdapter {
                             Handling.TRANSLATED,
                             "764は UUID なしの単一パケットのため、UUID を合成して変換する。"
                                     + clientProtocol + "クライアントには pack_format "
-                                    + (clientProtocol == ProtocolVersion.V26_2 ? "88"
+                                    + (clientProtocol == ProtocolVersion.V26_3 ? "97"
+                                            : clientProtocol == ProtocolVersion.V26_2 ? "88"
                                             : clientProtocol == ProtocolVersion.V1_16 ? "5"
                                             : clientProtocol == ProtocolVersion.V1_16_1 ? "5"
                                             : clientProtocol == ProtocolVersion.V1_16_2 ? "6"

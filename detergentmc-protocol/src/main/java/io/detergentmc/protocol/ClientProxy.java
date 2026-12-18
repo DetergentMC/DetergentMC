@@ -264,6 +264,14 @@ public final class ClientProxy {
     private final ResourcePack pack774;
     private final ResourcePack pack775;
     private final ResourcePack pack776;
+    /**
+     * 777クライアントに送るリソースパック（pack_format 97）。内部が777で
+     * ない場合にだけ使う。コンストラクタ引数には無いため
+     * {@link #setPack777(ResourcePack)} で後付けし、セッションへは
+     * {@link ProxySession#setPack777(ResourcePack)} で渡す。未設定の場合は
+     * ProxySession が pack776 に落とす。
+     */
+    private ResourcePack pack777;
     private final ResourcePack pack757;
 
     /**
@@ -1027,7 +1035,7 @@ public final class ClientProxy {
      *                        {@code null} の場合は776クライアントにも
      *                        775用パックを出す（ProxySession の既定の扱い）
      * @param internalProtocol 内部バニラのプロトコル（759＝1.19、760＝1.19.1／1.19.2、761＝1.19.3、762＝1.19.4、
-     *                        763＝1.20／1.20.1、764＝1.20.2、765＝1.20.4、766＝1.20.5／1.20.6、767＝1.21／1.21.1、768＝1.21.2／1.21.3、769＝1.21.4、770＝1.21.5、771＝1.21.6、772＝1.21.7／1.21.8、773＝1.21.9／1.21.10、774＝1.21.11、775＝26.1、776＝26.2）。呼び出し元は
+     *                        763＝1.20／1.20.1、764＝1.20.2、765＝1.20.4、766＝1.20.5／1.20.6、767＝1.21／1.21.1、768＝1.21.2／1.21.3、769＝1.21.4、770＝1.21.5、771＝1.21.6、772＝1.21.7／1.21.8、773＝1.21.9／1.21.10、774＝1.21.11、775＝26.1、776＝26.2、777＝26.3）。呼び出し元は
      *                        {@code ProtocolVersion.serverProtocolFor(minecraftVersion)}
      *                        で求めた値を渡すこと
      */
@@ -1094,11 +1102,12 @@ public final class ClientProxy {
                 && internalProtocol != ProtocolVersion.V1_21_9
                 && internalProtocol != ProtocolVersion.V1_21_11
                 && internalProtocol != ProtocolVersion.V26_1
-                && internalProtocol != ProtocolVersion.V26_2) {
+                && internalProtocol != ProtocolVersion.V26_2
+                && internalProtocol != ProtocolVersion.V26_3) {
             throw new IllegalArgumentException(
                     "internalProtocol must be 338 (1.12.1), 340 (1.12.2), 393 (1.13), 401 (1.13.1), 404 (1.13.2), 477 (1.14), 480 (1.14.1), 485 (1.14.2), 490 (1.14.3), 498 (1.14.4), 573 (1.15), 575 (1.15.1), 578 (1.15.2), 758 (1.18.2), 759 (1.19), 760 (1.19.1/1.19.2), 761 (1.19.3), 762 (1.19.4), 763 (1.20.1), 764 (1.20.2), "
                             + "765 (1.20.4), 766 (1.20.5), 767 (1.21), 768 (1.21.2), "
-                            + "769 (1.21.4), 770 (1.21.5), 771 (1.21.6), 772 (1.21.7／1.21.8), 773 (1.21.9／1.21.10), 774 (1.21.11), 775 (26.1) or 776 (26.2): "
+                            + "769 (1.21.4), 770 (1.21.5), 771 (1.21.6), 772 (1.21.7／1.21.8), 773 (1.21.9／1.21.10), 774 (1.21.11), 775 (26.1), 776 (26.2) or 777 (26.3): "
                             + internalProtocol);
         }
         this.publicPort = publicPort;
@@ -1207,7 +1216,7 @@ public final class ClientProxy {
      *                        {@code null} の場合は776クライアントにも
      *                        775用パックを出す（ProxySession の既定の扱い）
      * @param internalProtocol 内部バニラのプロトコル（758＝1.18.2、759＝1.19、760＝1.19.1／1.19.2、761＝1.19.3、762＝1.19.4、
-     *                        763＝1.20／1.20.1、764＝1.20.2、765＝1.20.4、766＝1.20.5／1.20.6、767＝1.21／1.21.1、768＝1.21.2／1.21.3、769＝1.21.4、770＝1.21.5、771＝1.21.6、772＝1.21.7／1.21.8、773＝1.21.9／1.21.10、774＝1.21.11、775＝26.1、776＝26.2）。呼び出し元は
+     *                        763＝1.20／1.20.1、764＝1.20.2、765＝1.20.4、766＝1.20.5／1.20.6、767＝1.21／1.21.1、768＝1.21.2／1.21.3、769＝1.21.4、770＝1.21.5、771＝1.21.6、772＝1.21.7／1.21.8、773＝1.21.9／1.21.10、774＝1.21.11、775＝26.1、776＝26.2、777＝26.3）。呼び出し元は
      *                        {@code ProtocolVersion.serverProtocolFor(minecraftVersion)}
      *                        で求めた値を渡すこと
      */
@@ -1274,11 +1283,12 @@ public final class ClientProxy {
                 && internalProtocol != ProtocolVersion.V1_21_9
                 && internalProtocol != ProtocolVersion.V1_21_11
                 && internalProtocol != ProtocolVersion.V26_1
-                && internalProtocol != ProtocolVersion.V26_2) {
+                && internalProtocol != ProtocolVersion.V26_2
+                && internalProtocol != ProtocolVersion.V26_3) {
             throw new IllegalArgumentException(
                     "internalProtocol must be 338 (1.12.1), 340 (1.12.2), 393 (1.13), 401 (1.13.1), 404 (1.13.2), 477 (1.14), 480 (1.14.1), 485 (1.14.2), 490 (1.14.3), 498 (1.14.4), 573 (1.15), 575 (1.15.1), 578 (1.15.2), 758 (1.18.2), 759 (1.19), 760 (1.19.1/1.19.2), 761 (1.19.3), 762 (1.19.4), 763 (1.20.1), 764 (1.20.2), "
                             + "765 (1.20.4), 766 (1.20.5), 767 (1.21), 768 (1.21.2), "
-                            + "769 (1.21.4), 770 (1.21.5), 771 (1.21.6), 772 (1.21.7／1.21.8), 773 (1.21.9／1.21.10), 774 (1.21.11), 775 (26.1) or 776 (26.2): "
+                            + "769 (1.21.4), 770 (1.21.5), 771 (1.21.6), 772 (1.21.7／1.21.8), 773 (1.21.9／1.21.10), 774 (1.21.11), 775 (26.1), 776 (26.2) or 777 (26.3): "
                             + internalProtocol);
         }
         this.publicPort = publicPort;
@@ -1379,11 +1389,12 @@ public final class ClientProxy {
                 && internalProtocol != ProtocolVersion.V1_21_9
                 && internalProtocol != ProtocolVersion.V1_21_11
                 && internalProtocol != ProtocolVersion.V26_1
-                && internalProtocol != ProtocolVersion.V26_2) {
+                && internalProtocol != ProtocolVersion.V26_2
+                && internalProtocol != ProtocolVersion.V26_3) {
             throw new IllegalArgumentException(
                     "internalProtocol must be 338 (1.12.1), 340 (1.12.2), 393 (1.13), 401 (1.13.1), 404 (1.13.2), 477 (1.14), 480 (1.14.1), 485 (1.14.2), 490 (1.14.3), 498 (1.14.4), 573 (1.15), 575 (1.15.1), 578 (1.15.2), 758 (1.18.2), 759 (1.19), 760 (1.19.1/1.19.2), 761 (1.19.3), 762 (1.19.4), 763 (1.20.1), 764 (1.20.2), "
                             + "765 (1.20.4), 766 (1.20.5), 767 (1.21), 768 (1.21.2), "
-                            + "769 (1.21.4), 770 (1.21.5), 771 (1.21.6), 772 (1.21.7／1.21.8), 773 (1.21.9／1.21.10), 774 (1.21.11), 775 (26.1) or 776 (26.2): "
+                            + "769 (1.21.4), 770 (1.21.5), 771 (1.21.6), 772 (1.21.7／1.21.8), 773 (1.21.9／1.21.10), 774 (1.21.11), 775 (26.1), 776 (26.2) or 777 (26.3): "
                             + internalProtocol);
         }
         this.publicPort = publicPort;
@@ -1896,6 +1907,20 @@ public final class ClientProxy {
      */
     public ResourcePack pack776() {
         return pack776;
+    }
+
+    /**
+     * 777クライアントに送るリソースパック（無ければ null）。内部が777で
+     * ない場合に使う差し替え用で、内部が777の場合は null のまま
+     * （バニラのパックをそのまま出す）。
+     */
+    public ResourcePack pack777() {
+        return pack777;
+    }
+
+    /** 777用パックを後付けする（コンストラクタ引数には無い）。 */
+    public void setPack777(ResourcePack pack777) {
+        this.pack777 = pack777;
     }
     /**
      * 757クライアントに送るリソースパック（無ければ null）。内部が757で
@@ -2532,6 +2557,8 @@ public final class ClientProxy {
                 // 未設定の場合は ProxySession が pack774 に落とす。
                 // 776クライアントには pack776（pack_format 88）を出し、
                 // 未設定の場合は ProxySession が pack775 に落とす。
+                // 777クライアントには pack777（pack_format 97）を出し、
+                // 未設定の場合は ProxySession が pack776 に落とす。
                 // 772クライアントには pack772（pack_format 64）を出し、
                 // 未設定の場合は ProxySession が pack771 に落とす。
                 session.setPack47(proxy.pack47);
@@ -2572,6 +2599,7 @@ public final class ClientProxy {
                 session.setPack774(proxy.pack774);
                 session.setPack775(proxy.pack775);
                 session.setPack776(proxy.pack776);
+                session.setPack777(proxy.pack777);
                 session.setPack757(proxy.pack757);
                 session.setPack756(proxy.pack756);
                 session.setPack755(proxy.pack755);
