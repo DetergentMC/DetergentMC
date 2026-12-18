@@ -118,9 +118,11 @@ public final class ProtocolVersion {
     public static final int V26_1 = 775;
     /** Minecraft 26.2 ("Chaos Cubed") */
     public static final int V26_2 = 776;
+    /** Minecraft 26.3 */
+    public static final int V26_3 = 777;
 
     /** The newest protocol this skeleton knows about. */
-    public static final int LATEST_KNOWN = V26_2;
+    public static final int LATEST_KNOWN = V26_3;
 
     /**
      * The Minecraft version DetergentMC runs when {@code detergentmc.yml}
@@ -237,6 +239,8 @@ public final class ProtocolVersion {
      *       26.1, 26.1.1 and 26.1.2 share protocol 775</li>
      *   <li>{@code "26.2"} → {@link #V26_2} (776);
      *       26.2 has no hotfix releases (piston-meta lists only the 26.2 release)</li>
+     *   <li>{@code "26.3"} → {@link #V26_3} (777);
+     *       26.3 has no hotfix releases (piston-meta lists only the 26.3 release)</li>
      *   <li>anything else (including {@code null} or blank) → 765, with a
      *       warning logged. The server never refuses to start over an
      *       unknown version string here; the version adapter lookup in
@@ -247,7 +251,7 @@ public final class ProtocolVersion {
      * @param minecraftVersion the {@code minecraft-version} value from the
      *                         config, e.g. {@code "1.20.2"} or
      *                         {@code "1.20.4"}
-     * @return the internal server protocol number (4, 5, 47, 107, 108, 109, 110, 210, 315, 316, 335, 338, 340, 393, 401, 404, 477, 480, 485, 490, 498, 573, 575, 578, 735, 736, 751, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775 or 776)
+     * @return the internal server protocol number (4, 5, 47, 107, 108, 109, 110, 210, 315, 316, 335, 338, 340, 393, 401, 404, 477, 480, 485, 490, 498, 573, 575, 578, 735, 736, 751, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776 or 777)
      */
     public static int serverProtocolFor(String minecraftVersion) {
         if ("1.7.2".equals(minecraftVersion) || "1.7.3".equals(minecraftVersion) || "1.7.4".equals(minecraftVersion) || "1.7.5".equals(minecraftVersion)) {
@@ -403,11 +407,14 @@ public final class ProtocolVersion {
         if ("26.2".equals(minecraftVersion)) {
             return V26_2;
         }
+        if ("26.3".equals(minecraftVersion)) {
+            return V26_3;
+        }
         LOG.warning(() -> "Unknown minecraft-version \"" + minecraftVersion
                 + "\"; falling back to the 1.20.4 server protocol (765). "
                 + "Supported server versions: 1.9, 1.9.1, 1.9.2, 1.10, 1.10.1, 1.10.2, 1.11, 1.11.2, 1.12, 1.12.1, 1.12.2, 1.13, 1.13.1, 1.13.2, 1.14, 1.14.1, 1.14.2, 1.14.3, 1.14.4, 1.15, 1.15.1, 1.15.2, 1.16, 1.16.1, 1.16.2, 1.16.3, 1.16.4, 1.16.5, 1.17, 1.17.1, 1.18, 1.18.1, 1.18.2, 1.19, 1.19.1, 1.19.2, 1.19.3, 1.19.4, 1.20, 1.20.1, 1.20.2, 1.20.3, 1.20.4, "
                 + "1.20.5, 1.20.6, 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, "
-                + "1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2.");
+                + "1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3.");
         return V1_20_4;
     }
 
