@@ -465,6 +465,9 @@ public final class ResourcePackBuilder {
     /** Minecraft 26.2 resource-pack format (26.2 server jar version.json: pack resource 88.0). */
     public static final int PACK_FORMAT_26_2 = 88;
 
+    /** Resource-pack format for 26.3 (protocol 777; version.json: 97.1). */
+    public static final int PACK_FORMAT_26_3 = 97;
+
     /** File name of the generated pack inside the output directory. */
     public static final String PACK_FILE_NAME = "detergentmc-pack.zip";
 
@@ -622,6 +625,11 @@ public final class ResourcePackBuilder {
      * (protocol 776, resource-pack format 88). 26.2 has no hotfix releases.
      */
     public static final String PACK_FILE_NAME_776 = "detergentmc-pack-26.2.zip";
+
+    /** File name of the generated 26.3 pack inside the output directory
+     * (protocol 777, resource-pack format 97). 26.3 has no hotfix releases.
+     */
+    public static final String PACK_FILE_NAME_777 = "detergentmc-pack-26.3.zip";
 
     /** Path of the bubble texture inside the pack. */
     public static final String BUBBLE_TEXTURE_PATH =
@@ -812,6 +820,12 @@ public final class ResourcePackBuilder {
     private static final String PACK_MCMETA_776 = "{\"pack\":{\"pack_format\":88,"
             + "\"description\":\"DetergentMC resource pack\"}}";
 
+    // 26.3 (777): pack_format 97 with min_format/max_format pinned to 97,
+    // as in the recovered build-2 jar.
+    private static final String PACK_MCMETA_777 = "{\"pack\":{\"pack_format\":97,"
+            + "\"min_format\":97,\"max_format\":97,"
+            + "\"description\":\"DetergentMC resource pack\"}}";
+
     private static final String BUBBLE_MODEL_JSON = "{\"parent\":\"item/generated\","
             + "\"textures\":{\"layer0\":\"detergentmc:item/bubble\"}}";
 
@@ -853,7 +867,7 @@ public final class ResourcePackBuilder {
      * 42 for 768 (1.21.2 / 1.21.3), 46 for 769 (1.21.4),
      * 55 for 770 (1.21.5), 63 for 771 (1.21.6), 64 for 772 (1.21.7／1.21.8),
      * 69 for 773 (1.21.9／1.21.10), 75 for 774 (1.21.11), 84 for 775 (26.1),
-     * 88 for 776 (26.2).
+     * 88 for 776 (26.2), 97 for 777 (26.3).
      *
      * @throws IllegalArgumentException for any other protocol version
      */
@@ -910,6 +924,7 @@ public final class ResourcePackBuilder {
             case ProtocolVersion.V1_21_11 -> PACK_FORMAT_1_21_11;
             case ProtocolVersion.V26_1 -> PACK_FORMAT_26_1;
             case ProtocolVersion.V26_2 -> PACK_FORMAT_26_2;
+            case ProtocolVersion.V26_3 -> PACK_FORMAT_26_3;
             default -> throw new IllegalArgumentException(
                     "No resource-pack format known for protocol " + protocolVersion);
         };
@@ -1504,6 +1519,18 @@ public final class ResourcePackBuilder {
         return build(outputDir, PACK_FORMAT_26_2, PACK_FILE_NAME_776);
     }
 
+    /**
+     * Builds the 26.3 variant of the pack into
+     * {@code outputDir/detergentmc-pack-26.3.zip} and returns the file
+     * plus its SHA-1. Same demo assets as {@link #build(Path)}, only
+     * {@code pack.mcmeta} differs ({@code pack_format} 97 with
+     * {@code min_format}/{@code max_format} 97). 26.3 has no hotfix
+     * releases, so one pack serves all of 26.3: protocol 777.
+     */
+    public BuiltPack build777(Path outputDir) throws IOException {
+        return build(outputDir, PACK_FORMAT_26_3, PACK_FILE_NAME_777);
+    }
+
     private BuiltPack build(Path outputDir, int packFormat, String fileName, String mcmeta)
             throws IOException {
         if (outputDir == null) {
@@ -1696,6 +1723,11 @@ public final class ResourcePackBuilder {
         writePack(file, PACK_FORMAT_26_2);
     }
 
+    /** Writes the 26.3 variant of the pack zip to {@code file}. */
+    public void writePack777(Path file) throws IOException {
+        writePack(file, PACK_FORMAT_26_3);
+    }
+
     /** Writes the 1.11 variant of the pack zip to {@code file}. */
     public void writePack107(Path file) throws IOException {
         writePack(file, PACK_FORMAT_1_9_4, PACK_MCMETA_107);
@@ -1781,6 +1813,8 @@ public final class ResourcePackBuilder {
             case PACK_FORMAT_1_21_9 -> PACK_MCMETA_773;
             case PACK_FORMAT_1_21_11 -> PACK_MCMETA_774;
             case PACK_FORMAT_26_1 -> PACK_MCMETA_775;
+            case PACK_FORMAT_26_2 -> PACK_MCMETA_776;
+            case PACK_FORMAT_26_3 -> PACK_MCMETA_777;
             default -> throw new IllegalArgumentException(
                     "Unknown resource-pack format: " + packFormat);
         };
@@ -1823,6 +1857,7 @@ public final class ResourcePackBuilder {
             case PACK_FORMAT_1_21_11 -> PACK_MCMETA_774;
             case PACK_FORMAT_26_1 -> PACK_MCMETA_775;
             case PACK_FORMAT_26_2 -> PACK_MCMETA_776;
+            case PACK_FORMAT_26_3 -> PACK_MCMETA_777;
             default -> throw new IllegalArgumentException(
                     "Unknown resource-pack format: " + packFormat);
         };

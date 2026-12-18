@@ -100,6 +100,16 @@ import java.util.Locale;
  * a format-32 pack as incompatible. When the 767 settings are missing
  * or invalid, a warning is logged and 767 clients are offered the
  * 1.20.4 pack as before.
+ *
+ * <h2>26.3 variant (external mode)</h2>
+ *
+ * <p>The same holds for a 26.3 pack, configured with
+ * {@code resource-pack.url-777} and {@code resource-pack.sha1-777}.
+ * The pack must be {@code pack_format} 97 ({@code min_format} /
+ * {@code max_format} 97). When the 777 settings are missing or
+ * invalid, a warning is logged and 777 clients are offered the
+ * 26.2 pack when configured, else the 1.20.4 pack as before
+ * (ProxySession falls back pack777 -&gt; pack776 -&gt; pack775).
  */
 public final class ResourcePackMode {
 
@@ -289,6 +299,12 @@ public final class ResourcePackMode {
      *                external mode, or {@code null} when none is
      *                configured (776 clients then get {@code pack} as
      *                before)
+     * @param pack777 the 26.3 pack to offer to 777 clients in
+     *                external mode, or {@code null} when none is
+     *                configured (777 clients then get {@code pack776}
+     *                when configured, else {@code pack} as before;
+     *                appended as the last component so the older
+     *                backwards-compatible constructors keep working)
      */
     public record Decision(Kind kind, ResourcePack pack, String problem,
             ResourcePack pack735, ResourcePack pack736, ResourcePack pack751, ResourcePack pack753,
@@ -303,14 +319,14 @@ public final class ResourcePackMode {
             ResourcePack pack393, ResourcePack pack340, ResourcePack pack338, ResourcePack pack335,
             ResourcePack pack316, ResourcePack pack315, ResourcePack pack210, ResourcePack pack110,
             ResourcePack pack109, ResourcePack pack108, ResourcePack pack107, ResourcePack pack47,
-            ResourcePack pack5, ResourcePack pack4) {
+            ResourcePack pack5, ResourcePack pack4, ResourcePack pack777) {
 
         /** Backwards-compatible constructor without a 1.20.1 pack. */
         public Decision(Kind kind, ResourcePack pack, String problem) {
         this(kind, pack, problem, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null);
+                null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.20.2 pack. */
@@ -319,7 +335,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 pack763, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null);
+                null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.20.5 pack. */
@@ -328,7 +344,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 pack763, pack764, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null);
+                null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.21 pack. */
@@ -337,7 +353,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 pack763, pack764, pack766, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null);
+                null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.21.2 pack. */
@@ -347,7 +363,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 pack763, pack764, pack766, pack767, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null);
+                null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.21.4 pack. */
@@ -357,7 +373,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 pack763, pack764, pack766, pack767, pack768, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null);
+                null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.21.5 pack. */
@@ -367,7 +383,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 pack763, pack764, pack766, pack767, pack768, pack769, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null);
+                null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.21.6 pack. */
@@ -378,7 +394,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 pack763, pack764, pack766, pack767, pack768, pack769, pack770, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.21.7 pack. */
@@ -389,7 +405,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.21.9 pack. */
@@ -400,7 +416,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.21.11 pack. */
@@ -411,7 +427,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 26.1 pack. */
@@ -422,7 +438,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773, pack774,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.18 / 1.18.1 pack. */
@@ -435,7 +451,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, null, null, null, pack759, pack760, pack761,
                 pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773,
                 pack774, pack775, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.17.1 pack. */
@@ -448,7 +464,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, null, pack757, null, pack759, pack760, pack761,
                 pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773,
                 pack774, pack775, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.17 pack. */
@@ -461,7 +477,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, pack756, pack757, null, pack759, pack760,
                 pack761, pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772,
                 pack773, pack774, pack775, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.16.4 / 1.16.5 pack. */
@@ -474,7 +490,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, pack755, pack756, pack757, null, pack759, pack760,
                 pack761, pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772,
                 pack773, pack774, pack775, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.16.3 pack. */
@@ -487,7 +503,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, pack754, pack755, pack756, pack757, null, pack759, pack760,
                 pack761, pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772,
                 pack773, pack774, pack775, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.16.2 pack. */
@@ -500,7 +516,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, pack753, pack754, pack755, pack756, pack757, null, pack759,
                 pack760, pack761, pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771,
                 pack772, pack773, pack774, pack775, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.16.1 pack. */
@@ -513,7 +529,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, pack751, pack753, pack754, pack755, pack756, pack757, null, pack759,
                 pack760, pack761, pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771,
                 pack772, pack773, pack774, pack775, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.16 pack. */
@@ -526,7 +542,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, pack736, pack751, pack753, pack754, pack755, pack756, pack757, null, pack759,
                 pack760, pack761, pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771,
                 pack772, pack773, pack774, pack775, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 26.2 pack. */
@@ -537,7 +553,7 @@ public final class ResourcePackMode {
         this(kind, pack, problem, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773, pack774,
                 pack775, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.12.1 pack. */
@@ -554,7 +570,7 @@ public final class ResourcePackMode {
                 pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773,
                 pack774, pack775, pack776, pack578, pack575, pack573, pack498, pack490, pack485, pack480, pack477,
                 pack404, pack401, pack393, pack340, null, null, null, null, null, null, null, null, null, null, null,
-                null);
+                null, null);
         }
 
         /** Backwards-compatible constructor without a 1.12 pack. */
@@ -572,7 +588,7 @@ public final class ResourcePackMode {
                 pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773,
                 pack774, pack775, pack776, pack578, pack575, pack573, pack498, pack490, pack485, pack480, pack477,
                 pack404, pack401, pack393, pack340, pack338, null, null, null, null, null, null, null, null, null,
-                null, null);
+                null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.11.2 pack. */
@@ -590,7 +606,7 @@ public final class ResourcePackMode {
                 pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773,
                 pack774, pack775, pack776, pack578, pack575, pack573, pack498, pack490, pack485, pack480, pack477,
                 pack404, pack401, pack393, pack340, pack338, pack335, null, null, null, null, null, null, null, null,
-                null, null);
+                null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.11 pack. */
@@ -608,7 +624,7 @@ public final class ResourcePackMode {
                 pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773,
                 pack774, pack775, pack776, pack578, pack575, pack573, pack498, pack490, pack485, pack480, pack477,
                 pack404, pack401, pack393, pack340, pack338, pack335, pack316, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.10.2 pack. */
@@ -627,7 +643,7 @@ public final class ResourcePackMode {
                 pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773,
                 pack774, pack775, pack776, pack578, pack575, pack573, pack498, pack490, pack485, pack480, pack477,
                 pack404, pack401, pack393, pack340, pack338, pack335, pack316, pack315, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.9.4 pack. */
@@ -646,7 +662,7 @@ public final class ResourcePackMode {
                 pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773,
                 pack774, pack775, pack776, pack578, pack575, pack573, pack498, pack490, pack485, pack480, pack477,
                 pack404, pack401, pack393, pack340, pack338, pack335, pack316, pack315, pack210, null, null, null,
-                null, null, null, null);
+                null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.9.2 pack. */
@@ -666,7 +682,7 @@ public final class ResourcePackMode {
                 pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773,
                 pack774, pack775, pack776, pack578, pack575, pack573, pack498, pack490, pack485, pack480, pack477,
                 pack404, pack401, pack393, pack340, pack338, pack335, pack316, pack315, pack210, pack110, null, null,
-                null, null, null, null);
+                null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.9.1 pack. */
@@ -686,7 +702,7 @@ public final class ResourcePackMode {
                 pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773,
                 pack774, pack775, pack776, pack578, pack575, pack573, pack498, pack490, pack485, pack480, pack477,
                 pack404, pack401, pack393, pack340, pack338, pack335, pack316, pack315, pack210, pack110, pack109,
-                null, null, null, null, null);
+                null, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.9 pack. */
@@ -706,7 +722,7 @@ public final class ResourcePackMode {
                 pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773,
                 pack774, pack775, pack776, pack578, pack575, pack573, pack498, pack490, pack485, pack480, pack477,
                 pack404, pack401, pack393, pack340, pack338, pack335, pack316, pack315, pack210, pack110, pack109,
-                pack108, null, null, null, null);
+                pack108, null, null, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.7.10 pack. */
@@ -716,7 +732,7 @@ public final class ResourcePackMode {
                 pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773,
                 pack774, pack775, pack776, pack578, pack575, pack573, pack498, pack490, pack485, pack480, pack477,
                 pack404, pack401, pack393, pack340, pack338, pack335, pack316, pack315, pack210, pack110, pack109,
-                pack108, pack107, pack47, null, null);
+                pack108, pack107, pack47, null, null, null);
         }
 
         /** Backwards-compatible constructor without a 1.7.2 pack. */
@@ -726,7 +742,7 @@ public final class ResourcePackMode {
                 pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773,
                 pack774, pack775, pack776, pack578, pack575, pack573, pack498, pack490, pack485, pack480, pack477,
                 pack404, pack401, pack393, pack340, pack338, pack335, pack316, pack315, pack210, pack110, pack109,
-                pack108, pack107, pack47, pack5, null);
+                pack108, pack107, pack47, pack5, null, null);
         }
 
         /**
@@ -770,7 +786,7 @@ public final class ResourcePackMode {
          * 769→{@code pack769}（46）、770→{@code pack770}（55）、
          * 771→{@code pack771}（63）、772→{@code pack772}（64）、773→{@code pack773}（69）、
          * 774→{@code pack774}（75）、775→{@code pack775}（84）、
-         * 776→{@code pack776}（88）。
+         * 776→{@code pack776}（88）、777→{@code pack777}（97、未設定時は776用、さらに無ければ本体）。
          * そのバージョン用のパックが未設定の場合は本体を返す
          * （従来通り、そのクライアントには「互換性なし」と表示される）。
          * 758用のパックが未設定の場合は759用のパック（9）があればそれを、
@@ -1433,6 +1449,10 @@ public final class ResourcePackMode {
             }
             if (protocol == ProtocolVersion.V26_2) {
                 return pack776 != null ? pack776 : pack;
+            }
+            if (protocol == ProtocolVersion.V26_3) {
+                return pack777 != null ? pack777
+                        : pack776 != null ? pack776 : pack;
             }
             return pack;
         }
@@ -3078,6 +3098,69 @@ public static Decision decide(String configuredUrl, String configuredSha1,
             String configuredUrl753, String configuredSha1753, String configuredUrl751, String configuredSha1751,
             String configuredUrl736, String configuredSha1736, String configuredUrl735, String configuredSha1735,
             boolean required, String promptKey) {
+        return decideWith777(configuredUrl, configuredSha1, configuredUrl761, configuredSha1761, configuredUrl762, configuredSha1762, configuredUrl763, configuredSha1763, configuredUrl764, configuredSha1764, configuredUrl766, configuredSha1766, configuredUrl767, configuredSha1767, configuredUrl768, configuredSha1768, configuredUrl769, configuredSha1769, configuredUrl770, configuredSha1770, configuredUrl771, configuredSha1771, configuredUrl772, configuredSha1772, configuredUrl773, configuredSha1773, configuredUrl774, configuredSha1774, configuredUrl775, configuredSha1775, configuredUrl776, configuredSha1776, configuredUrl760, configuredSha1760, configuredUrl759, configuredSha1759, configuredUrl758, configuredSha1758, configuredUrl578, configuredSha1578, configuredUrl575, configuredSha1575, configuredUrl573, configuredSha1573, configuredUrl498, configuredSha1498, configuredUrl490, configuredSha1490, configuredUrl485, configuredSha1485, configuredUrl480, configuredSha1480, configuredUrl477, configuredSha1477, configuredUrl404, configuredSha1404, configuredUrl401, configuredSha1401, configuredUrl393, configuredSha1393, configuredUrl340, configuredSha1340, configuredUrl338, configuredSha1338, configuredUrl335, configuredSha1335, configuredUrl316, configuredSha1316, configuredUrl315, configuredSha1315, configuredUrl210, configuredSha1210, configuredUrl110, configuredSha1110, configuredUrl109, configuredSha1109, configuredUrl108, configuredSha1108, configuredUrl107, configuredSha1107, configuredUrl47, configuredSha147, configuredUrl5, configuredSha15, configuredUrl4, configuredSha14, configuredUrl757, configuredSha1757, configuredUrl756, configuredSha1756, configuredUrl755, configuredSha1755, configuredUrl754, configuredSha1754, configuredUrl753, configuredSha1753, configuredUrl751, configuredSha1751, configuredUrl736, configuredSha1736, configuredUrl735, configuredSha1735, null, null, required, promptKey);
+    }
+
+    /** Full decide including the 26.3 pack ({@code resource-pack.url-777} / {@code sha1-777}). */
+    public static Decision decide(String configuredUrl, String configuredSha1,
+            String configuredUrl761, String configuredSha1761, String configuredUrl762, String configuredSha1762,
+            String configuredUrl763, String configuredSha1763, String configuredUrl764, String configuredSha1764,
+            String configuredUrl766, String configuredSha1766, String configuredUrl767, String configuredSha1767,
+            String configuredUrl768, String configuredSha1768, String configuredUrl769, String configuredSha1769,
+            String configuredUrl770, String configuredSha1770, String configuredUrl771, String configuredSha1771,
+            String configuredUrl772, String configuredSha1772, String configuredUrl773, String configuredSha1773,
+            String configuredUrl774, String configuredSha1774, String configuredUrl775, String configuredSha1775,
+            String configuredUrl776, String configuredSha1776, String configuredUrl760, String configuredSha1760,
+            String configuredUrl759, String configuredSha1759, String configuredUrl758, String configuredSha1758,
+            String configuredUrl578, String configuredSha1578, String configuredUrl575, String configuredSha1575,
+            String configuredUrl573, String configuredSha1573, String configuredUrl498, String configuredSha1498,
+            String configuredUrl490, String configuredSha1490, String configuredUrl485, String configuredSha1485,
+            String configuredUrl480, String configuredSha1480, String configuredUrl477, String configuredSha1477,
+            String configuredUrl404, String configuredSha1404, String configuredUrl401, String configuredSha1401,
+            String configuredUrl393, String configuredSha1393, String configuredUrl340, String configuredSha1340,
+            String configuredUrl338, String configuredSha1338, String configuredUrl335, String configuredSha1335,
+            String configuredUrl316, String configuredSha1316, String configuredUrl315, String configuredSha1315,
+            String configuredUrl210, String configuredSha1210, String configuredUrl110, String configuredSha1110,
+            String configuredUrl109, String configuredSha1109, String configuredUrl108, String configuredSha1108,
+            String configuredUrl107, String configuredSha1107, String configuredUrl47, String configuredSha147,
+            String configuredUrl5, String configuredSha15, String configuredUrl4, String configuredSha14,
+            String configuredUrl757, String configuredSha1757, String configuredUrl756, String configuredSha1756,
+            String configuredUrl755, String configuredSha1755, String configuredUrl754, String configuredSha1754,
+            String configuredUrl753, String configuredSha1753, String configuredUrl751, String configuredSha1751,
+            String configuredUrl736, String configuredSha1736, String configuredUrl735, String configuredSha1735,
+            String configuredUrl777, String configuredSha1777,
+            boolean required, String promptKey) {
+        return decideWith777(configuredUrl, configuredSha1, configuredUrl761, configuredSha1761, configuredUrl762, configuredSha1762, configuredUrl763, configuredSha1763, configuredUrl764, configuredSha1764, configuredUrl766, configuredSha1766, configuredUrl767, configuredSha1767, configuredUrl768, configuredSha1768, configuredUrl769, configuredSha1769, configuredUrl770, configuredSha1770, configuredUrl771, configuredSha1771, configuredUrl772, configuredSha1772, configuredUrl773, configuredSha1773, configuredUrl774, configuredSha1774, configuredUrl775, configuredSha1775, configuredUrl776, configuredSha1776, configuredUrl760, configuredSha1760, configuredUrl759, configuredSha1759, configuredUrl758, configuredSha1758, configuredUrl578, configuredSha1578, configuredUrl575, configuredSha1575, configuredUrl573, configuredSha1573, configuredUrl498, configuredSha1498, configuredUrl490, configuredSha1490, configuredUrl485, configuredSha1485, configuredUrl480, configuredSha1480, configuredUrl477, configuredSha1477, configuredUrl404, configuredSha1404, configuredUrl401, configuredSha1401, configuredUrl393, configuredSha1393, configuredUrl340, configuredSha1340, configuredUrl338, configuredSha1338, configuredUrl335, configuredSha1335, configuredUrl316, configuredSha1316, configuredUrl315, configuredSha1315, configuredUrl210, configuredSha1210, configuredUrl110, configuredSha1110, configuredUrl109, configuredSha1109, configuredUrl108, configuredSha1108, configuredUrl107, configuredSha1107, configuredUrl47, configuredSha147, configuredUrl5, configuredSha15, configuredUrl4, configuredSha14, configuredUrl757, configuredSha1757, configuredUrl756, configuredSha1756, configuredUrl755, configuredSha1755, configuredUrl754, configuredSha1754, configuredUrl753, configuredSha1753, configuredUrl751, configuredSha1751, configuredUrl736, configuredSha1736, configuredUrl735, configuredSha1735, configuredUrl777, configuredSha1777, required, promptKey);
+    }
+
+    private static Decision decideWith777(String configuredUrl, String configuredSha1,
+            String configuredUrl761, String configuredSha1761, String configuredUrl762, String configuredSha1762,
+            String configuredUrl763, String configuredSha1763, String configuredUrl764, String configuredSha1764,
+            String configuredUrl766, String configuredSha1766, String configuredUrl767, String configuredSha1767,
+            String configuredUrl768, String configuredSha1768, String configuredUrl769, String configuredSha1769,
+            String configuredUrl770, String configuredSha1770, String configuredUrl771, String configuredSha1771,
+            String configuredUrl772, String configuredSha1772, String configuredUrl773, String configuredSha1773,
+            String configuredUrl774, String configuredSha1774, String configuredUrl775, String configuredSha1775,
+            String configuredUrl776, String configuredSha1776, String configuredUrl760, String configuredSha1760,
+            String configuredUrl759, String configuredSha1759, String configuredUrl758, String configuredSha1758,
+            String configuredUrl578, String configuredSha1578, String configuredUrl575, String configuredSha1575,
+            String configuredUrl573, String configuredSha1573, String configuredUrl498, String configuredSha1498,
+            String configuredUrl490, String configuredSha1490, String configuredUrl485, String configuredSha1485,
+            String configuredUrl480, String configuredSha1480, String configuredUrl477, String configuredSha1477,
+            String configuredUrl404, String configuredSha1404, String configuredUrl401, String configuredSha1401,
+            String configuredUrl393, String configuredSha1393, String configuredUrl340, String configuredSha1340,
+            String configuredUrl338, String configuredSha1338, String configuredUrl335, String configuredSha1335,
+            String configuredUrl316, String configuredSha1316, String configuredUrl315, String configuredSha1315,
+            String configuredUrl210, String configuredSha1210, String configuredUrl110, String configuredSha1110,
+            String configuredUrl109, String configuredSha1109, String configuredUrl108, String configuredSha1108,
+            String configuredUrl107, String configuredSha1107, String configuredUrl47, String configuredSha147,
+            String configuredUrl5, String configuredSha15, String configuredUrl4, String configuredSha14,
+            String configuredUrl757, String configuredSha1757, String configuredUrl756, String configuredSha1756,
+            String configuredUrl755, String configuredSha1755, String configuredUrl754, String configuredSha1754,
+            String configuredUrl753, String configuredSha1753, String configuredUrl751, String configuredSha1751,
+            String configuredUrl736, String configuredSha1736, String configuredUrl735, String configuredSha1735,
+            String configuredUrl777, String configuredSha1777,
+            boolean required, String promptKey) {
         String url = configuredUrl == null ? "" : configuredUrl.trim();
         String prompt = promptKey == null || promptKey.isBlank()
                 ? ResourcePackServer.DEFAULT_PROMPT_KEY : promptKey.trim();
@@ -3119,6 +3202,7 @@ public static Decision decide(String configuredUrl, String configuredSha1,
             ResourcePack pack774 = null;
             ResourcePack pack775 = null;
             ResourcePack pack776 = null;
+            ResourcePack pack777 = null;
             ResourcePack pack578 = null;
             ResourcePack pack575 = null;
             ResourcePack pack573 = null;
@@ -3534,6 +3618,21 @@ public static Decision decide(String configuredUrl, String configuredSha1,
                             required, prompt);
                 }
             }
+            String url777 = configuredUrl777 == null ? "" : configuredUrl777.trim();
+            if (!url777.isEmpty()) {
+                if (!url777.startsWith("https://")) {
+                    problems.add("resource-pack.url-777 must start with https:// (got '"
+                            + url777 + "'); 777 clients will be offered the 26.2 pack instead");
+                } else if (!isValidSha1(configuredSha1777)) {
+                    problems.add("resource-pack.sha1-777 is missing or not a 40-digit hex "
+                            + "SHA-1: '" + configuredSha1777
+                            + "'; 777 clients will be offered the 26.2 pack instead");
+                } else {
+                    pack777 = new ResourcePack(url777,
+                            configuredSha1777.trim().toLowerCase(Locale.ROOT),
+                            required, prompt);
+                }
+            }
             String url578 = configuredUrl578 == null ? "" : configuredUrl578.trim();
             if (!url578.isEmpty()) {
                 if (!url578.startsWith("https://")) {
@@ -3896,7 +3995,7 @@ public static Decision decide(String configuredUrl, String configuredSha1,
             }
             String problem = problems.isEmpty() ? null : String.join("; ", problems);
             return new Decision(Kind.EXTERNAL, pack, problem,
-                    pack735, pack736, pack751, pack753, pack754, pack755, pack756, pack757, pack758, pack759, pack760, pack761, pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773, pack774, pack775, pack776, pack578, pack575, pack573, pack498, pack490, pack485, pack480, pack477, pack404, pack401, pack393, pack340, pack338, pack335, pack316, pack315, pack210, pack110, pack109, pack108, pack107, pack47, pack5, pack4);
+                    pack735, pack736, pack751, pack753, pack754, pack755, pack756, pack757, pack758, pack759, pack760, pack761, pack762, pack763, pack764, pack766, pack767, pack768, pack769, pack770, pack771, pack772, pack773, pack774, pack775, pack776, pack578, pack575, pack573, pack498, pack490, pack485, pack480, pack477, pack404, pack401, pack393, pack340, pack338, pack335, pack316, pack315, pack210, pack110, pack109, pack108, pack107, pack47, pack5, pack4, pack777);
         }
         return new Decision(Kind.LOOPBACK, null,
                 "resource-pack.url must start with https:// (got '" + url

@@ -144,6 +144,17 @@ import java.util.logging.Logger;
  * {@link #pack776()} returns the {@link ResourcePack} the proxy offers
  * to 776 clients (pack_format 88). All fourteen packs share the same port.
  *
+ * <h2>26.3 variant</h2>
+ *
+ * <p>The 26.3 pack (protocol 777, pack_format 97) is not a constructor
+ * argument: call {@link #setPack777(java.nio.file.Path, String)} before
+ * {@link #start()} and the server also serves it at
+ * {@link #PACK_PATH_777}; {@link #pack777()} returns the
+ * {@link ResourcePack} offered to 777 clients. (Setter instead of yet
+ * another constructor overload, so existing call sites keep working;
+ * forgetting the setter simply leaves pack777 null and 777 clients
+ * fall back to the 26.2 pack in ProxySession.)
+ *
  * <h2>1.18.2 variant</h2>
  *
  * <p>When a 1.18.2 pack is given (see the 19-pack constructor),
@@ -267,6 +278,9 @@ public final class ResourcePackServer {
 
     /** Path of the 26.2 (pack_format 88) variant, when one is served. */
     public static final String PACK_PATH_776 = "/detergentmc-pack-26.2.zip";
+
+    /** Path of the 26.3 (pack_format 97) variant, when one is served. */
+    public static final String PACK_PATH_777 = "/detergentmc-pack-26.3.zip";
     public static final String PACK_PATH_735 = "/detergentmc-pack-1.16.zip";
     public static final String PACK_PATH_736 = "/detergentmc-pack-1.16.1.zip";
     public static final String PACK_PATH_751 = "/detergentmc-pack-1.16.2.zip";
@@ -365,6 +379,10 @@ public final class ResourcePackServer {
     private final String sha1775;
     private final Path pack776File;
     private final String sha1776;
+    // 26.3 (777): set via setPack777() before start(); not final because
+    // no constructor takes it (see class javadoc).
+    private Path pack777File;
+    private String sha1777;
     private final int requestedPort;
     private final boolean required;
     private final String promptKey;
@@ -414,6 +432,7 @@ public final class ResourcePackServer {
     private byte[] pack774Bytes;
     private byte[] pack775Bytes;
     private byte[] pack776Bytes;
+    private byte[] pack777Bytes;
     /** {@link #start()} が返した本体のパック（765用）。開始前は null。 */
     private ResourcePack mainPack;
 
@@ -4940,6 +4959,9 @@ public final class ResourcePackServer {
         if (pack776File != null) {
             pack776Bytes = readAndVerify(pack776File, sha1776);
         }
+        if (pack777File != null) {
+            pack777Bytes = readAndVerify(pack777File, sha1777);
+        }
         // Bind explicitly to IPv4 loopback (see class javadoc).
         httpServer = HttpServer.create(new InetSocketAddress("127.0.0.1", requestedPort), 0);
         httpServer.createContext(PACK_PATH, exchange -> serveBytes(exchange, packBytes));
@@ -5093,6 +5115,9 @@ public final class ResourcePackServer {
         if (pack776Bytes != null) {
             httpServer.createContext(PACK_PATH_776, exchange -> serveBytes(exchange, pack776Bytes));
         }
+        if (pack777Bytes != null) {
+            httpServer.createContext(PACK_PATH_777, exchange -> serveBytes(exchange, pack777Bytes));
+        }
         executor = Executors.newSingleThreadExecutor(runnable -> {
             Thread thread = new Thread(runnable, "resource-pack-http");
             thread.setDaemon(true);
@@ -5188,6 +5213,7 @@ public final class ResourcePackServer {
         pack774Bytes = null;
         pack775Bytes = null;
         pack776Bytes = null;
+        pack777Bytes = null;
         mainPack = null;
     }
 
@@ -5961,6 +5987,39 @@ public final class ResourcePackServer {
                 : new ResourcePack(url776(), sha1776, required, promptKey);
     }
 
+    /**
+     * Sets the 26.3 variant zip to serve at {@link #PACK_PATH_777}.
+     * Must be called before {@link #start()}; {@code sha1777} is
+     * required when {@code pack777File} is given (same rule as the
+     * constructor packs). Passing {@code null} clears the variant.
+     */
+    public synchronized void setPack777(Path pack777File, String sha1777) {
+        if (pack777File != null && (sha1777 == null || sha1777.isBlank())) {
+            throw new IllegalArgumentException(
+                    "sha1777 is required when pack777File is given");
+        }
+        this.pack777File = pack777File;
+        this.sha1777 = sha1777;
+    }
+
+    /** The download URL of the 26.3 variant, or {@code null} when not served. */
+    public synchronized String url777() {
+        if (pack777File == null) {
+            return null;
+        }
+        int port = httpServer != null ? httpServer.getAddress().getPort() : requestedPort;
+        return "http://127.0.0.1:" + port + PACK_PATH_777;
+    }
+
+    /**
+     * The 26.3 {@link ResourcePack} to offer to 777 clients,
+     * or {@code null} when no 26.3 variant is served.
+     */
+    public synchronized ResourcePack pack777() {
+        return pack777File == null ? null
+                : new ResourcePack(url777(), sha1777, required, promptKey);
+    }
+
     /** The download URL of the 1.16 variant, or {@code null} when not served. */
     public synchronized String url735() {
         if (pack735File == null) {
@@ -6126,7 +6185,7 @@ public final class ResourcePackServer {
      * 773→{@link #pack773()}（pack_format 69）、
      * 774→{@link #pack774()}（pack_format 75）、
      * 775→{@link #pack775()}（pack_format 84）、
-     * 776→{@link #pack776()}（pack_format 88）、
+     * 776→{@link #pack776()}（pack_format 88）、777→{@link #pack777()}（pack_format 97、未設定時は776用）、
      * 765→{@link #start()} が返した本体（pack_format 22）。開始前は本体が
      * 無いため 765 には null を返す。
      *
@@ -6857,6 +6916,10 @@ public final class ResourcePackServer {
         }
         if (clientProtocol == ProtocolVersion.V26_2) {
             return pack776();
+        }
+        if (clientProtocol == ProtocolVersion.V26_3) {
+            ResourcePack pack777 = pack777();
+            return pack777 != null ? pack777 : pack776();
         }
         return mainPack;
     }
