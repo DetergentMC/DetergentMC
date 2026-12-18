@@ -747,6 +747,12 @@ public final class ProxySession {
      */
     private ResourcePack pack776;
     /**
+     * 777クライアントに送るリソースパック（pack_format 97）。内部が777で
+     * ない場合に使う差し替え用。未設定の場合は pack776 に落とす
+     * （{@link #packOverrideForClient()} 参照）。
+     */
+    private ResourcePack pack777;
+    /**
      * 735クライアントに送るリソースパック（pack_format 5）。
      * 内部が735でない場合に使う差し替え用。内部が735の場合はバニラが
      * 送ってきたパックをそのまま出すため null のままでよい。
@@ -919,11 +925,12 @@ public final class ProxySession {
                 && serverProtocol != ProtocolVersion.V1_21_11
                 && serverProtocol != ProtocolVersion.V26_1
                 && serverProtocol != ProtocolVersion.V1_18
-                && serverProtocol != ProtocolVersion.V26_2) {
+                && serverProtocol != ProtocolVersion.V26_2
+                && serverProtocol != ProtocolVersion.V26_3) {
             throw new IllegalArgumentException(
                     "serverProtocol must be 5 (1.7.10), 47 (1.8), 107 (1.9), 108 (1.9.1), 109 (1.9.2), 110 (1.9.4), 210 (1.10.2), 315 (1.11), 316 (1.11.2), 335 (1.12), 338 (1.12.1), 340 (1.12.2), 393 (1.13), 401 (1.13.1), 404 (1.13.2), 477 (1.14), 480 (1.14.1), 485 (1.14.2), 490 (1.14.3), 498 (1.14.4), 573 (1.15), 575 (1.15.1), 578 (1.15.2), 758 (1.18.2), 759 (1.19), 760 (1.19.1/1.19.2), 761 (1.19.3), 762 (1.19.4), 763 (1.20.1), 764 (1.20.2), "
                             + "765 (1.20.4), 766 (1.20.5/1.20.6), 767 (1.21/1.21.1), "
-                            + "768 (1.21.2/1.21.3), 769 (1.21.4), 770 (1.21.5), 771 (1.21.6), 772 (1.21.7), 773 (1.21.9/1.21.10), 774 (1.21.11), 775 (26.1), 776 (26.2), 735 (1.16), 736 (1.16.1), 751 (1.16.2), 753 (1.16.3), 754 (1.16.4/1.16.5), 755 (1.17), 756 (1.17.1) or 757 (1.18/1.18.1): "
+                            + "768 (1.21.2/1.21.3), 769 (1.21.4), 770 (1.21.5), 771 (1.21.6), 772 (1.21.7), 773 (1.21.9/1.21.10), 774 (1.21.11), 775 (26.1), 776 (26.2), 777 (26.3), 735 (1.16), 736 (1.16.1), 751 (1.16.2), 753 (1.16.3), 754 (1.16.4/1.16.5), 755 (1.17), 756 (1.17.1) or 757 (1.18/1.18.1): "
                             + serverProtocol);
         }
         this.clientProtocol = clientProtocol;
@@ -1709,6 +1716,16 @@ public final class ProxySession {
         return pack776;
     }
 
+    /** 777クライアントに送るリソースパックを設定する（内部777でない場合に使う）。 */
+    public void setPack777(ResourcePack pack777) {
+        this.pack777 = pack777;
+    }
+
+    /** 777クライアントに送るリソースパック（無ければ null）。 */
+    public ResourcePack pack777() {
+        return pack777;
+    }
+
     /**
      * このクライアントに送るリソースパックの差し替え先。
      * 出し分けの基準はクライアントのプロトコルである：776→pack776
@@ -1732,6 +1749,19 @@ public final class ProxySession {
      * {@code null} の場合はバニラが送ってきたパックをそのまま出す。
      */
     public ResourcePack packOverrideForClient() {
+        if (clientProtocol == ProtocolVersion.V26_3) {
+            return pack777 != null ? pack777
+                    : pack776 != null ? pack776
+                    : pack775 != null ? pack775
+                    : pack774 != null ? pack774
+                    : pack773 != null ? pack773
+                    : pack772 != null ? pack772
+                    : pack771 != null ? pack771
+                    : pack770 != null ? pack770
+                    : pack769 != null ? pack769
+                    : pack768 != null ? pack768
+                    : pack767 != null ? pack767 : pack766;
+        }
         if (clientProtocol == ProtocolVersion.V26_2) {
             return pack776 != null ? pack776
                     : pack775 != null ? pack775
@@ -1944,6 +1974,12 @@ public final class ProxySession {
      * 同一のため問題にならなかったが、758／761は123／132件違う）。
      */
     private int clientProtocolForServerPackets() {
+        // 777クライアントには776形式で出し、handleServerPlay の最後で
+        // 776→777へ一段変換する（776ピボット方式。ここで777の番号に
+        // してしまうと変換段が777の番号を776の番号と取り違える）。
+        if (is777()) {
+            return ProtocolVersion.V26_2;
+        }
         return (is47() || is5() || is4() || is108() || is107() || is109() || is110() || is210() || is315() || is316() || is335() || is338() || is340() || is393() || is401() || is404() || is477() || is480() || is485() || is490() || is498() || is573() || is575() || is578() || is758() || is761() || is760() || is759()) ? 763 : clientProtocol;
     }
 
@@ -2280,6 +2316,16 @@ public final class ProxySession {
     /** 内部が 26.2（776）か。 */
     private boolean isServer776() {
         return serverProtocol == ProtocolVersion.V26_2;
+    }
+
+    /** クライアントが 26.3（777）か。 */
+    private boolean is777() {
+        return clientProtocol == ProtocolVersion.V26_3;
+    }
+
+    /** 内部が 26.3（777）か。 */
+    private boolean isServer777() {
+        return serverProtocol == ProtocolVersion.V26_3;
     }
 
     /** 内部が 1.20.3／1.20.4（765）か。 */
@@ -3232,6 +3278,15 @@ public final class ProxySession {
         // 776→775へ変換してから送る。内部768／767向けは776→775→774→773→772→771→770→769→768→767／766へ
         // 二段で変換する。内部763／764／765向けは766クライアントと
         // 同じくデータコンポーネントのため落とす。
+        // 777クライアント：777→776へ変換してから776クライアントの経路に通す
+        // （776ピボット方式。内部776の場合は変換した776パケットを直接送る）。
+        if (is777()) {
+            return handleClientPlay777(packet);
+        }
+        // 内部777：776形式に直してから776→777へ変換して送る。
+        if (isServer777()) {
+            return handleClientPlayTo777(packet);
+        }
         if (is776()) {
             return handleClientPlay776(packet);
         }
@@ -6428,7 +6483,7 @@ public final class ProxySession {
             // 内部765のときは従来の PlayTranslator の書き換えと同じ結果に
             // なる。内部764のときは 764→763／764→765 の書き換えになる。
             String rewritten = ClientAdapter.rewriteStatusJson(
-                    json, serverProtocol, clientProtocol);
+                    json, serverProtocol, clientProtocolForServerPackets());
             PacketIO.Writer writer = new PacketIO.Writer();
             writer.writeString(rewritten);
             return Outcome.toClient(new MinecraftPacket(0x00, writer.bytes()));
@@ -6470,7 +6525,8 @@ public final class ProxySession {
                     // strict bool がある。プロパティ書き換えは765形式で
                     // 読むため、先に765形式へ直しておく（クライアント向け
                     // の bool は adjustLoginSuccessPayload が付け直す）。
-                    byte[] serverPayload = isServer776()
+                    // 未確認: 777の Login Success も末尾に sessionId がある前提。
+                    byte[] serverPayload = isServer776() || isServer777()
                             ? stripLoginSuccessSessionId(packet.payload())
                             : isServer766() || isServer767()
                             ? PlayTranslator.translateLoginSuccess766To765(packet.payload())
@@ -6505,7 +6561,7 @@ public final class ProxySession {
                     }
                     yield Outcome.toClient(success);
                 }
-                if (is764() || is765() || is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is776()) {
+                if (is764() || is765() || is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is776() || is777()) {
                     if (isServer763Like() || isServer757() || isServer756() || isServer755() || isServer754() || isServer753() || isServer751() || isServer736() || isServer735()) {
                         // 内部762／763＋設定フェーズのあるクライアント：内部には
                         // 設定フェーズが無いため、プロキシが合成する。
@@ -6553,7 +6609,7 @@ public final class ProxySession {
                 serverState = ServerState.CONFIGURATION;
                 clientState = ClientState.PLAY;
                 advanceFlowSafely(() -> joinFlow.loginSucceeded());
-                byte[] clientInformation = isServer768() || isServer769() || isServer770() || isServer771() || isServer772() || isServer773() || isServer774() || isServer775() || isServer776()
+                byte[] clientInformation = isServer768() || isServer769() || isServer770() || isServer771() || isServer772() || isServer773() || isServer774() || isServer775() || isServer776() || isServer777()
                         ? PlayTranslator.translateClientInformation767To768(
                                 PlayTranslator.clientInformationPayload())
                         : PlayTranslator.clientInformationPayload();
@@ -6578,6 +6634,15 @@ public final class ProxySession {
         // 内部765と内部764と内部766でサーバー側のパケット番号・形式が
         // 違うため、消費する側も内部に合わせて分ける。
         if (is763Like() || is757() || is756() || is755() || is754() || is753() || is751() || is736() || is735()) {
+            if (isServer777()) {
+                // 777→776へ直してから776サーバー扱いで消費する
+                // （serverbound 設定IDは776・777同IDのため応答はそのまま送れる）。
+                MinecraftPacket converted = to776ConfigPacketFrom777(packet);
+                if (converted == null) {
+                    return Outcome.drop();
+                }
+                return handleServerConfiguration763From776(converted);
+            }
             if (isServer776()) {
                 return handleServerConfiguration763From776(packet);
             }
@@ -6615,9 +6680,54 @@ public final class ProxySession {
                     ? handleServerConfiguration763From764(packet)
                     : handleServerConfiguration763(packet);
         }
+        // 777クライアントは設定フェーズを中継する。776クライアント向けの
+        // 既存ハンドラで776形式の結果を作り、最後に776→777へ一段変換する
+        // （776ピボット方式。内部776だけは専用ハンドラで直接変換する）。
+        if (is777()) {
+            if (isServer777()) {
+                return Outcome.toClient(packet);
+            }
+            if (isServer776()) {
+                return handleServerConfiguration777From776(packet);
+            }
+            if (isServer775()) {
+                return convertConfigOutcome776To777(handleServerConfiguration776From775(packet));
+            }
+            if (isServer774()) {
+                return convertConfigOutcome776To777(handleServerConfiguration776From774(packet));
+            }
+            if (isServer773()) {
+                return convertConfigOutcome776To777(handleServerConfiguration776From773(packet));
+            }
+            if (isServer772()) {
+                return convertConfigOutcome776To777(handleServerConfiguration776From772(packet));
+            }
+            if (isServer771()) {
+                return convertConfigOutcome776To777(handleServerConfiguration776From771(packet));
+            }
+            if (isServer770()) {
+                return convertConfigOutcome776To777(handleServerConfiguration776From770(packet));
+            }
+            if (isServer769()) {
+                return convertConfigOutcome776To777(handleServerConfiguration776From769(packet));
+            }
+            if (isServer768()) {
+                return convertConfigOutcome776To777(handleServerConfiguration776From768(packet));
+            }
+            if (isServer767()) {
+                return convertConfigOutcome776To777(handleServerConfiguration776From767(packet));
+            }
+            if (isServer766()) {
+                return convertConfigOutcome776To777(handleServerConfiguration776From766(packet));
+            }
+            return convertConfigOutcome776To777(handleServerConfiguration776(packet, isServer764()));
+        }
         // 776クライアントは設定フェーズを中継する（番号と Registry Data
         // の形式だけ変換する）。
         if (is776()) {
+            if (isServer777()) {
+                return handleServerConfiguration776From777(packet);
+            }
             if (isServer776()) {
                 // 内部776＋776クライアントはネイティブのためここには来ない。
                 // 念のためそのまま通す。
@@ -6663,6 +6773,13 @@ public final class ProxySession {
                 // 念のためそのまま通す。
                 return Outcome.toClient(packet);
             }
+            if (isServer777()) {
+                MinecraftPacket converted = to776ConfigPacketFrom777(packet);
+                if (converted == null) {
+                    return Outcome.drop();
+                }
+                return handleServerConfiguration775From776(converted);
+            }
             if (isServer776()) {
                 return handleServerConfiguration775From776(packet);
             }
@@ -6702,6 +6819,13 @@ public final class ProxySession {
                 // 内部774＋774クライアントはネイティブのためここには来ない。
                 // 念のためそのまま通す。
                 return Outcome.toClient(packet);
+            }
+            if (isServer777()) {
+                MinecraftPacket converted = to776ConfigPacketFrom777(packet);
+                if (converted == null) {
+                    return Outcome.drop();
+                }
+                return handleServerConfiguration774From776(converted);
             }
             if (isServer776()) {
                 return handleServerConfiguration774From776(packet);
@@ -6743,6 +6867,16 @@ public final class ProxySession {
                 // 念のためそのまま通す。
                 return Outcome.toClient(packet);
             }
+            if (isServer777()) {
+                MinecraftPacket converted = to776ConfigPacketFrom777(packet);
+                if (converted == null) {
+                    return Outcome.drop();
+                }
+                return handleServerConfiguration773From776(converted);
+            }
+            if (isServer776()) {
+                return handleServerConfiguration773From776(packet);
+            }
             if (isServer774()) {
                 return handleServerConfiguration773From774(packet);
             }
@@ -6783,6 +6917,13 @@ public final class ProxySession {
             if (isServer770()) {
                 return handleServerConfiguration772From770(packet);
             }
+            if (isServer777()) {
+                MinecraftPacket converted = to776ConfigPacketFrom777(packet);
+                if (converted == null) {
+                    return Outcome.drop();
+                }
+                return handleServerConfiguration772From776(converted);
+            }
             if (isServer776()) {
                 return handleServerConfiguration772From776(packet);
             }
@@ -6820,6 +6961,13 @@ public final class ProxySession {
             if (isServer770()) {
                 return handleServerConfiguration771From770(packet);
             }
+            if (isServer777()) {
+                MinecraftPacket converted = to776ConfigPacketFrom777(packet);
+                if (converted == null) {
+                    return Outcome.drop();
+                }
+                return handleServerConfiguration771From776(converted);
+            }
             if (isServer776()) {
                 return handleServerConfiguration771From776(packet);
             }
@@ -6856,6 +7004,13 @@ public final class ProxySession {
                 // 内部770＋770クライアントはネイティブのためここには来ない。
                 // 念のためそのまま通す。
                 return Outcome.toClient(packet);
+            }
+            if (isServer777()) {
+                MinecraftPacket converted = to776ConfigPacketFrom777(packet);
+                if (converted == null) {
+                    return Outcome.drop();
+                }
+                return handleServerConfiguration770From776(converted);
             }
             if (isServer776()) {
                 return handleServerConfiguration770From776(packet);
@@ -6897,6 +7052,13 @@ public final class ProxySession {
                 // 念のためそのまま通す。
                 return Outcome.toClient(packet);
             }
+            if (isServer777()) {
+                MinecraftPacket converted = to776ConfigPacketFrom777(packet);
+                if (converted == null) {
+                    return Outcome.drop();
+                }
+                return handleServerConfiguration769From776(converted);
+            }
             if (isServer776()) {
                 return handleServerConfiguration769From776(packet);
             }
@@ -6936,6 +7098,13 @@ public final class ProxySession {
                 // 内部768＋768クライアントはネイティブのためここには来ない。
                 // 念のためそのまま通す。
                 return Outcome.toClient(packet);
+            }
+            if (isServer777()) {
+                MinecraftPacket converted = to776ConfigPacketFrom777(packet);
+                if (converted == null) {
+                    return Outcome.drop();
+                }
+                return handleServerConfiguration768From776(converted);
             }
             if (isServer776()) {
                 return handleServerConfiguration768From776(packet);
@@ -6977,6 +7146,13 @@ public final class ProxySession {
                 // 念のためそのまま通す。
                 return Outcome.toClient(packet);
             }
+            if (isServer777()) {
+                MinecraftPacket converted = to776ConfigPacketFrom777(packet);
+                if (converted == null) {
+                    return Outcome.drop();
+                }
+                return handleServerConfiguration767From776(converted);
+            }
             if (isServer776()) {
                 return handleServerConfiguration767From776(packet);
             }
@@ -7017,6 +7193,13 @@ public final class ProxySession {
                 // 念のためそのまま通す。
                 return Outcome.toClient(packet);
             }
+            if (isServer777()) {
+                MinecraftPacket converted = to776ConfigPacketFrom777(packet);
+                if (converted == null) {
+                    return Outcome.drop();
+                }
+                return handleServerConfiguration766From776(converted);
+            }
             if (isServer776()) {
                 return handleServerConfiguration766From776(packet);
             }
@@ -7053,6 +7236,14 @@ public final class ProxySession {
         // 内部766の場合は番号と Registry Data の形式を変換する。
         if (isServer766()) {
             return handleServerConfigurationFrom766(packet, is764());
+        }
+        // 内部777の場合は776形式に直してから内部776扱いで変換する。
+        if (isServer777()) {
+            MinecraftPacket converted = to776ConfigPacketFrom777(packet);
+            if (converted == null) {
+                return Outcome.drop();
+            }
+            return handleServerConfigurationFrom776(converted, is764());
         }
         // 内部776の場合は番号と Registry Data の形式を変換する。
         if (isServer776()) {
@@ -7931,8 +8122,8 @@ public final class ProxySession {
         }
         synthesizedConfigSent = true;
         List<MinecraftPacket> toClient = new ArrayList<>();
-        if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is776()) {
-            // 766／767／768／769／770／771／772／773／774／775／776：レジストリごとに1パケット（エントリ配列）。
+        if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is776() || is777()) {
+            // 766／767／768／769／770／771／772／773／774／775／776／777：レジストリごとに1パケット（エントリ配列）。
             for (byte[] registryPayload : PlayTranslator.buildRegistryData766(registries)) {
                 if (is773()) {
                     // 773：766→767→768→769→770→771→772→773へ七段で並べ替える。
@@ -8014,6 +8205,36 @@ public final class ProxySession {
                     registryPayload =
                             PlayTranslator.translateRegistryData775To776(payload774to775);
                 }
+                if (is777()) {
+                    // 777：766→…→776へ十段で並べ替えてから776→777へ一段足す
+                    // （Registry Data の設定IDは776・777とも 0x07）。
+                    byte[] payload766to767 =
+                            PlayTranslator.translateRegistryData766To767(registryPayload);
+                    byte[] payload767to768 =
+                            PlayTranslator.translateRegistryData767To768(payload766to767);
+                    byte[] payload768to769 =
+                            PlayTranslator.translateRegistryData768To769(payload767to768);
+                    byte[] payload769to770 =
+                            PlayTranslator.translateRegistryData769To770(payload768to769);
+                    byte[] payload770to771 =
+                            PlayTranslator.translateRegistryData770To771(payload769to770);
+                    byte[] payload771to772 =
+                            PlayTranslator.translateRegistryData771To772(payload770to771);
+                    byte[] payload772to773 =
+                            PlayTranslator.translateRegistryData772To773(payload771to772);
+                    byte[] payload773to774 =
+                            PlayTranslator.translateRegistryData773To774(payload772to773);
+                    byte[] payload774to775 =
+                            PlayTranslator.translateRegistryData774To775(payload773to774);
+                    byte[] payload775to776 =
+                            PlayTranslator.translateRegistryData775To776(payload774to775);
+                    byte[] payload776to777 =
+                            PlayTranslator.translateRegistryData776To777(payload775to776);
+                    if (payload776to777 == null) {
+                        continue;
+                    }
+                    registryPayload = payload776to777;
+                }
                 toClient.add(new MinecraftPacket(0x07, registryPayload));
             }
             toClient.add(new MinecraftPacket(0x03, new byte[0])); // Finish Configuration
@@ -8034,7 +8255,7 @@ public final class ProxySession {
      * 合成中に溜めたサーバー側のパケットも送ってプレイ状態に入る。
      */
     private Outcome handleSynthesizedClientConfig(MinecraftPacket packet) {
-        int ackId = is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is776() ? 0x03 : 0x02;
+        int ackId = is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is776() || is777() ? 0x03 : 0x02;
         if (packet.id() != ackId) {
             // 設定フェーズ中のそれ以外のパケットは落とす
             // （Resource Pack Response はまだパックを送っていないので来ない）。
@@ -8056,9 +8277,10 @@ public final class ProxySession {
         while (!pendingPacks.isEmpty()) {
             PendingPack pack = pendingPacks.removeFirst();
             lastSentPack = pack;
-            if (is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is776()) {
-                // プレイ状態の Add Resource Pack は 0x4B（PLAY_ADD_RESOURCE_PACK）。776は 0x51。
-                toClient.add(new MinecraftPacket(is775() || is776() ? 0x51 : is773() || is774() ? 0x4F : is770() || is771() || is772() ? 0x4A : 0x4B,
+            if (is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is776() || is777()) {
+                // プレイ状態の Add Resource Pack は 0x4B（PLAY_ADD_RESOURCE_PACK）。776は 0x51、777は 0x52
+                // （ここは直接送出のため777の実IDを使う）。
+                toClient.add(new MinecraftPacket(is777() ? 0x52 : is775() || is776() ? 0x51 : is773() || is774() ? 0x4F : is770() || is771() || is772() ? 0x4A : 0x4B,
                         PlayTranslator.translateConfigAddResourcePack764To765(
                                 pack, packOverrideForClient())));
             } else if (is766() || is767()) {
@@ -8272,7 +8494,7 @@ public final class ProxySession {
         // 0x08 も Custom Click Action のためこの限りではない。775クライアントの
         // 0x08 も Custom Click Action のためこの限りではない。776クライアントの
         // 0x08 も Custom Click Action のためこの限りではない。
-        if (isServer771() && !is771() && !is772() && !is773() && !is774() && !is775() && !is776()
+        if (isServer771() && !is771() && !is772() && !is773() && !is774() && !is775() && !is776() && !is777()
                 && (packet.id() == 0x08 || packet.id() == 0x09)) {
             return Outcome.drop();
         }
@@ -8284,7 +8506,7 @@ public final class ProxySession {
         // 0x08 も Custom Click Action のためこの限りではない。775クライアントの
         // 0x08 も Custom Click Action のためこの限りではない。776クライアントの
         // 0x08 も Custom Click Action のためこの限りではない。
-        if (isServer772() && !is772() && !is771() && !is773() && !is774() && !is775() && !is776()
+        if (isServer772() && !is772() && !is771() && !is773() && !is774() && !is775() && !is776() && !is777()
                 && (packet.id() == 0x08 || packet.id() == 0x09)) {
             return Outcome.drop();
         }
@@ -8296,7 +8518,7 @@ public final class ProxySession {
         // 0x08 も Custom Click Action のためこの限りではない。775クライアントの
         // 0x08 も Custom Click Action のためこの限りではない。776クライアントの
         // 0x08 も Custom Click Action のためこの限りではない。
-        if (isServer774() && !is774() && !is773() && !is772() && !is771() && !is775() && !is776()
+        if (isServer774() && !is774() && !is773() && !is772() && !is771() && !is775() && !is776() && !is777()
                 && (packet.id() == 0x08 || packet.id() == 0x09)) {
             return Outcome.drop();
         }
@@ -8308,7 +8530,7 @@ public final class ProxySession {
         // 0x08 も Custom Click Action のためこの限りではない。771クライアントの
         // 0x08 も Custom Click Action のためこの限りではない。776クライアントの
         // 0x08 も Custom Click Action のためこの限りではない。
-        if (isServer775() && !is775() && !is774() && !is773() && !is772() && !is771() && !is776()
+        if (isServer775() && !is775() && !is774() && !is773() && !is772() && !is771() && !is776() && !is777()
                 && (packet.id() == 0x08 || packet.id() == 0x09)) {
             return Outcome.drop();
         }
@@ -8320,7 +8542,15 @@ public final class ProxySession {
         // 0x08 も Custom Click Action のためこの限りではない。772クライアントの
         // 0x08 も Custom Click Action のためこの限りではない。771クライアントの
         // 0x08 も Custom Click Action のためこの限りではない。
-        if (isServer776() && !is776() && !is775() && !is774() && !is773() && !is772() && !is771()
+        if (isServer776() && !is776() && !is775() && !is774() && !is773() && !is772() && !is771() && !is777()
+                && (packet.id() == 0x08 || packet.id() == 0x09)) {
+            return Outcome.drop();
+        }
+        // 777サーバーへは Custom Report Details（0x08）／Server Links
+        // （0x09）を送らない（771で削除された。777も同じ）。777クライアントの
+        // 0x08 は Custom Click Action、0x09 は Accept Code of Conduct のため
+        // この限りではない。776／775／774／773／772／771クライアントも同じ。
+        if (isServer777() && !is777() && !is776() && !is775() && !is774() && !is773() && !is772() && !is771()
                 && (packet.id() == 0x08 || packet.id() == 0x09)) {
             return Outcome.drop();
         }
@@ -8362,6 +8592,11 @@ public final class ProxySession {
         // 番号・形式は774と同じため774の処理を使い回す。
         if (is775()) {
             return handleClientConfiguration775(packet);
+        }
+        // 777クライアント：serverbound 設定IDは776と同IDのため776の処理を使い回す
+        // （Custom Click Action 0x08 の許可先に777サーバーを含む）。
+        if (is777()) {
+            return handleClientConfiguration777(packet);
         }
         // 776クライアント：番号を764／765向けに付け替える。設定フェーズの
         // 番号・形式は775と同じため775の処理を使い回す。
@@ -8413,6 +8648,11 @@ public final class ProxySession {
         if (is767() && isServer776()) {
             return handleClientConfiguration767To768(packet);
         }
+        // 767クライアント＋内部777：番号を777向けに付け替える。serverbound
+        // 設定IDは776・777同IDのため768向けの処理を使い回す。
+        if (is767() && isServer777()) {
+            return handleClientConfiguration767To768(packet);
+        }
         // 767クライアント：番号を764／765向けに付け替える。
         if (is767()) {
             return handleClientConfiguration767(packet);
@@ -8461,6 +8701,11 @@ public final class ProxySession {
         if (is766() && isServer776()) {
             return handleClientConfiguration766To768(packet);
         }
+        // 766クライアント＋内部777：serverbound 設定IDは776・777同IDのため
+        // 768向けの処理を使い回す。
+        if (is766() && isServer777()) {
+            return handleClientConfiguration766To768(packet);
+        }
         // 766クライアント＋内部767：番号を767向けに付け替える。
         if (is766() && isServer767()) {
             return handleClientConfiguration766To767(packet);
@@ -8468,6 +8713,11 @@ public final class ProxySession {
         // 766クライアント：番号を764／765向けに付け替える。
         if (is766()) {
             return handleClientConfiguration766(packet);
+        }
+        // 764／765クライアント＋内部777：serverbound 設定IDは776・777同IDのため
+        // 776向けの処理を使い回す。
+        if (isServer777()) {
+            return handleClientConfigurationTo777(packet);
         }
         // 764／765クライアント＋内部776：番号を776向けに付け替える。775と
         // 同じ番号・形式のため専用の処理を使う。
@@ -8839,6 +9089,12 @@ public final class ProxySession {
         if (is762()) {
             return convertServerPlayOutcomeTo762(outcome);
         }
+        if (is777()) {
+            // 各ハンドラは777クライアントを776扱いで776形式の結果を作るため、
+            // ここで776→777へ一段変換する（776ピボット方式。ネイティブ
+            // 777/777は needsTranslation() が false で先に素通しされる）。
+            return convertServerPlayOutcome776To777(outcome);
+        }
         return outcome;
     }
 
@@ -9195,6 +9451,11 @@ public final class ProxySession {
         if (isServer767()) {
             return handleServerPlayFrom767(packet);
         }
+        // 内部777：Join Game は 0x32、Spawn Position は 0x63、
+        // Start Configuration は 0x78。777→776へ直してから776扱いで処理する。
+        if (isServer777()) {
+            return handleServerPlayFrom777(packet);
+        }
         // 内部776：Join Game は 0x31、Spawn Position は 0x61、
         // Start Configuration は 0x76。
         if (isServer776()) {
@@ -9355,20 +9616,20 @@ public final class ProxySession {
      * 確認済みの 0x69 にフォールバックする。
      */
     private int startConfigurationClientId() {
-        if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is776()) {
+        if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is776() || is777()) {
             return PacketTranslator.toClientId(PacketName.PLAY_START_CONFIGURATION,
-                    serverProtocol, clientProtocol).orElse(is768() || is769() ? 0x70 : is775() || is776() ? 0x76 : is773() || is774() ? 0x74 : is770() || is771() || is772() ? 0x6F : 0x69);
+                    serverProtocol, clientProtocolForServerPackets()).orElse(is768() || is769() ? 0x70 : is775() || is776() || is777() ? 0x76 : is773() || is774() ? 0x74 : is770() || is771() || is772() ? 0x6F : 0x69);
         }
         return PacketTranslator.translateId(
-                PacketName.PLAY_START_CONFIGURATION, serverProtocol, clientProtocol)
+                PacketName.PLAY_START_CONFIGURATION, serverProtocol, clientProtocolForServerPackets())
                 .orElseThrow();
     }
 
     /** Spawn Position のクライアント側ID（766は 0x56 にフォールバック）。 */
     private int spawnPositionClientId() {
-        if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is757() || is756() || is755() || is754() || is753() || is751() || is736() || is735() || is776()) {
+        if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is757() || is756() || is755() || is754() || is753() || is751() || is736() || is735() || is776() || is777()) {
             return PacketTranslator.toClientId(PacketName.PLAY_SPAWN_POSITION,
-                    serverProtocol, clientProtocol).orElse((is754() || is753() || is751() || is736() || is735()) ? 0x42 : is768() || is769() ? 0x5B : (is757() || is756() || is755()) ? 0x4B : is775() || is776() ? 0x61 : is773() || is774() ? 0x5F : is770() || is771() || is772() ? 0x5A : 0x56);
+                    serverProtocol, clientProtocolForServerPackets()).orElse((is754() || is753() || is751() || is736() || is735()) ? 0x42 : is768() || is769() ? 0x5B : (is757() || is756() || is755()) ? 0x4B : is775() || is776() || is777() ? 0x61 : is773() || is774() ? 0x5F : is770() || is771() || is772() ? 0x5A : 0x56);
         }
         return PacketTranslator.toClientId(PacketName.PLAY_SPAWN_POSITION,
                         clientProtocolForServerPackets())
@@ -9377,9 +9638,9 @@ public final class ProxySession {
 
     /** Keep Alive のクライアント側ID（766は 0x26 にフォールバック）。 */
     private int keepAliveClientId() {
-        if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is757() || is756() || is755() || is754() || is753() || is751() || is736() || is735() || is776()) {
+        if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is757() || is756() || is755() || is754() || is753() || is751() || is736() || is735() || is776() || is777()) {
             return PacketTranslator.toClientId(PacketName.PLAY_KEEP_ALIVE,
-                    serverProtocol, clientProtocol).orElse((is736() || is735()) ? 0x20 : (is754() || is753() || is751()) ? 0x1F : is775() || is776() ? 0x2C : (is757() || is756() || is755()) ? 0x21 : is773() || is774() ? 0x2B : is768() || is769() ? 0x27 : 0x26);
+                    serverProtocol, clientProtocolForServerPackets()).orElse((is736() || is735()) ? 0x20 : (is754() || is753() || is751()) ? 0x1F : is775() || is776() || is777() ? 0x2C : (is757() || is756() || is755()) ? 0x21 : is773() || is774() ? 0x2B : is768() || is769() ? 0x27 : 0x26);
         }
         return PacketTranslator.toClientId(PacketName.PLAY_KEEP_ALIVE,
                         clientProtocolForServerPackets())
@@ -9388,9 +9649,9 @@ public final class ProxySession {
 
     /** Ping のクライアント側ID（766は 0x35 にフォールバック）。 */
     private int pingClientId() {
-        if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is757() || is756() || is755() || is754() || is753() || is751() || is736() || is735() || is776()) {
+        if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is757() || is756() || is755() || is754() || is753() || is751() || is736() || is735() || is776() || is777()) {
             return PacketTranslator.toClientId(PacketName.PLAY_PING,
-                    serverProtocol, clientProtocol).orElse((is736() || is735()) ? 0x12 : (is754() || is753() || is751()) ? 0x11 : is768() || is769() ? 0x37 : (is757() || is756() || is755()) ? 0x30 : is775() || is776() ? 0x3D : is773() || is774() ? 0x3B : is770() || is771() || is772() ? 0x36 : 0x35);
+                    serverProtocol, clientProtocolForServerPackets()).orElse((is736() || is735()) ? 0x12 : (is754() || is753() || is751()) ? 0x11 : is768() || is769() ? 0x37 : (is757() || is756() || is755()) ? 0x30 : is775() || is776() || is777() ? 0x3D : is773() || is774() ? 0x3B : is770() || is771() || is772() ? 0x36 : 0x35);
         }
         return PacketTranslator.toClientId(PacketName.PLAY_PING,
                         clientProtocolForServerPackets())
@@ -20598,8 +20859,8 @@ public final class ProxySession {
         if (name == PacketName.PLAY_RESOURCE_PACK) {
             PendingPack pack = parseResourcePack764(packet.payload());
             lastSentPack = pack;
-            if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is776() || is757() || is756() || is755() || is754() || is753() || is751() || is736() || is735()) {
-                return Outcome.toClient(new MinecraftPacket(is768() || is769() ? 0x4B : is775() || is776() ? 0x51 : is773() || is774() ? 0x4F : is770() || is771() || is772() ? 0x4A : 0x46,
+            if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || (is776() || is777()) || is757() || is756() || is755() || is754() || is753() || is751() || is736() || is735()) {
+                return Outcome.toClient(new MinecraftPacket(is768() || is769() ? 0x4B : is775() || (is776() || is777()) ? 0x51 : is773() || is774() ? 0x4F : is770() || is771() || is772() ? 0x4A : 0x46,
                         PlayTranslator.translateConfigAddResourcePack764To765(
                                 pack, packOverrideForClient())));
             }
@@ -20647,7 +20908,7 @@ public final class ProxySession {
         // Disconnect（763：JSON 文字列）。
         if (name == PacketName.PLAY_DISCONNECT) {
             closed = true;
-            if (is773() || is774() || is775() || is776()) {
+            if (is773() || is774() || is775() || (is776() || is777())) {
                 // 773／774／775／776クライアント：Disconnect は 0x20（NBT）。
                 byte[] payload = PlayTranslator.translateDisconnect764To765(packet.payload());
                 return new Outcome(List.of(),
@@ -20703,7 +20964,7 @@ public final class ProxySession {
         }
         // Respawn／Advancements は変換する。
         if (name == PacketName.PLAY_RESPAWN) {
-            if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is776()) {
+            if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || (is776() || is777())) {
                 logUntranslatedOnce(name);
                 return Outcome.drop();
             }
@@ -20719,7 +20980,7 @@ public final class ProxySession {
             return Outcome.toClient(new MinecraftPacket(outId, payload));
         }
         if (name == PacketName.PLAY_ADVANCEMENTS) {
-            if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is776()) {
+            if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || (is776() || is777())) {
                 logUntranslatedOnce(name);
                 return Outcome.drop();
             }
@@ -20755,7 +21016,7 @@ public final class ProxySession {
         // エンティティも766の変換が要る。Join Game／Spawn Position／
         // Keep Alive／Ping／Respawn 以外は未対応のため落とす
         // （766のプレイ状態の変換は別担当の対応表待ち）。
-        if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || is776()) {
+        if (is766() || is767() || is768() || is769() || is770() || is771() || is772() || is773() || is774() || is775() || (is776() || is777())) {
             logUntranslatedOnce(name);
             return Outcome.drop();
         }
@@ -20851,6 +21112,15 @@ public final class ProxySession {
             // 万一来た場合も壊れないようにしておく。
             heldJoinGame = PlayTranslator.translateJoinGame763To762(join);
             heldJoinGameId = 0x28;
+        } else if (is777()) {
+            // 777の Join Game：775形式を作ってから776→777変換する
+            // （onlineMode は enforcesSecureChat の直前、番号は 0x32。
+            // ここは直接送出のため777形式で保持する）。
+            heldJoinGame = PlayTranslator.translateJoinGame776To777(
+                    PlayTranslator.translateJoinGame767To768(
+                            PlayTranslator.translateJoinGame763To766(join, registries)),
+                    onlineMode);
+            heldJoinGameId = 0x32;
         } else if (is776()) {
             // 776の Join Game は775と同形式＋末尾 onlineMode。番号は 0x31（775と同じ）。
             heldJoinGame = appendJoinGameOnlineMode(
@@ -20938,7 +21208,7 @@ public final class ProxySession {
             }
             return new Outcome(List.of(), toClient, false, false);
         }
-        if (is776()) {
+        if ((is776() || is777())) {
             // 776の Join Game は775と同形式＋末尾 onlineMode。番号は 0x31（775と同じ）。
             // プレイ状態の Add Resource Pack は 0x51（775と同じ）。
             toClient.add(new MinecraftPacket(0x31,
@@ -21261,7 +21531,7 @@ public final class ProxySession {
                 return Outcome.drop();
             }
             int outId = PacketTranslator.translateId(
-                    PacketName.PLAY_START_CONFIGURATION, 766, clientProtocol)
+                    PacketName.PLAY_START_CONFIGURATION, 766, clientProtocolForServerPackets())
                     .orElse(is764() ? 0x65 : 0x67);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
@@ -21304,7 +21574,7 @@ public final class ProxySession {
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(0x1D, packet.payload())), false, true);
             }
-            if (is773() || is774() || is775() || is776()) {
+            if (is773() || is774() || is775() || (is776() || is777())) {
                 // 773／774／775／776クライアント：Disconnect は 0x20（NBT）。
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(0x20, packet.payload())), false, true);
@@ -21336,7 +21606,7 @@ public final class ProxySession {
                         PlayTranslator.translateRespawn767To768(
                                 packet.payload(), registries)));
             }
-            if (is776()) {
+            if ((is776() || is777())) {
                 // 776クライアント：766の Respawn は767と同一形式のため、
                 // 767→768へ直して 0x52 で送る。
                 return Outcome.toClient(new MinecraftPacket(0x52,
@@ -21395,7 +21665,7 @@ public final class ProxySession {
         }
         // 776クライアント：スロット等は766／767→768→769→770→771→772→773→774→775→776へ変換する。
         // 内部766は 766→767→768→769→770→771→772→773→774→775→776 の十段、内部767は 767→768→769→770→771→772→773→774→775→776 の九段で送る。
-        if (is776()) {
+        if ((is776() || is777())) {
             return isServer766() ? handleServerPlay766To776(packet)
                     : handleServerPlay767To776(packet);
         }
@@ -21494,7 +21764,7 @@ public final class ProxySession {
             }
             return new Outcome(List.of(), toClient, false, false);
         }
-        if (is776()) {
+        if ((is776() || is777())) {
             // 776クライアント：766の Join Game は767と同一形式のため、
             // 767→768へ直し、末尾に onlineMode を付けて 0x31 で送る。
             // Add Resource Pack は 0x51（775と同じ）。
@@ -21615,7 +21885,7 @@ public final class ProxySession {
             logUntranslatedOnce(PacketName.PLAY_JOIN_GAME);
             return Outcome.drop();
         }
-        if (is776()) {
+        if ((is776() || is777())) {
             // 776クライアント：dimension を文字列からレジストリ番号にし、
             // SpawnInfo の末尾に seaLevel を補い、さらに末尾に onlineMode を付けて
             // 0x31 で送る（Join Game の番号だけ 0x31、Add Resource Pack は 0x51）。
@@ -22204,7 +22474,7 @@ public final class ProxySession {
             return Outcome.drop();
         }
         OptionalInt clientId = PacketTranslator.translateId(
-                name, serverProtocol, clientProtocol);
+                name, serverProtocol, clientProtocolForServerPackets());
         if (clientId.isEmpty()) {
             LOG.warning(clientProtocol + "に存在しないパケット " + name + "（764 id=0x"
                     + Integer.toHexString(packet.id()) + "）を落とします。");
@@ -22727,7 +22997,8 @@ public final class ProxySession {
      * 766／767クライアントには false を1バイト足し、それ以外はそのまま返す。
      */
     private byte[] adjustLoginSuccessPayload(byte[] payload) {
-        if (is776()) {
+        // 未確認: 777クライアントにも末尾 sessionId（ランダム UUID）を付ける前提。
+        if (is776() || is777()) {
             PacketIO.Writer writer = new PacketIO.Writer();
             writer.writeBytes(payload);
             writer.writeUuid(UUID.randomUUID());
@@ -22807,6 +23078,133 @@ public final class ProxySession {
 
 
 
+
+
+    /**
+     * 777クライアント→内部776以下のプレイ状態（クライアント→サーバー）。
+     * 777→776へ変換してから {@link #handleClientPlay776} に通す
+     * （776ピボット方式）。内部776の場合は変換した776パケットを直接送る。
+     * Window Click は HashedSlot のため落とす。Punch（777のみ）は
+     * Arm Animation へ、Set Creative Slot はスロット変換する。
+     * Chat checksum は777でもある前提で剥がさない（未確認）。
+     */
+    private Outcome handleClientPlay777(MinecraftPacket packet) {
+        MinecraftPacket as776 = to776ClientPacketFrom777(packet);
+        if (as776 == null) {
+            return Outcome.drop();
+        }
+        if (isServer776()) {
+            return Outcome.toServer(as776);
+        }
+        return handleClientPlay776(as776);
+    }
+
+    /** 777クライアントのパケットを776形式にする。776に相当が無いものは null。 */
+    private MinecraftPacket to776ClientPacketFrom777(MinecraftPacket packet) {
+        // Window Click（777：0x12）：HashedSlot のため落とす。
+        if (packet.id() == 0x12) {
+            logUntranslatedOnce("PLAY_WINDOW_CLICK");
+            return null;
+        }
+        // Set Creative Slot（777：0x39→776：0x38）。
+        if (packet.id() == 0x39) {
+            return new MinecraftPacket(0x38,
+                    ChunkTranslator.translateSetCreativeSlot777To776(packet.payload()));
+        }
+        // Punch（777：0x2E、空）→ Arm Animation（776：0x3F、hand=0）。
+        if (packet.id() == 0x2E) {
+            byte[] payload = PlayTranslator.translatePunch777ToSwing(packet.payload());
+            if (payload == null) {
+                logUntranslatedOnce("PLAY_PUNCH");
+                return null;
+            }
+            return new MinecraftPacket(0x3F, payload);
+        }
+        // それ以外：名前経由で番号だけ付け替える（ペイロード同形式と仮定。
+        // Spectator Action 0x3F→0x3E も同形式 varint のためここを通る。未確認）。
+        Optional<PacketName> name = PacketIds.nameFor(packet.id(), State.PLAY,
+                Direction.SERVERBOUND, ProtocolVersion.V26_3);
+        if (name.isEmpty()) {
+            LOG.warning("776向けに変換できないプレイ状態のパケット（id=0x"
+                    + Integer.toHexString(packet.id()) + "）を落とします。");
+            return null;
+        }
+        OptionalInt id776 = PacketTranslator.translateId(name.get(),
+                ProtocolVersion.V26_3, ProtocolVersion.V26_2);
+        if (id776.isEmpty()) {
+            LOG.warning("776に無いプレイ状態のパケット " + name.get() + " を落とします。");
+            return null;
+        }
+        return new MinecraftPacket(id776.getAsInt(), packet.payload());
+    }
+
+    /**
+     * 776以下クライアント→内部777のプレイ状態（クライアント→サーバー）。
+     * まず776形式にし（776クライアントはそのまま、それ以外は
+     * {@link #handleClientPlayTo776} の結果を使う）、776→777へ変換して送る。
+     */
+    private Outcome handleClientPlayTo777(MinecraftPacket packet) {
+        if (is776()) {
+            if (packet.id() == 0x10) {
+                // Configuration Acknowledged：状態遷移はここで行う
+                // （handleClientPlayTo776 の同名分岐と同型）。
+                clientState = ClientState.CONFIGURATION;
+                serverState = ServerState.CONFIGURATION;
+            }
+            MinecraftPacket as777 = to777ClientPacketFrom776(packet);
+            if (as777 == null) {
+                return Outcome.drop();
+            }
+            return Outcome.toServer(as777);
+        }
+        Outcome as776 = handleClientPlayTo776(packet);
+        List<MinecraftPacket> toServer = new ArrayList<>();
+        for (MinecraftPacket serverPacket : as776.toServer()) {
+            MinecraftPacket converted = to777ClientPacketFrom776(serverPacket);
+            if (converted != null) {
+                toServer.add(converted);
+            }
+        }
+        return new Outcome(toServer, as776.toClient(), as776.relay(), as776.closeAfterSend());
+    }
+
+    /** 776形式のクライアントパケットを777形式にする。777に相当が無いものは null。 */
+    private MinecraftPacket to777ClientPacketFrom776(MinecraftPacket packet) {
+        // Window Click（776：0x12）：HashedSlot のため落とす。
+        if (packet.id() == 0x12) {
+            logUntranslatedOnce("PLAY_WINDOW_CLICK");
+            return null;
+        }
+        // Set Creative Slot（776：0x38→777：0x39）。
+        if (packet.id() == 0x38) {
+            return new MinecraftPacket(0x39,
+                    ChunkTranslator.translateSetCreativeSlot776To777(packet.payload()));
+        }
+        // Arm Animation（776：0x3F）→ Punch（777：0x2E、空）。
+        // off-hand は777に相当が無いため落とす。
+        if (packet.id() == 0x3F) {
+            byte[] payload = PlayTranslator.translateSwing776ToPunch(packet.payload());
+            if (payload == null) {
+                logUntranslatedOnce("PLAY_ARM_ANIMATION");
+                return null;
+            }
+            return new MinecraftPacket(0x2E, payload);
+        }
+        Optional<PacketName> name = PacketIds.nameFor(packet.id(), State.PLAY,
+                Direction.SERVERBOUND, ProtocolVersion.V26_2);
+        if (name.isEmpty()) {
+            LOG.warning("777向けに変換できないプレイ状態のパケット（id=0x"
+                    + Integer.toHexString(packet.id()) + "）を落とします。");
+            return null;
+        }
+        OptionalInt id777 = PacketTranslator.translateId(name.get(),
+                ProtocolVersion.V26_2, ProtocolVersion.V26_3);
+        if (id777.isEmpty()) {
+            LOG.warning("777に無いプレイ状態のパケット " + name.get() + " を落とします。");
+            return null;
+        }
+        return new MinecraftPacket(id777.getAsInt(), packet.payload());
+    }
 
     /**
      * 776クライアント→内部775以下のプレイ状態（クライアント→サーバー）。
@@ -26802,7 +27200,7 @@ public final class ProxySession {
                 return Outcome.drop();
             }
             int outId = PacketTranslator.translateId(
-                    PacketName.PLAY_START_CONFIGURATION, 776, clientProtocol)
+                    PacketName.PLAY_START_CONFIGURATION, 776, clientProtocolForServerPackets())
                     .orElse(is764() ? 0x65 : 0x67);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
@@ -26814,20 +27212,20 @@ public final class ProxySession {
         if (packet.id() == 0x61) {
             advanceFlowSafely(() -> joinFlow.spawned());
             int outId = PacketTranslator.translateId(
-                    PacketName.PLAY_SPAWN_POSITION, 776, clientProtocol)
+                    PacketName.PLAY_SPAWN_POSITION, 776, clientProtocolForServerPackets())
                     .orElse(is764() ? 0x52 : 0x54);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
         // Keep Alive（776：0x2C）／Ping（776：0x3D）は接続維持のため中継する。
         if (packet.id() == 0x2C) {
             int outId = PacketTranslator.toClientId(PacketName.PLAY_KEEP_ALIVE,
-                    serverProtocol, clientProtocol)
+                    serverProtocol, clientProtocolForServerPackets())
                     .orElse(is763() ? 0x23 : 0x24);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
         if (packet.id() == 0x3D) {
             int outId = PacketTranslator.toClientId(PacketName.PLAY_PING,
-                    serverProtocol, clientProtocol)
+                    serverProtocol, clientProtocolForServerPackets())
                     .orElse(is763() ? 0x32 : 0x33);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
@@ -26840,7 +27238,7 @@ public final class ProxySession {
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(outId, payload)), false, true);
             }
-            if (is773() || is774() || is775() || is776()) {
+            if (is773() || is774() || is775() || (is776() || is777())) {
                 // 773／774／775／776クライアント：Disconnect は 0x20（NBT）のまま。
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(0x20, packet.payload())), false, true);
@@ -26860,6 +27258,11 @@ public final class ProxySession {
         }
         // Respawn（776：0x52。775（0x52）と同形式のためそのまま送る）。
         if (packet.id() == 0x52) {
+            if (is776() || is777()) {
+                // 776／777クライアント：776形式（0x52）のまま返す。777向けは
+                // handleServerPlay の最後で776→777へ変換される。
+                return Outcome.toClient(new MinecraftPacket(0x52, packet.payload()));
+            }
             if (is775()) {
                 // 775クライアント：Respawn は 0x52（同形式）のまま。
                 return Outcome.toClient(new MinecraftPacket(0x52, packet.payload()));
@@ -26898,6 +27301,11 @@ public final class ProxySession {
                 outId = 0x45;
             }
             return Outcome.toClient(new MinecraftPacket(outId, payload));
+        }
+        // 776／777クライアント：776形式のまま返す。777向けは
+        // handleServerPlay の最後で776→777へ変換される（776ピボット方式）。
+        if (is776() || is777()) {
+            return Outcome.toClient(packet);
         }
         // 775クライアント：776→775へ変換する。
         if (is775()) {
@@ -26992,6 +27400,21 @@ public final class ProxySession {
      * それ以外は {@link #handleServerJoinGame775} と同じ方針で各クライアントへ送る。
      */
     private Outcome handleServerJoinGame776(MinecraftPacket packet) {
+        if (is776() || is777()) {
+            advanceFlowSafely(() -> joinFlow.joinGameReceived());
+            List<MinecraftPacket> toClient = new ArrayList<>();
+            // 776形式（0x31、末尾 onlineMode）のまま返す。777向けは
+            // handleServerPlay の最後で776→777へ変換される。
+            toClient.add(packet);
+            while (!pendingPacks.isEmpty()) {
+                PendingPack pack = pendingPacks.removeFirst();
+                lastSentPack = pack;
+                toClient.add(new MinecraftPacket(0x51,
+                        PlayTranslator.translateConfigAddResourcePack764To765(
+                                pack, packOverrideForClient())));
+            }
+            return new Outcome(List.of(), toClient, false, false);
+        }
         if (is775()) {
             advanceFlowSafely(() -> joinFlow.joinGameReceived());
             List<MinecraftPacket> toClient = new ArrayList<>();
@@ -27124,6 +27547,254 @@ public final class ProxySession {
     }
 
     /**
+     * 777クライアント向けに、776形式で作られた Outcome の toClient を
+     * 776→777へ一段変換する（776ピボット方式の最終段）。
+     * toServer／relay／closeAfterSend は保持する。
+     */
+    private Outcome convertServerPlayOutcome776To777(Outcome outcome) {
+        List<MinecraftPacket> toClient = new ArrayList<>();
+        for (MinecraftPacket clientPacket : outcome.toClient()) {
+            MinecraftPacket converted = to777ServerPacketFrom776(clientPacket);
+            if (converted != null) {
+                toClient.add(converted);
+            }
+        }
+        return new Outcome(outcome.toServer(), toClient, outcome.relay(), outcome.closeAfterSend());
+    }
+
+    /**
+     * 776形式のサーバーパケットを777形式にする。777に相当が無い／
+     * 変換できないものは null を返す（ログ済み）。
+     * switch に無い名前は番号だけ付け替えてペイロードを素通しする
+     * （Keep Alive／Ping／Spawn Position／Start Configuration／Disconnect／
+     * Add Resource Pack 等。ペイロード形式差分は未確認）。
+     */
+    private MinecraftPacket to777ServerPacketFrom776(MinecraftPacket packet) {
+        PacketName name = PacketIds.nameFor(packet.id(), State.PLAY,
+                Direction.CLIENTBOUND, ProtocolVersion.V26_2).orElse(null);
+        if (name == null) {
+            logUntranslatedOnce("PLAY_UNKNOWN_0x" + Integer.toHexString(packet.id()));
+            return null;
+        }
+        byte[] translated = switch (name) {
+            case PLAY_JOIN_GAME -> {
+                // 776ワイヤ形式は末尾 onlineMode。775形式に直してから変換する。
+                byte[] payload = packet.payload();
+                boolean onlineMode = payload.length > 0 && payload[payload.length - 1] != 0;
+                yield PlayTranslator.translateJoinGame776To777(
+                        stripJoinGameOnlineMode(payload), onlineMode);
+            }
+            case PLAY_RESPAWN ->
+                    PlayTranslator.translateRespawn776To777(packet.payload());
+            case PLAY_ENTITY_METADATA ->
+                    ChunkTranslator.translateEntityMetadata776To777(packet.payload());
+            case PLAY_SET_SLOT ->
+                    ChunkTranslator.translateSetSlot776To777(packet.payload());
+            case PLAY_SET_CURSOR_ITEM ->
+                    ChunkTranslator.translateSetCursorItem776To777(packet.payload());
+            case PLAY_SET_PLAYER_INVENTORY ->
+                    ChunkTranslator.translateSetPlayerInventory776To777(packet.payload());
+            case PLAY_WINDOW_ITEMS ->
+                    ChunkTranslator.translateWindowItems776To777(packet.payload());
+            case PLAY_SET_COOLDOWN ->
+                    ChunkTranslator.translateSetCooldown776To777(packet.payload());
+            case PLAY_ENTITY_EQUIPMENT ->
+                    ChunkTranslator.translateEntityEquipment776To777(packet.payload());
+            case PLAY_TRADE_LIST ->
+                    ChunkTranslator.translateTradeList776To777(packet.payload());
+            case PLAY_OPEN_WINDOW ->
+                    ChunkTranslator.translateOpenWindow776To777(packet.payload());
+            case PLAY_BLOCK_ACTION ->
+                    ChunkTranslator.translateBlockAction776To777(packet.payload());
+            case PLAY_SPAWN_ENTITY ->
+                    ChunkTranslator.translateSpawnEntity776To777(packet.payload());
+            case PLAY_SOUND_EFFECT ->
+                    ChunkTranslator.translateSoundEffect776To777(packet.payload());
+            case PLAY_ENTITY_SOUND_EFFECT ->
+                    ChunkTranslator.translateEntitySoundEffect776To777(packet.payload());
+            case PLAY_STOP_SOUND ->
+                    ChunkTranslator.translateStopSound776To777(packet.payload());
+            case PLAY_WORLD_PARTICLES ->
+                    ChunkTranslator.translateWorldParticles776To777(packet.payload());
+            case PLAY_ENTITY_EFFECT ->
+                    ChunkTranslator.translateEntityEffect776To777(packet.payload());
+            case PLAY_REMOVE_ENTITY_EFFECT ->
+                    ChunkTranslator.translateRemoveEntityEffect776To777(packet.payload());
+            case PLAY_DAMAGE_EVENT ->
+                    ChunkTranslator.translateDamageEvent776To777(packet.payload());
+            case PLAY_ENTITY_UPDATE_ATTRIBUTES ->
+                    ChunkTranslator.translateUpdateAttributes776To777(packet.payload());
+            case PLAY_CHUNK_DATA ->
+                    ChunkTranslator.translateChunkData776To777(packet.payload());
+            case PLAY_BLOCK_CHANGE ->
+                    ChunkTranslator.translateBlockChange776To777(packet.payload());
+            case PLAY_MULTI_BLOCK_CHANGE ->
+                    ChunkTranslator.translateMultiBlockChange776To777(packet.payload());
+            case PLAY_BLOCK_ENTITY_DATA ->
+                    ChunkTranslator.translateBlockEntityData776To777(packet.payload());
+            case PLAY_PLAYER_INFO_UPDATE ->
+                    PlayTranslator.translatePlayerInfo776To777(packet.payload());
+            case PLAY_PLAYER_CHAT ->
+                    PlayTranslator.translatePlayerChat776To777(packet.payload());
+            case PLAY_SYSTEM_CHAT, PLAY_PROFILELESS_CHAT ->
+                    packet.payload(); // 同形式と仮定（未確認）
+            case PLAY_SYNCHRONIZE_PLAYER_POSITION, PLAY_SET_SLOT_STATE ->
+                    packet.payload(); // 同形式と仮定（未確認）
+            case PLAY_UPDATE_TIME ->
+                    PlayTranslator.translateUpdateTime776To777(packet.payload());
+            case PLAY_HELD_ITEM_SLOT ->
+                    PlayTranslator.translateSetHeldItem776To777(packet.payload());
+            case PLAY_EXPLOSION ->
+                    ChunkTranslator.translateExplosion776To777(packet.payload());
+            // Teams：776で既に新形式のため777も同形式と仮定して素通しする（未確認）。
+            case PLAY_TEAMS ->
+                    packet.payload();
+            case PLAY_TRACKED_WAYPOINT, PLAY_SHOW_DIALOG, PLAY_CLEAR_DIALOG ->
+                    packet.payload(); // 同形式と仮定（未確認）
+            default -> packet.payload(); // 番号だけ付け替える（形式差分は未確認）
+        };
+        if (translated == null) {
+            logUntranslatedOnce(name);
+            return null;
+        }
+        OptionalInt id777 = PacketTranslator.translateId(name,
+                ProtocolVersion.V26_2, ProtocolVersion.V26_3);
+        if (id777.isEmpty()) {
+            logUntranslatedOnce(name);
+            return null;
+        }
+        return new MinecraftPacket(id777.getAsInt(), translated);
+    }
+
+    /**
+     * 内部777→クライアントのプレイ状態（サーバー→クライアント）。
+     * 777→776へ直してから {@link #handleServerPlayFrom776} に通す
+     * （776ピボット方式）。777クライアント向けは776形式のまま返り、
+     * handleServerPlay の最後で777化される。
+     */
+    private Outcome handleServerPlayFrom777(MinecraftPacket packet) {
+        MinecraftPacket as776 = to776ServerPacketFrom777(packet);
+        if (as776 == null) {
+            return Outcome.drop();
+        }
+        return handleServerPlayFrom776(as776);
+    }
+
+    /**
+     * 777サーバーのプレイ状態パケットを776形式にする。776に相当が無い／
+     * 変換できないものは null を返す（ログ済み）。
+     * switch に無い名前は番号だけ付け替えてペイロードを素通しする（未確認）。
+     */
+    private MinecraftPacket to776ServerPacketFrom777(MinecraftPacket packet) {
+        // Swing Animation（777：123）→ Play Animation（776：0x02）。
+        if (packet.id() == 123) {
+            byte[] payload = PlayTranslator.translateSwingAnimation777ToPlayAnimation(packet.payload());
+            if (payload == null) {
+                logUntranslatedOnce("PLAY_SWING_ANIMATION");
+                return null;
+            }
+            return new MinecraftPacket(0x02, payload);
+        }
+        // Add Transient Block（777：37）／Post Effects（777：83）は776に相当が無い。
+        if (packet.id() == 37 || packet.id() == 83) {
+            logUntranslatedOnce("PLAY_777_ONLY_0x" + Integer.toHexString(packet.id()));
+            return null;
+        }
+        PacketName name = PacketIds.nameFor(packet.id(), State.PLAY,
+                Direction.CLIENTBOUND, ProtocolVersion.V26_3).orElse(null);
+        if (name == null) {
+            logUntranslatedOnce("PLAY_UNKNOWN_0x" + Integer.toHexString(packet.id()));
+            return null;
+        }
+        byte[] translated = switch (name) {
+            case PLAY_JOIN_GAME ->
+                    // 777→776変換の出力は775形式のため、onlineMode を末尾に付け直す。
+                    appendJoinGameOnlineMode(
+                            PlayTranslator.translateJoinGame777To776(packet.payload()),
+                            PlayTranslator.parseJoinGame777(packet.payload()).onlineMode());
+            case PLAY_RESPAWN ->
+                    PlayTranslator.translateRespawn777To776(packet.payload());
+            case PLAY_ENTITY_METADATA ->
+                    ChunkTranslator.translateEntityMetadata777To776(packet.payload());
+            case PLAY_SET_SLOT ->
+                    ChunkTranslator.translateSetSlot777To776(packet.payload());
+            case PLAY_SET_CURSOR_ITEM ->
+                    ChunkTranslator.translateSetCursorItem777To776(packet.payload());
+            case PLAY_SET_PLAYER_INVENTORY ->
+                    ChunkTranslator.translateSetPlayerInventory777To776(packet.payload());
+            case PLAY_WINDOW_ITEMS ->
+                    ChunkTranslator.translateWindowItems777To776(packet.payload());
+            case PLAY_SET_COOLDOWN ->
+                    ChunkTranslator.translateSetCooldown777To776(packet.payload());
+            case PLAY_ENTITY_EQUIPMENT ->
+                    ChunkTranslator.translateEntityEquipment777To776(packet.payload());
+            case PLAY_TRADE_LIST ->
+                    ChunkTranslator.translateTradeList777To776(packet.payload());
+            case PLAY_OPEN_WINDOW ->
+                    ChunkTranslator.translateOpenWindow777To776(packet.payload());
+            case PLAY_BLOCK_ACTION ->
+                    ChunkTranslator.translateBlockAction777To776(packet.payload());
+            case PLAY_SPAWN_ENTITY ->
+                    ChunkTranslator.translateSpawnEntity777To776(packet.payload());
+            case PLAY_SOUND_EFFECT ->
+                    ChunkTranslator.translateSoundEffect777To776(packet.payload());
+            case PLAY_ENTITY_SOUND_EFFECT ->
+                    ChunkTranslator.translateEntitySoundEffect777To776(packet.payload());
+            case PLAY_STOP_SOUND ->
+                    ChunkTranslator.translateStopSound777To776(packet.payload());
+            case PLAY_WORLD_PARTICLES ->
+                    ChunkTranslator.translateWorldParticles777To776(packet.payload());
+            case PLAY_ENTITY_EFFECT ->
+                    ChunkTranslator.translateEntityEffect777To776(packet.payload());
+            case PLAY_REMOVE_ENTITY_EFFECT ->
+                    ChunkTranslator.translateRemoveEntityEffect777To776(packet.payload());
+            case PLAY_DAMAGE_EVENT ->
+                    ChunkTranslator.translateDamageEvent777To776(packet.payload());
+            case PLAY_ENTITY_UPDATE_ATTRIBUTES ->
+                    ChunkTranslator.translateUpdateAttributes777To776(packet.payload());
+            case PLAY_CHUNK_DATA ->
+                    ChunkTranslator.translateChunkData777To776(packet.payload());
+            case PLAY_BLOCK_CHANGE ->
+                    ChunkTranslator.translateBlockChange777To776(packet.payload());
+            case PLAY_MULTI_BLOCK_CHANGE ->
+                    ChunkTranslator.translateMultiBlockChange777To776(packet.payload());
+            case PLAY_BLOCK_ENTITY_DATA ->
+                    ChunkTranslator.translateBlockEntityData777To776(packet.payload());
+            case PLAY_PLAYER_INFO_UPDATE ->
+                    PlayTranslator.translatePlayerInfo777To776(packet.payload());
+            case PLAY_PLAYER_CHAT ->
+                    PlayTranslator.translatePlayerChat777To776(packet.payload());
+            case PLAY_SYSTEM_CHAT, PLAY_PROFILELESS_CHAT ->
+                    packet.payload(); // 同形式と仮定（未確認）
+            case PLAY_SYNCHRONIZE_PLAYER_POSITION, PLAY_SET_SLOT_STATE ->
+                    packet.payload(); // 同形式と仮定（未確認）
+            case PLAY_UPDATE_TIME ->
+                    PlayTranslator.translateUpdateTime777To776(packet.payload());
+            case PLAY_HELD_ITEM_SLOT ->
+                    PlayTranslator.translateSetHeldItem777To776(packet.payload());
+            case PLAY_EXPLOSION ->
+                    ChunkTranslator.translateExplosion777To776(packet.payload());
+            // Teams：776・777とも新形式と仮定して素通しする（未確認）。
+            case PLAY_TEAMS ->
+                    packet.payload();
+            case PLAY_TRACKED_WAYPOINT, PLAY_SHOW_DIALOG, PLAY_CLEAR_DIALOG ->
+                    packet.payload(); // 同形式と仮定（未確認）
+            default -> packet.payload(); // 番号だけ付け替える（形式差分は未確認）
+        };
+        if (translated == null) {
+            logUntranslatedOnce(name);
+            return null;
+        }
+        OptionalInt id776 = PacketTranslator.translateId(name,
+                ProtocolVersion.V26_3, ProtocolVersion.V26_2);
+        if (id776.isEmpty()) {
+            logUntranslatedOnce(name);
+            return null;
+        }
+        return new MinecraftPacket(id776.getAsInt(), translated);
+    }
+
+    /**
      * 内部775→クライアントのプレイ状態（サーバー→クライアント）。
      * Join Game／Respawn／Spawn Position／Keep Alive／Ping／Disconnect／
      * Start Configuration は774と同形式（ID も同じ）のため、774の処理を使い回す。
@@ -27144,7 +27815,7 @@ public final class ProxySession {
                 return Outcome.drop();
             }
             int outId = PacketTranslator.translateId(
-                    PacketName.PLAY_START_CONFIGURATION, 775, clientProtocol)
+                    PacketName.PLAY_START_CONFIGURATION, 775, clientProtocolForServerPackets())
                     .orElse(is764() ? 0x65 : 0x67);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
@@ -27156,20 +27827,20 @@ public final class ProxySession {
         if (packet.id() == 0x61) {
             advanceFlowSafely(() -> joinFlow.spawned());
             int outId = PacketTranslator.translateId(
-                    PacketName.PLAY_SPAWN_POSITION, 775, clientProtocol)
+                    PacketName.PLAY_SPAWN_POSITION, 775, clientProtocolForServerPackets())
                     .orElse(is764() ? 0x52 : 0x54);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
         // Keep Alive（775：0x2C）／Ping（775：0x3D）は接続維持のため中継する。
         if (packet.id() == 0x2C) {
             int outId = PacketTranslator.toClientId(PacketName.PLAY_KEEP_ALIVE,
-                    serverProtocol, clientProtocol)
+                    serverProtocol, clientProtocolForServerPackets())
                     .orElse(is763() ? 0x23 : 0x24);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
         if (packet.id() == 0x3D) {
             int outId = PacketTranslator.toClientId(PacketName.PLAY_PING,
-                    serverProtocol, clientProtocol)
+                    serverProtocol, clientProtocolForServerPackets())
                     .orElse(is763() ? 0x32 : 0x33);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
@@ -27182,7 +27853,7 @@ public final class ProxySession {
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(outId, payload)), false, true);
             }
-            if (is773() || is774() || is775() || is776()) {
+            if (is773() || is774() || is775() || (is776() || is777())) {
                 // 773／774／775／776クライアント：Disconnect は 0x20（NBT）のまま。
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(0x20, packet.payload())), false, true);
@@ -27208,7 +27879,7 @@ public final class ProxySession {
                 logUntranslatedOnce(PacketName.PLAY_RESPAWN);
                 return Outcome.drop();
             }
-            if (is776()) {
+            if ((is776() || is777())) {
                 // 776クライアント：Respawn は 0x52（同形式）のまま。
                 return Outcome.toClient(new MinecraftPacket(0x52, packet.payload()));
             }
@@ -27248,7 +27919,7 @@ public final class ProxySession {
             return Outcome.toClient(new MinecraftPacket(outId, payload));
         }
         // 776クライアント：775→776へ変換する。
-        if (is776()) {
+        if ((is776() || is777())) {
             return handleServerPlay775To776(packet);
         }
         // 774クライアント：775→774へ変換する。
@@ -27342,7 +28013,7 @@ public final class ProxySession {
             logUntranslatedOnce(PacketName.PLAY_JOIN_GAME);
             return Outcome.drop();
         }
-        if (is776()) {
+        if ((is776() || is777())) {
             advanceFlowSafely(() -> joinFlow.joinGameReceived());
             List<MinecraftPacket> toClient = new ArrayList<>();
             // 775サーバーの Join Game には onlineMode が無い。776クライアントには
@@ -27502,7 +28173,7 @@ public final class ProxySession {
                 return Outcome.drop();
             }
             int outId = PacketTranslator.translateId(
-                    PacketName.PLAY_START_CONFIGURATION, 774, clientProtocol)
+                    PacketName.PLAY_START_CONFIGURATION, 774, clientProtocolForServerPackets())
                     .orElse(is764() ? 0x65 : 0x67);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
@@ -27540,7 +28211,7 @@ public final class ProxySession {
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(outId, payload)), false, true);
             }
-            if (is773() || is774() || is775() || is776()) {
+            if (is773() || is774() || is775() || (is776() || is777())) {
                 // 773／774／775／776クライアント：Disconnect は 0x20（NBT）のまま。
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(0x20, packet.payload())), false, true);
@@ -27566,7 +28237,7 @@ public final class ProxySession {
                 logUntranslatedOnce(PacketName.PLAY_RESPAWN);
                 return Outcome.drop();
             }
-            if (is776()) {
+            if ((is776() || is777())) {
                 // 776クライアント：Respawn は 0x52（同形式）のまま。
                 return Outcome.toClient(new MinecraftPacket(0x52, packet.payload()));
             }
@@ -27610,7 +28281,7 @@ public final class ProxySession {
             return handleServerPlay774To775(packet);
         }
         // 776クライアント：774→775→776へ二段で変換する。
-        if (is776()) {
+        if ((is776() || is777())) {
             return handleServerPlay774To776(packet);
         }
         // 773クライアント：774→773へ変換する。
@@ -27766,7 +28437,7 @@ public final class ProxySession {
             logUntranslatedOnce(PacketName.PLAY_JOIN_GAME);
             return Outcome.drop();
         }
-        if (is776()) {
+        if ((is776() || is777())) {
             advanceFlowSafely(() -> joinFlow.joinGameReceived());
             List<MinecraftPacket> toClient = new ArrayList<>();
             toClient.add(new MinecraftPacket(0x31, packet.payload()));
@@ -27937,7 +28608,7 @@ public final class ProxySession {
                 return Outcome.drop();
             }
             int outId = PacketTranslator.translateId(
-                    PacketName.PLAY_START_CONFIGURATION, 773, clientProtocol)
+                    PacketName.PLAY_START_CONFIGURATION, 773, clientProtocolForServerPackets())
                     .orElse(is764() ? 0x65 : 0x67);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
@@ -27975,7 +28646,7 @@ public final class ProxySession {
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(outId, payload)), false, true);
             }
-            if (is773() || is774() || is775() || is776()) {
+            if (is773() || is774() || is775() || (is776() || is777())) {
                 // 773／774／775／776クライアント：Disconnect は 0x20（NBT）。
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(0x20, packet.payload())), false, true);
@@ -28006,7 +28677,7 @@ public final class ProxySession {
                 logUntranslatedOnce(PacketName.PLAY_RESPAWN);
                 return Outcome.drop();
             }
-            if (is776()) {
+            if ((is776() || is777())) {
                 // 776クライアント：Respawn は 0x52（同形式）のまま。
                 return Outcome.toClient(new MinecraftPacket(0x52, packet.payload()));
             }
@@ -28054,7 +28725,7 @@ public final class ProxySession {
             return Outcome.toClient(new MinecraftPacket(outId, payload));
         }
         // 776クライアント：773→774→775→776へ三段で変換する。
-        if (is776()) {
+        if ((is776() || is777())) {
             return handleServerPlay773To776(packet);
         }
         // 775クライアント：773→774→775へ二段で変換する。
@@ -28328,7 +28999,7 @@ public final class ProxySession {
                 return Outcome.drop();
             }
             int outId = PacketTranslator.translateId(
-                    PacketName.PLAY_START_CONFIGURATION, 772, clientProtocol)
+                    PacketName.PLAY_START_CONFIGURATION, 772, clientProtocolForServerPackets())
                     .orElse(is764() ? 0x65 : 0x67);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
@@ -28366,7 +29037,7 @@ public final class ProxySession {
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(outId, payload)), false, true);
             }
-            if (is773() || is774() || is775() || is776()) {
+            if (is773() || is774() || is775() || (is776() || is777())) {
                 // 773／774／775／776クライアント：Disconnect は 0x20（NBT）。
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(0x20, packet.payload())), false, true);
@@ -28397,7 +29068,7 @@ public final class ProxySession {
                 logUntranslatedOnce(PacketName.PLAY_RESPAWN);
                 return Outcome.drop();
             }
-            if (is776()) {
+            if ((is776() || is777())) {
                 // 776クライアント：Respawn は 0x52（同形式）のまま。
                 return Outcome.toClient(new MinecraftPacket(0x52, packet.payload()));
             }
@@ -28450,7 +29121,7 @@ public final class ProxySession {
             return handleServerPlay772To771(packet);
         }
         // 776クライアント：772→776へ変換する。
-        if (is776()) {
+        if ((is776() || is777())) {
             return handleServerPlay772To776(packet);
         }
         // 775クライアント：772→775へ変換する。
@@ -28554,7 +29225,7 @@ public final class ProxySession {
             logUntranslatedOnce(PacketName.PLAY_JOIN_GAME);
             return Outcome.drop();
         }
-        if (is776()) {
+        if ((is776() || is777())) {
             advanceFlowSafely(() -> joinFlow.joinGameReceived());
             List<MinecraftPacket> toClient = new ArrayList<>();
             toClient.add(new MinecraftPacket(0x31, packet.payload()));
@@ -28748,7 +29419,7 @@ public final class ProxySession {
                 return Outcome.drop();
             }
             int outId = PacketTranslator.translateId(
-                    PacketName.PLAY_START_CONFIGURATION, 771, clientProtocol)
+                    PacketName.PLAY_START_CONFIGURATION, 771, clientProtocolForServerPackets())
                     .orElse(is764() ? 0x65 : 0x67);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
@@ -28796,7 +29467,7 @@ public final class ProxySession {
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(0x1C, packet.payload())), false, true);
             }
-            if (is773() || is774() || is775() || is776()) {
+            if (is773() || is774() || is775() || (is776() || is777())) {
                 // 773／774／775／776クライアント：Disconnect は 0x20（NBT）。
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(0x20, packet.payload())), false, true);
@@ -28822,7 +29493,7 @@ public final class ProxySession {
                 logUntranslatedOnce(PacketName.PLAY_RESPAWN);
                 return Outcome.drop();
             }
-            if (is776()) {
+            if ((is776() || is777())) {
                 // 776クライアント：Respawn は 0x52（同形式）のまま。
                 return Outcome.toClient(new MinecraftPacket(0x52, packet.payload()));
             }
@@ -28871,7 +29542,7 @@ public final class ProxySession {
             return Outcome.toClient(new MinecraftPacket(outId, payload));
         }
         // 776クライアント：771→772→773→774→775→776へ五段で変換する。
-        if (is776()) {
+        if ((is776() || is777())) {
             return handleServerPlay771To776(packet);
         }
         // 775クライアント：771→772→773→774→775へ四段で変換する。
@@ -28957,7 +29628,7 @@ public final class ProxySession {
             logUntranslatedOnce(PacketName.PLAY_JOIN_GAME);
             return Outcome.drop();
         }
-        if (is776()) {
+        if ((is776() || is777())) {
             advanceFlowSafely(() -> joinFlow.joinGameReceived());
             List<MinecraftPacket> toClient = new ArrayList<>();
             toClient.add(new MinecraftPacket(0x31, packet.payload()));
@@ -29191,7 +29862,7 @@ public final class ProxySession {
                 return Outcome.drop();
             }
             int outId = PacketTranslator.translateId(
-                    PacketName.PLAY_START_CONFIGURATION, 770, clientProtocol)
+                    PacketName.PLAY_START_CONFIGURATION, 770, clientProtocolForServerPackets())
                     .orElse(is764() ? 0x65 : 0x67);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
@@ -29229,7 +29900,7 @@ public final class ProxySession {
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(outId, payload)), false, true);
             }
-            if (is773() || is774() || is775() || is776()) {
+            if (is773() || is774() || is775() || (is776() || is777())) {
                 // 773／774／775／776クライアント：Disconnect は 0x20（NBT）。
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(0x20, packet.payload())), false, true);
@@ -29265,7 +29936,7 @@ public final class ProxySession {
                 logUntranslatedOnce(PacketName.PLAY_RESPAWN);
                 return Outcome.drop();
             }
-            if (is776()) {
+            if ((is776() || is777())) {
                 // 776クライアント：Respawn は 0x52（同形式）のまま。
                 return Outcome.toClient(new MinecraftPacket(0x52, packet.payload()));
             }
@@ -29315,7 +29986,7 @@ public final class ProxySession {
             return Outcome.toClient(new MinecraftPacket(outId, payload));
         }
         // 776クライアント：770→771→772→773→774→775→776へ六段で変換する。
-        if (is776()) {
+        if ((is776() || is777())) {
             return handleServerPlay770To776(packet);
         }
         // 775クライアント：770→771→772→773→774→775へ五段で変換する。
@@ -29393,7 +30064,7 @@ public final class ProxySession {
             logUntranslatedOnce(PacketName.PLAY_JOIN_GAME);
             return Outcome.drop();
         }
-        if (is776()) {
+        if ((is776() || is777())) {
             advanceFlowSafely(() -> joinFlow.joinGameReceived());
             List<MinecraftPacket> toClient = new ArrayList<>();
             toClient.add(new MinecraftPacket(0x31, packet.payload()));
@@ -29621,7 +30292,7 @@ public final class ProxySession {
                 return Outcome.drop();
             }
             int outId = PacketTranslator.translateId(
-                    PacketName.PLAY_START_CONFIGURATION, 769, clientProtocol)
+                    PacketName.PLAY_START_CONFIGURATION, 769, clientProtocolForServerPackets())
                     .orElse(is764() ? 0x65 : 0x67);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
@@ -29659,7 +30330,7 @@ public final class ProxySession {
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(outId, payload)), false, true);
             }
-            if (is773() || is774() || is775() || is776()) {
+            if (is773() || is774() || is775() || (is776() || is777())) {
                 // 773／774／775／776クライアント：Disconnect は 0x20（NBT）。
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(0x20, packet.payload())), false, true);
@@ -29695,7 +30366,7 @@ public final class ProxySession {
                 logUntranslatedOnce(PacketName.PLAY_RESPAWN);
                 return Outcome.drop();
             }
-            if (is776()) {
+            if ((is776() || is777())) {
                 // 776クライアント：Respawn は 0x52（同形式）のまま。
                 return Outcome.toClient(new MinecraftPacket(0x52, packet.payload()));
             }
@@ -29747,7 +30418,7 @@ public final class ProxySession {
             return Outcome.toClient(new MinecraftPacket(outId, payload));
         }
         // 776クライアント：769→770→771→772→773→774→775→776へ変換する。
-        if (is776()) {
+        if ((is776() || is777())) {
             return handleServerPlay769To776(packet);
         }
         // 775クライアント：769→770→771→772→773→774→775へ変換する。
@@ -29817,7 +30488,7 @@ public final class ProxySession {
             logUntranslatedOnce(PacketName.PLAY_JOIN_GAME);
             return Outcome.drop();
         }
-        if (is776()) {
+        if ((is776() || is777())) {
             advanceFlowSafely(() -> joinFlow.joinGameReceived());
             List<MinecraftPacket> toClient = new ArrayList<>();
             toClient.add(new MinecraftPacket(0x31, packet.payload()));
@@ -30135,7 +30806,7 @@ public final class ProxySession {
                 return Outcome.drop();
             }
             int outId = PacketTranslator.translateId(
-                    PacketName.PLAY_START_CONFIGURATION, 768, clientProtocol)
+                    PacketName.PLAY_START_CONFIGURATION, 768, clientProtocolForServerPackets())
                     .orElse(is764() ? 0x65 : 0x67);
             return Outcome.toClient(new MinecraftPacket(outId, packet.payload()));
         }
@@ -30173,7 +30844,7 @@ public final class ProxySession {
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(outId, payload)), false, true);
             }
-            if (is773() || is774() || is775() || is776()) {
+            if (is773() || is774() || is775() || (is776() || is777())) {
                 // 773／774／775／776クライアント：Disconnect は 0x20（NBT）。
                 return new Outcome(List.of(),
                         List.of(new MinecraftPacket(0x20, packet.payload())), false, true);
@@ -30257,7 +30928,7 @@ public final class ProxySession {
             return Outcome.toClient(new MinecraftPacket(outId, payload));
         }
         // 776クライアント：スロット等は768→769→770→771→772→773→774→775→776へ変換する。
-        if (is776()) {
+        if ((is776() || is777())) {
             return handleServerPlay768To776(packet);
         }
         // 775クライアント：スロット等は768→769→770→771→772→773→774→775へ変換する。
@@ -30319,7 +30990,7 @@ public final class ProxySession {
             logUntranslatedOnce(PacketName.PLAY_JOIN_GAME);
             return Outcome.drop();
         }
-        if (is776()) {
+        if ((is776() || is777())) {
             // 776クライアント：Join Game は 0x31、Add Resource Pack は 0x51。
             advanceFlowSafely(() -> joinFlow.joinGameReceived());
             List<MinecraftPacket> toClient = new ArrayList<>();
@@ -31309,7 +31980,7 @@ public final class ProxySession {
     private Outcome handleClientConfiguration768(MinecraftPacket packet) {
         if (packet.id() == 0x00 && !isServer768() && !isServer769() && !isServer770() && !isServer771()
                 && !isServer772() && !isServer773() && !isServer774() && !isServer775()
-                && !isServer776()) {
+                && !isServer776() && !isServer777()) {
             // Settings：768 は末尾に particleStatus がある。旧サーバー向けに落とす。
             // 769も770も771も772も773も774も775も776も768と同じ9フィールドのため、769／770／771／772／773／774／775／776サーバー向けはそのまま通す。
             // （774／775を除外し忘れると9フィールドが8フィールドに削られ、774／775のバニラが
@@ -31319,7 +31990,7 @@ public final class ProxySession {
                     PlayTranslator.translateClientInformation768To767(packet.payload())));
         }
         if (isServer768() || isServer769() || isServer770() || isServer771() || isServer772() || isServer773()
-                || isServer774() || isServer775() || isServer776()
+                || isServer774() || isServer775() || isServer776() || isServer777()
                 || isServer767() || isServer766()) {
             if (packet.id() == 0x03) { // Acknowledge Finish Configuration
                 clientState = ClientState.PLAY;
@@ -39887,7 +40558,7 @@ public final class ProxySession {
         if (packet.id() == 0x08) {
             // Custom Click Action（771・772・773・774・775・776のみ。770では Custom Report Details と同ID）。
             // 771・772・773・774・775・776サーバーへはそのまま送り、旧サーバー向けは落とす。
-            if (isServer772() || isServer771() || isServer772() || isServer773() || isServer774() || isServer775() || isServer776()) {
+            if (isServer772() || isServer771() || isServer772() || isServer773() || isServer774() || isServer775() || isServer776() || isServer777()) {
                 return Outcome.toServer(packet);
             }
             return Outcome.drop();
@@ -39901,6 +40572,281 @@ public final class ProxySession {
      */
     private Outcome handleClientConfigurationTo776(MinecraftPacket packet) {
         return handleClientConfigurationTo775(packet);
+    }
+
+    /**
+     * 777クライアント＋内部776以下の設定フェーズ（クライアント→バニラ）。
+     * serverbound 設定IDは776・777同IDのため776の処理を使い回す。
+     * Custom Click Action（0x08）は771〜777サーバーへそのまま送る。
+     */
+    private Outcome handleClientConfiguration777(MinecraftPacket packet) {
+        if (packet.id() == 0x08) {
+            if (isServer771() || isServer772() || isServer773() || isServer774()
+                    || isServer775() || isServer776() || isServer777()) {
+                return Outcome.toServer(packet);
+            }
+            return Outcome.drop();
+        }
+        return handleClientConfiguration776(packet);
+    }
+
+    /**
+     * 764／765クライアント＋内部777の設定フェーズ（クライアント→バニラ）。
+     * serverbound 設定IDは776・777同IDのため776向けの処理を使い回す。
+     */
+    private Outcome handleClientConfigurationTo777(MinecraftPacket packet) {
+        return handleClientConfigurationTo776(packet);
+    }
+
+    /**
+     * 776形式の設定フェーズパケット（サーバー→クライアント）を777形式にする。
+     * Store Cookie 以降は Post Effects（777：10）挿入分だけ番号が+1になる。
+     * Registry Data は並べ替える。変換できないものは null。
+     */
+    private MinecraftPacket to777ConfigPacketFrom776(MinecraftPacket packet) {
+        if (packet.id() == 0x07) {
+            byte[] payload = PlayTranslator.translateRegistryData776To777(packet.payload());
+            if (payload == null) {
+                logUntranslatedOnce("CONFIG_REGISTRY_DATA");
+                return null;
+            }
+            return new MinecraftPacket(0x07, payload);
+        }
+        PacketName name = PacketIds.nameFor(packet.id(), State.CONFIGURATION,
+                Direction.CLIENTBOUND, ProtocolVersion.V26_2).orElse(null);
+        if (name == null) {
+            logUntranslatedOnce("CONFIG_UNKNOWN_0x" + Integer.toHexString(packet.id()));
+            return null;
+        }
+        OptionalInt id777 = PacketTranslator.translateId(name,
+                ProtocolVersion.V26_2, ProtocolVersion.V26_3);
+        if (id777.isEmpty()) {
+            logUntranslatedOnce(name);
+            return null;
+        }
+        return new MinecraftPacket(id777.getAsInt(), packet.payload());
+    }
+
+    /**
+     * 777形式の設定フェーズパケット（サーバー→クライアント）を776形式にする。
+     * Post Effects（777：10）は776に相当が無いため落とす。
+     * Registry Data は777新規レジストリを含む場合に変換できず null になる。
+     */
+    private MinecraftPacket to776ConfigPacketFrom777(MinecraftPacket packet) {
+        if (packet.id() == 10) {
+            logUntranslatedOnce("CONFIG_POST_EFFECTS");
+            return null;
+        }
+        if (packet.id() == 0x07) {
+            byte[] payload = PlayTranslator.translateRegistryData777To776(packet.payload());
+            if (payload == null) {
+                logUntranslatedOnce("CONFIG_REGISTRY_DATA");
+                return null;
+            }
+            return new MinecraftPacket(0x07, payload);
+        }
+        PacketName name = PacketIds.nameFor(packet.id(), State.CONFIGURATION,
+                Direction.CLIENTBOUND, ProtocolVersion.V26_3).orElse(null);
+        if (name == null) {
+            logUntranslatedOnce("CONFIG_UNKNOWN_0x" + Integer.toHexString(packet.id()));
+            return null;
+        }
+        OptionalInt id776 = PacketTranslator.translateId(name,
+                ProtocolVersion.V26_3, ProtocolVersion.V26_2);
+        if (id776.isEmpty()) {
+            logUntranslatedOnce(name);
+            return null;
+        }
+        return new MinecraftPacket(id776.getAsInt(), packet.payload());
+    }
+
+    /**
+     * 777クライアント向けに、776形式で作られた設定フェーズ Outcome の
+     * toClient を776→777へ変換する。toServer（serverbound 設定IDは
+     * 776・777同ID）／relay／closeAfterSend は保持する。
+     */
+    private Outcome convertConfigOutcome776To777(Outcome outcome) {
+        List<MinecraftPacket> toClient = new ArrayList<>();
+        for (MinecraftPacket clientPacket : outcome.toClient()) {
+            MinecraftPacket converted = to777ConfigPacketFrom776(clientPacket);
+            if (converted != null) {
+                toClient.add(converted);
+            }
+        }
+        return new Outcome(outcome.toServer(), toClient, outcome.relay(), outcome.closeAfterSend());
+    }
+
+    /**
+     * 777クライアント＋内部776：設定フェーズを中継する。
+     * Registry Data だけ776→777へ並べ替え、Store Cookie 以降は番号を+1し、
+     * Tags はレジストリ番号がずれるため落とす。Cookie Request には空の
+     * Cookie Response を、Select Known Packs には空の一覧を返す。
+     */
+    private Outcome handleServerConfiguration777From776(MinecraftPacket packet) {
+        return switch (packet.id()) {
+            case 0x00 -> {
+                String key = readCookieKey(packet.payload());
+                yield Outcome.toServer(new MinecraftPacket(0x01,
+                        emptyCookieResponsePayload(key)));
+            }
+            case 0x01 -> Outcome.toClient(packet); // Plugin Message（同ID）
+            case 0x02 -> Outcome.toClient(packet); // Disconnect（同ID）
+            case 0x03 -> Outcome.toClient(packet); // Finish Configuration（同ID）
+            case 0x04 -> Outcome.toClient(packet); // Keep Alive（同ID）
+            case 0x05 -> Outcome.toClient(packet); // Ping（同ID）
+            case 0x06 -> Outcome.toClient(packet); // Reset Chat（同ID）
+            case 0x07 -> {
+                Map<String, Nbt.Tag.CompoundTag> parsed =
+                        PlayTranslator.parseRegistryData(packet.payload());
+                registries.putAll(parsed);
+                byte[] payload = PlayTranslator.translateRegistryData776To777(packet.payload());
+                if (payload == null) {
+                    yield Outcome.drop();
+                }
+                yield Outcome.toClient(new MinecraftPacket(0x07, payload));
+            }
+            case 0x08 -> Outcome.toClient(packet); // Remove Resource Pack（同ID）
+            case 0x09 -> {
+                PendingPack pack = PlayTranslator.parseConfigAddResourcePack(packet.payload());
+                lastSentPack = pack;
+                yield Outcome.toClient(new MinecraftPacket(0x09,
+                        PlayTranslator.translateConfigAddResourcePack764To765(
+                                pack, packOverrideForClient())));
+            }
+            case 0x0A -> Outcome.toClient(new MinecraftPacket(0x0B, packet.payload())); // Store Cookie
+            case 0x0B -> Outcome.toClient(new MinecraftPacket(0x0C, packet.payload())); // Transfer
+            case 0x0C -> Outcome.toClient(new MinecraftPacket(0x0D, packet.payload())); // Feature Flags
+            case 0x0D -> {
+                LOG.info(() -> "レジストリ番号がずれるため Tags を777向けに落とします（" + playerName + "）。");
+                yield Outcome.drop();
+            }
+            case 0x0E -> Outcome.toServer(new MinecraftPacket(0x07, emptySelectKnownPacksPayload()));
+            case 0x0F -> Outcome.toClient(new MinecraftPacket(0x10, packet.payload())); // Custom Report Details
+            case 0x10 -> Outcome.toClient(new MinecraftPacket(0x11, packet.payload())); // Server Links
+            case 0x11 -> Outcome.toClient(new MinecraftPacket(0x12, packet.payload())); // Clear Dialog
+            case 0x12 -> Outcome.toClient(new MinecraftPacket(0x13, packet.payload())); // Show Dialog
+            case 0x13 -> Outcome.toClient(new MinecraftPacket(0x14, packet.payload())); // Code of Conduct
+            default -> {
+                LOG.warning("776の設定フェーズで想定外のパケット（id=0x"
+                        + Integer.toHexString(packet.id()) + "）を落とします。");
+                yield Outcome.drop();
+            }
+        };
+    }
+
+    /**
+     * 776クライアント＋内部777：設定フェーズを中継する。
+     * Post Effects（777：0x0A）は落とし、Registry Data だけ777→776へ
+     * 並べ替え（777新規レジストリを含む場合は落とす）、Store Cookie 以降は
+     * 番号を-1し、Tags は落とす。
+     */
+    private Outcome handleServerConfiguration776From777(MinecraftPacket packet) {
+        return switch (packet.id()) {
+            case 0x00 -> {
+                String key = readCookieKey(packet.payload());
+                yield Outcome.toServer(new MinecraftPacket(0x01,
+                        emptyCookieResponsePayload(key)));
+            }
+            case 0x01 -> Outcome.toClient(packet);
+            case 0x02 -> Outcome.toClient(packet);
+            case 0x03 -> Outcome.toClient(packet);
+            case 0x04 -> Outcome.toClient(packet);
+            case 0x05 -> Outcome.toClient(packet);
+            case 0x06 -> Outcome.toClient(packet);
+            case 0x07 -> {
+                Map<String, Nbt.Tag.CompoundTag> parsed =
+                        PlayTranslator.parseRegistryData(packet.payload());
+                registries.putAll(parsed);
+                byte[] payload = PlayTranslator.translateRegistryData777To776(packet.payload());
+                if (payload == null) {
+                    yield Outcome.drop();
+                }
+                yield Outcome.toClient(new MinecraftPacket(0x07, payload));
+            }
+            case 0x08 -> Outcome.toClient(packet); // Remove Resource Pack（同ID）
+            case 0x09 -> {
+                PendingPack pack = PlayTranslator.parseConfigAddResourcePack(packet.payload());
+                lastSentPack = pack;
+                yield Outcome.toClient(new MinecraftPacket(0x09,
+                        PlayTranslator.translateConfigAddResourcePack764To765(
+                                pack, packOverrideForClient())));
+            }
+            case 0x0A -> Outcome.drop(); // Post Effects（777のみ）
+            case 0x0B -> Outcome.toClient(new MinecraftPacket(0x0A, packet.payload())); // Store Cookie
+            case 0x0C -> Outcome.toClient(new MinecraftPacket(0x0B, packet.payload())); // Transfer
+            case 0x0D -> Outcome.toClient(new MinecraftPacket(0x0C, packet.payload())); // Feature Flags
+            case 0x0E -> {
+                LOG.info(() -> "レジストリ番号がずれるため Tags を776向けに落とします（" + playerName + "）。");
+                yield Outcome.drop();
+            }
+            case 0x0F -> Outcome.toServer(new MinecraftPacket(0x07, emptySelectKnownPacksPayload()));
+            case 0x10 -> Outcome.toClient(new MinecraftPacket(0x0F, packet.payload())); // Custom Report Details
+            case 0x11 -> Outcome.toClient(new MinecraftPacket(0x10, packet.payload())); // Server Links
+            case 0x12 -> Outcome.toClient(new MinecraftPacket(0x11, packet.payload())); // Clear Dialog
+            case 0x13 -> Outcome.toClient(new MinecraftPacket(0x12, packet.payload())); // Show Dialog
+            case 0x14 -> Outcome.toClient(new MinecraftPacket(0x13, packet.payload())); // Code of Conduct
+            default -> {
+                LOG.warning("777の設定フェーズで想定外のパケット（id=0x"
+                        + Integer.toHexString(packet.id()) + "）を落とします。");
+                yield Outcome.drop();
+            }
+        };
+    }
+
+    /**
+     * 773クライアント＋内部776（777から変換済みを含む）：設定フェーズを中継する。
+     * main にはこの分岐が無かったため新規作成した。Registry Data は
+     * 776→775→774→773へ三段で並べ替え、Tags は落とす。
+     * Clear／Show Dialog（0x11／0x12）は773にもあるため素通しする。
+     */
+    private Outcome handleServerConfiguration773From776(MinecraftPacket packet) {
+        return switch (packet.id()) {
+            case 0x00 -> {
+                String key = readCookieKey(packet.payload());
+                yield Outcome.toServer(new MinecraftPacket(0x01,
+                        emptyCookieResponsePayload(key)));
+            }
+            case 0x01 -> Outcome.toClient(packet);
+            case 0x02 -> Outcome.toClient(packet);
+            case 0x03 -> Outcome.toClient(packet);
+            case 0x04 -> Outcome.toClient(packet);
+            case 0x05 -> Outcome.toClient(packet);
+            case 0x06 -> Outcome.toClient(packet);
+            case 0x07 -> {
+                Map<String, Nbt.Tag.CompoundTag> parsed =
+                        PlayTranslator.parseRegistryData(packet.payload());
+                registries.putAll(parsed);
+                yield Outcome.toClient(new MinecraftPacket(0x07,
+                        PlayTranslator.translateRegistryData774To773(
+                                PlayTranslator.translateRegistryData775To774(
+                                        PlayTranslator.translateRegistryData776To775(packet.payload())))));
+            }
+            case 0x08 -> Outcome.toClient(packet); // Remove Resource Pack（同ID）
+            case 0x09 -> {
+                PendingPack pack = PlayTranslator.parseConfigAddResourcePack(packet.payload());
+                lastSentPack = pack;
+                yield Outcome.toClient(new MinecraftPacket(0x09,
+                        PlayTranslator.translateConfigAddResourcePack764To765(
+                                pack, packOverrideForClient())));
+            }
+            case 0x0A -> Outcome.toClient(packet); // Store Cookie（同ID）
+            case 0x0B -> Outcome.toClient(packet); // Transfer（同ID）
+            case 0x0C -> Outcome.toClient(packet); // Feature Flags（同ID）
+            case 0x0D -> {
+                LOG.info(() -> "レジストリ番号がずれるため Tags を773向けに落とします（" + playerName + "）。");
+                yield Outcome.drop();
+            }
+            case 0x0E -> Outcome.toServer(new MinecraftPacket(0x07, emptySelectKnownPacksPayload()));
+            case 0x0F -> Outcome.toClient(packet); // Custom Report Details（同ID）
+            case 0x10 -> Outcome.toClient(packet); // Server Links（同ID）
+            case 0x11 -> Outcome.toClient(packet); // Clear Dialog（同ID）
+            case 0x12 -> Outcome.toClient(packet); // Show Dialog（同ID）
+            default -> {
+                LOG.warning("776の設定フェーズで想定外のパケット（id=0x"
+                        + Integer.toHexString(packet.id()) + "）を落とします。");
+                yield Outcome.drop();
+            }
+        };
     }
 
     /**
