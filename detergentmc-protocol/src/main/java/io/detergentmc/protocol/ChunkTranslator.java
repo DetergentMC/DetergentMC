@@ -54713,6 +54713,3535 @@ public final class ChunkTranslator {
     }
 
 
+
+    // ------------------------------------------------------------------
+    // 776 ⇔ 777（26.3）
+    //
+    // 成分種別は776が111件、777が122件。KIND 表は jar版（775基準）の
+    // KIND_775_TO_777（110件）／KIND_777_TO_775（122件）を CFR で抽出し、
+    // 既存の KIND_776_TO_775／KIND_775_TO_776 と合成して作った
+    // （776→775→777、777→775→776）。合成の往復整合は確認済み。
+    // 776→777 で落ちるのは swing_animation（40、ただし下記の分割で吸収）、
+    // map_color（45）、sulfur_cube_content（78）の3種。
+    // sulfur_cube_content は776専用成分で、合成では775段で落ちるため
+    // 776→777 では中身（ItemStackTemplate）を読み飛ばして落とす
+    // （不可逆。777に同等成分があるかは未確認で、jar版777の成分表には
+    // 対応する種別が無い）。777→776 では sulfur_cube_content は
+    // 生成されない（対応する777種別が無い）。
+    // swing_animation（776=40）は777で attack_animation（40）と
+    // interact_animation（41）に分割されるため、jar版と同じく
+    // 同じペイロード（type varint＋duration varint）を両方に複製する。
+    // 逆向きは40を優先して1つに統合する（41だけの場合は41を使う）。
+    // 777→776 で落ちるのは777新規14種（40・41は統合で吸収されるため
+    // 実質12種: 43 block_transformer、44、80、84〜87、117〜121）。
+    // 成分ペイロードの形式差は jar版775⇔777 が吸収している範囲では
+    // 776⇔777 でも同形とみなし、入れ子のスロット／成分種別
+    // （container・bundle_contents・charged_projectiles・use_remainder・
+    // tooltip_display の hiddenComponents・DataComponentMatchers）は
+    // KIND 表で付け替える。それ以外のペイロードは素通しする。
+    // 未確認: 成分ペイロード内のレジストリID（音・ブロック／
+    // ブロック状態・エンティティ・属性・バナー・トリム・絵画など）は
+    // 付け替えず素通しする（黙って壊さないための明記）。スロットと
+    // ItemStackTemplate の itemId は RegistryRemapper の776⇔777
+    // 合成表（mapItem776To777 等）で付け替える。
+    // damage_type・jukebox_song・エンチャントは776・777で同一のため
+    // 素通しで正しいはずだが、実機未確認。
+    // チャンク本体・パーティクル・エンティティメタデータ等の
+    // パケット変換器（776⇔777）はこの節の末尾にある。
+    // ------------------------------------------------------------------
+
+    private static final int TARGET_777 = 777;
+
+    /** 成分種別の件数（777 は 122 件。776 は 111 件）。 */
+    private static final int DATA_COMPONENT_TYPE_COUNT_777 = 122;
+
+    /**
+     * 成分種別の対応表（776 kind → 777 kind）。合成（776→775→777）で作成。
+     * -1 は777に無いため落とす（40 swing_animation は分割で吸収、
+     * 45 map_color、78 sulfur_cube_content は落とす）。
+     */
+    private static final int[] KIND_776_TO_777 = {
+            0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+            16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+            32, 33, 34, 35, 36, 37, 38, 39, -1, 42, 45, 46, 47, -1, 48, 49,
+            50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+            66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, -1, 81,
+            82, 83, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101,
+            102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116,
+    };
+
+    /**
+     * 成分種別の対応表（777 kind → 776 kind）。合成（777→775→776）で作成。
+     * -1 は776に無いため落とす（40・41 は swing_animation への統合で吸収）。
+     */
+    private static final int[] KIND_777_TO_776 = {
+            0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+            16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+            32, 33, 34, 35, 36, 37, 38, 39, -1, -1, 41, -1, -1, 42, 43, 44,
+            46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61,
+            62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77,
+            -1, 79, 80, 81, -1, -1, -1, -1, 82, 83, 84, 85, 86, 87, 88, 89,
+            90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105,
+            106, 107, 108, 109, 110, -1, -1, -1, -1, -1,
+    };
+
+    /** 777の trail 粒子のID（777=59。776では56）。 */
+    private static final int PARTICLE_777_TRAIL = 59;
+    /** 777の block_crumble 粒子のID（777=125。776では122）。 */
+    private static final int PARTICLE_777_BLOCK_CRUMBLE = 125;
+    /** 777の pale_oak_leaves 粒子のID（777=42。776でも42）。 */
+    private static final int PARTICLE_777_PALE_OAK_LEAVES = 42;
+    /** 777の tinted_leaves 粒子のID（777=46。776では43）。 */
+    private static final int PARTICLE_777_TINTED_LEAVES = 46;
+    /** 777の firefly 粒子のID（777=126。776では123）。 */
+    private static final int PARTICLE_777_FIREFLY = 126;
+
+    /**
+     * 776のバイオームID→777。dappled_forest（777=8）の追加で
+     * 8番以降が+1ずれる（sulfur_caves は 53→54）。776は66件（0〜65）。
+     */
+    public static int mapBiome776To777(int id) {
+        if (id < 0 || id > 65) {
+            throw new IllegalArgumentException("未知のバイオームIDです（776）: " + id);
+        }
+        return id < 8 ? id : id + 1;
+    }
+
+    /**
+     * 777のバイオームID→776。dappled_forest（777=8）は776に無いため
+     * plains（40）にフォールバックする（jar版777→775と同じ代替）。
+     * 9番以降は-1する（sulfur_caves は 54→53）。777は67件（0〜66）。
+     */
+    public static int mapBiome777To776(int id) {
+        if (id < 0 || id > 66) {
+            throw new IllegalArgumentException("未知のバイオームIDです（777）: " + id);
+        }
+        if (id == 8) {
+            logOnce("biome-fallback-plains-776",
+                    "777にだけあるバイオーム（id=8、dappled_forest）を plains にします。");
+            return 40; // plains
+        }
+        return id < 8 ? id : id - 1;
+    }
+
+    /** 776の成分種別を777の種別にする。777に無いものは -1（落とす。40 は分割で吸収）。 */
+    private static int mapComponentKind776To777(int kind776) {
+        if (kind776 < 0 || kind776 >= KIND_776_TO_777.length) {
+            throw new IllegalArgumentException("未知の成分種別です（776）: " + kind776);
+        }
+        return KIND_776_TO_777[kind776];
+    }
+
+    /** 777の成分種別を776の種別にする。776に無いものは -1（落とす。40・41 は統合で吸収）。 */
+    private static int mapComponentKind777To776(int kind777) {
+        if (kind777 < 0 || kind777 >= KIND_777_TO_776.length) {
+            throw new IllegalArgumentException("未知の成分種別です（777）: " + kind777);
+        }
+        return KIND_777_TO_776[kind777];
+    }
+
+    /**
+     * スロット（count＋itemId＋added／removed の成分1個ずつ）を776→777向けに
+     * 変換する。成分種別は KIND 表で、itemId は RegistryRemapper の
+     * 776⇔777合成表で付け替える。
+     */
+    public static void translateSlot776To777(Reader reader, Writer writer) {
+        int count = reader.readVarInt();
+        if (count <= 0) {
+            writer.writeVarInt(count);
+            return;
+        }
+        writer.writeVarInt(count);
+        writer.writeVarInt(RegistryRemapper.mapItem776To777(reader.readVarInt())); // itemId
+        translateSlotComponents776To777(reader, writer);
+    }
+
+    /**
+     * スロットを777→776向けに変換する。成分種別は KIND 表で、itemId は
+     * RegistryRemapper の776⇔777合成表で付け替える。
+     */
+    public static void translateSlot777To776(Reader reader, Writer writer) {
+        int count = reader.readVarInt();
+        if (count <= 0) {
+            writer.writeVarInt(count);
+            return;
+        }
+        writer.writeVarInt(count);
+        writer.writeVarInt(RegistryRemapper.mapItem777To776(reader.readVarInt())); // itemId
+        translateSlotComponents777To776(reader, writer);
+    }
+
+    /** スロットの added／removed 成分部分だけを776→777向けに変換する。swing_animation（40）は40＋41に分割し、map_color（45）と sulfur_cube_content（78）は落とす。 */
+    private static void translateSlotComponents776To777(Reader reader, Writer writer) {
+        int added = reader.readVarInt();
+        Writer kept = new Writer();
+        int keptCount = 0;
+        for (int i = 0; i < added; i++) {
+            int kind776 = reader.readVarInt();
+            if (kind776 == 40) { // swing_animation → attack_animation＋interact_animation
+                Writer component = new Writer();
+                if (!translateComponent776To777(reader, component, kind776)) {
+                    continue;
+                }
+                kept.writeVarInt(40);
+                kept.writeBytes(component.bytes());
+                kept.writeVarInt(41);
+                kept.writeBytes(component.bytes());
+                keptCount += 2;
+                continue;
+            }
+            int kind777 = mapComponentKind776To777(kind776);
+            if (kind777 < 0) {
+                if (kind776 == 45) {
+                    reader.readInt(); // map_color（色 i32。skip 連鎖では読み違えるため明示）
+                } else {
+                    skipComponentData776(reader, kind776); // sulfur_cube_content
+                }
+                continue;
+            }
+            Writer component = new Writer();
+            if (!translateComponent776To777(reader, component, kind776)) {
+                continue;
+            }
+            kept.writeVarInt(kind777);
+            kept.writeBytes(component.bytes());
+            keptCount++;
+        }
+        writer.writeVarInt(keptCount);
+        writer.writeBytes(kept.bytes());
+        int removed = reader.readVarInt();
+        Writer keptRemoved = new Writer();
+        int keptRemovedCount = 0;
+        for (int i = 0; i < removed; i++) {
+            int kind776 = reader.readVarInt();
+            if (kind776 == 40) {
+                keptRemoved.writeVarInt(40);
+                keptRemoved.writeVarInt(41);
+                keptRemovedCount += 2;
+                continue;
+            }
+            int kind777 = mapComponentKind776To777(kind776);
+            if (kind777 < 0) {
+                continue;
+            }
+            keptRemoved.writeVarInt(kind777);
+            keptRemovedCount++;
+        }
+        writer.writeVarInt(keptRemovedCount);
+        writer.writeBytes(keptRemoved.bytes());
+    }
+
+    /** スロットの added／removed 成分部分だけを777→776向けに変換する。attack／interact_animation（40・41）は swing_animation（40）に統合し、777新規種別は落とす。 */
+    private static void translateSlotComponents777To776(Reader reader, Writer writer) {
+        int added = reader.readVarInt();
+        Writer kept = new Writer();
+        int keptCount = 0;
+        Writer swing = null;
+        for (int i = 0; i < added; i++) {
+            int kind777 = reader.readVarInt();
+            if (kind777 == 40 || kind777 == 41) {
+                Writer component = new Writer();
+                if (!translateComponent777To776(reader, component, kind777)) {
+                    continue;
+                }
+                if (kind777 == 40) {
+                    swing = component; // 40 を優先
+                } else if (swing == null) {
+                    swing = component;
+                }
+                continue;
+            }
+            int kind776 = mapComponentKind777To776(kind777);
+            if (kind776 < 0) {
+                skipComponentData777(reader, kind777);
+                continue;
+            }
+            Writer component = new Writer();
+            if (!translateComponent777To776(reader, component, kind777)) {
+                continue;
+            }
+            kept.writeVarInt(kind776);
+            kept.writeBytes(component.bytes());
+            keptCount++;
+        }
+        if (swing != null) {
+            kept.writeVarInt(40);
+            kept.writeBytes(swing.bytes());
+            keptCount++;
+        }
+        writer.writeVarInt(keptCount);
+        writer.writeBytes(kept.bytes());
+        int removed = reader.readVarInt();
+        Writer keptRemoved = new Writer();
+        int keptRemovedCount = 0;
+        boolean swingRemoved = false;
+        for (int i = 0; i < removed; i++) {
+            int kind777 = reader.readVarInt();
+            if (kind777 == 40 || kind777 == 41) {
+                if (swingRemoved) {
+                    continue;
+                }
+                swingRemoved = true;
+                keptRemoved.writeVarInt(40);
+                keptRemovedCount++;
+                continue;
+            }
+            int kind776 = mapComponentKind777To776(kind777);
+            if (kind776 < 0) {
+                continue;
+            }
+            keptRemoved.writeVarInt(kind776);
+            keptRemovedCount++;
+        }
+        writer.writeVarInt(keptRemovedCount);
+        writer.writeBytes(keptRemoved.bytes());
+    }
+
+    /**
+     * 成分1個を776→777向けに変換する。種別番号は776の番号で dispatch する。
+     * 入れ子のスロット／成分種別を含むものだけ中身を変換し、それ以外は
+     * ペイロードを素通しする（中のレジストリIDは未付け替え。節冒頭参照）。
+     * 落とす場合は {@code false} を返す。
+     */
+    private static boolean translateComponent776To777(Reader reader, Writer writer, int kind776) {
+        switch (kind776) {
+            case 18 -> translateTooltipDisplay776To777(reader, writer);
+            case 25 -> translateItemStackTemplate776To777(reader, writer); // use_remainder
+            case 49, 50 -> translateSlotArray776To777(reader, writer); // bundle_contents／charged_projectiles
+            case 75 -> translateContainer776To777(reader, writer);
+            case 14, 15 -> translateItemBlockPredicates776To777(reader, writer); // can_place_on／can_break
+            case 40 -> { // swing_animation：type varint＋duration varint（分割先でも同形）
+                writer.writeVarInt(reader.readVarInt());
+                writer.writeVarInt(reader.readVarInt());
+            }
+            case 13, 42 -> copyEnchantments777(reader, writer);
+            case 16 -> copyAttributeModifiers777(reader, writer);
+            case 17 -> copyCustomModelData777(reader, writer);
+            case 23 -> copyFood777(reader, writer);
+            case 24 -> copyConsumable777(reader, writer);
+            case 28 -> copyTool777(reader, writer);
+            case 32 -> copyEquippable777(reader, writer);
+            case 33 -> copyIdSet(reader, writer); // repairable（アイテムIDは素通し）
+            case 36 -> copyItemConsumeEffectList777(reader, writer); // death_protection
+            case 37 -> copyBlocksAttacks777(reader, writer);
+            case 38 -> copyPiercingWeapon777(reader, writer);
+            case 39 -> copyKineticWeapon777(reader, writer);
+            case 56 -> copyTrim777(reader, writer);
+            case 61 -> copyInstrument777(reader, writer);
+            case 62 -> copyProvidesTrimMaterial776To775(reader, writer); // provides_trim_material（同形のため写すだけ）
+            case 64 -> copyJukeboxPlayable777(reader, writer);
+            case 65, 71 -> writer.writeString(reader.readString()); // provides_banner_patterns／note_block_sound（名前は素通し）
+            case 72 -> copyBannerPatterns777(reader, writer);
+            case 74 -> copyPotDecorations777(reader, writer);
+            case 81 -> copySoundHolder777(reader, writer); // break_sound
+            case 103 -> copyPaintingVariantHolder777(reader, writer);
+            case 44 -> writer.writeInt(reader.readInt()); // dyed_color（色 i32。skip 連鎖では読み違えるため明示）
+            case 45 -> { // map_color（777に無いため落とす。色 i32）
+                reader.readInt();
+                return false;
+            }
+            case 78 -> { // sulfur_cube_content（777に無いため落とす）
+                skipComponentData776(reader, kind776);
+                return false;
+            }
+            default -> copyComponentRaw776(reader, writer, kind776);
+        }
+        return true;
+    }
+
+    /**
+     * 成分1個を777→776向けに変換する。種別番号は777の番号で dispatch する。
+     * 入れ子のスロット／成分種別を含むものだけ中身を変換し、それ以外は
+     * ペイロードを素通しする（中のレジストリIDは未付け替え。節冒頭参照）。
+     * 落とす場合は {@code false} を返す。
+     */
+    private static boolean translateComponent777To776(Reader reader, Writer writer, int kind777) {
+        switch (kind777) {
+            case 18 -> translateTooltipDisplay777To776(reader, writer);
+            case 25 -> translateItemStackTemplate777To776(reader, writer); // use_remainder
+            case 51, 52 -> translateSlotArray777To776(reader, writer); // bundle_contents／charged_projectiles
+            case 77 -> translateContainer777To776(reader, writer);
+            case 14, 15 -> translateItemBlockPredicates777To776(reader, writer); // can_place_on／can_break
+            case 40, 41 -> { // attack／interact_animation：type varint＋duration varint
+                writer.writeVarInt(reader.readVarInt());
+                writer.writeVarInt(reader.readVarInt());
+            }
+            case 13, 45 -> copyEnchantments777(reader, writer);
+            case 16 -> copyAttributeModifiers777(reader, writer);
+            case 17 -> copyCustomModelData777(reader, writer);
+            case 23 -> copyFood777(reader, writer);
+            case 24 -> copyConsumable777(reader, writer);
+            case 28 -> copyTool777(reader, writer);
+            case 32 -> copyEquippable777(reader, writer);
+            case 33 -> copyIdSet(reader, writer); // repairable
+            case 36 -> copyItemConsumeEffectList777(reader, writer); // death_protection
+            case 37 -> copyBlocksAttacks777(reader, writer);
+            case 38 -> copyPiercingWeapon777(reader, writer);
+            case 39 -> copyKineticWeapon777(reader, writer);
+            case 58 -> copyTrim777(reader, writer);
+            case 63 -> copyInstrument777(reader, writer);
+            case 64 -> copyProvidesTrimMaterial776To775(reader, writer); // provides_trim_material（同形）
+            case 66 -> copyJukeboxPlayable777(reader, writer);
+            case 67, 73 -> writer.writeString(reader.readString()); // provides_banner_patterns／note_block_sound
+            case 74 -> copyBannerPatterns777(reader, writer);
+            case 76 -> copyPotDecorations777(reader, writer);
+            case 83 -> copySoundHolder777(reader, writer); // break_sound
+            case 109 -> copyPaintingVariantHolder777(reader, writer);
+            case 47 -> writer.writeInt(reader.readInt()); // dyed_color（色 i32。skip 連鎖では読み違えるため明示）
+            default -> {
+                if (mapComponentKind777To776(kind777) < 0) {
+                    skipComponentData777(reader, kind777); // 777新規種別
+                    return false;
+                }
+                copyComponentOpaque777(reader, writer, kind777);
+            }
+        }
+        return true;
+    }
+
+    /** tooltip_display（776→777）。hiddenComponents の種別番号は KIND 表で付け替える（swing_animation は40＋41、落ちる種別は除く）。 */
+    private static void translateTooltipDisplay776To777(Reader reader, Writer writer) {
+        writer.writeBoolean(reader.readBoolean()); // hideTooltip
+        int hidden = reader.readVarInt();
+        Writer kept = new Writer();
+        int keptCount = 0;
+        for (int i = 0; i < hidden; i++) {
+            int kind776 = reader.readVarInt();
+            if (kind776 == 40) {
+                kept.writeVarInt(40);
+                kept.writeVarInt(41);
+                keptCount += 2;
+                continue;
+            }
+            int kind777 = mapComponentKind776To777(kind776);
+            if (kind777 < 0) {
+                continue;
+            }
+            kept.writeVarInt(kind777);
+            keptCount++;
+        }
+        writer.writeVarInt(keptCount);
+        writer.writeBytes(kept.bytes());
+    }
+
+    /** tooltip_display（777→776）。hiddenComponents の種別番号は KIND 表で付け替える（40・41 は40に統合）。 */
+    private static void translateTooltipDisplay777To776(Reader reader, Writer writer) {
+        writer.writeBoolean(reader.readBoolean()); // hideTooltip
+        int hidden = reader.readVarInt();
+        Writer kept = new Writer();
+        int keptCount = 0;
+        boolean swingHidden = false;
+        for (int i = 0; i < hidden; i++) {
+            int kind777 = reader.readVarInt();
+            if (kind777 == 40 || kind777 == 41) {
+                if (swingHidden) {
+                    continue;
+                }
+                swingHidden = true;
+                kept.writeVarInt(40);
+                keptCount++;
+                continue;
+            }
+            int kind776 = mapComponentKind777To776(kind777);
+            if (kind776 < 0) {
+                continue;
+            }
+            kept.writeVarInt(kind776);
+            keptCount++;
+        }
+        writer.writeVarInt(keptCount);
+        writer.writeBytes(kept.bytes());
+    }
+
+    /** ItemStackTemplate 1個を776→777向けに変換する。itemId は合成表で、成分は KIND 表で付け替える。 */
+    private static void translateItemStackTemplate776To777(Reader reader, Writer writer) {
+        writer.writeVarInt(RegistryRemapper.mapItem776To777(reader.readVarInt())); // itemId
+        writer.writeVarInt(reader.readVarInt()); // count
+        translateSlotComponents776To777(reader, writer);
+    }
+
+    /** ItemStackTemplate 1個を777→776向けに変換する。itemId は合成表で付け替える。 */
+    private static void translateItemStackTemplate777To776(Reader reader, Writer writer) {
+        writer.writeVarInt(RegistryRemapper.mapItem777To776(reader.readVarInt())); // itemId
+        writer.writeVarInt(reader.readVarInt()); // count
+        translateSlotComponents777To776(reader, writer);
+    }
+
+    /** スロットの配列（ItemStackTemplate の列）を776→777向けに変換する。 */
+    private static void translateSlotArray776To777(Reader reader, Writer writer) {
+        int count = reader.readVarInt();
+        writer.writeVarInt(count);
+        for (int i = 0; i < count; i++) {
+            translateItemStackTemplate776To777(reader, writer);
+        }
+    }
+
+    /** スロットの配列（ItemStackTemplate の列）を777→776向けに変換する。 */
+    private static void translateSlotArray777To776(Reader reader, Writer writer) {
+        int count = reader.readVarInt();
+        writer.writeVarInt(count);
+        for (int i = 0; i < count; i++) {
+            translateItemStackTemplate777To776(reader, writer);
+        }
+    }
+
+    /** container（776→777）。option 付き ItemStackTemplate の列。 */
+    private static void translateContainer776To777(Reader reader, Writer writer) {
+        int count = reader.readVarInt();
+        writer.writeVarInt(count);
+        for (int i = 0; i < count; i++) {
+            boolean present = reader.readBoolean();
+            writer.writeBoolean(present);
+            if (present) {
+                translateItemStackTemplate776To777(reader, writer);
+            }
+        }
+    }
+
+    /** container（777→776）。option 付き ItemStackTemplate の列。 */
+    private static void translateContainer777To776(Reader reader, Writer writer) {
+        int count = reader.readVarInt();
+        writer.writeVarInt(count);
+        for (int i = 0; i < count; i++) {
+            boolean present = reader.readBoolean();
+            writer.writeBoolean(present);
+            if (present) {
+                translateItemStackTemplate777To776(reader, writer);
+            }
+        }
+    }
+
+    /** can_place_on／can_break（776→777）。述語の列で、末尾の DataComponentMatchers の種別だけ付け替える。ブロックIDは素通し（未確認）。 */
+    private static void translateItemBlockPredicates776To777(Reader reader, Writer writer) {
+        int count = reader.readVarInt();
+        writer.writeVarInt(count);
+        for (int i = 0; i < count; i++) {
+            translateItemBlockPredicate776To777(reader, writer);
+        }
+    }
+
+    /** can_place_on／can_break（777→776）。ブロックIDは素通し（未確認）。 */
+    private static void translateItemBlockPredicates777To776(Reader reader, Writer writer) {
+        int count = reader.readVarInt();
+        writer.writeVarInt(count);
+        for (int i = 0; i < count; i++) {
+            translateItemBlockPredicate777To776(reader, writer);
+        }
+    }
+
+    /** ItemBlockPredicate 1個を776→777向けに変換する。IDSet のブロックIDは素通し（未確認）。 */
+    private static void translateItemBlockPredicate776To777(Reader reader, Writer writer) {
+        if (reader.readBoolean()) {
+            writer.writeBoolean(true);
+            copyIdSet(reader, writer); // ブロックIDは素通し（未確認）
+        } else {
+            writer.writeBoolean(false);
+        }
+        copyBlockPredicateProperties(reader, writer);
+        writer.writeAnonymousNbt(reader.readAnonymousNbt().tag()); // nbt
+        translateDataComponentMatchers776To777(reader, writer);
+    }
+
+    /** ItemBlockPredicate 1個を777→776向けに変換する。IDSet のブロックIDは素通し（未確認）。 */
+    private static void translateItemBlockPredicate777To776(Reader reader, Writer writer) {
+        if (reader.readBoolean()) {
+            writer.writeBoolean(true);
+            copyIdSet(reader, writer); // ブロックIDは素通し（未確認）
+        } else {
+            writer.writeBoolean(false);
+        }
+        copyBlockPredicateProperties(reader, writer);
+        writer.writeAnonymousNbt(reader.readAnonymousNbt().tag()); // nbt
+        translateDataComponentMatchers777To776(reader, writer);
+    }
+
+    /** ItemBlockPredicate の properties 部分（option＋列）をそのまま写す。 */
+    private static void copyBlockPredicateProperties(Reader reader, Writer writer) {
+        if (!reader.readBoolean()) {
+            writer.writeBoolean(false);
+            return;
+        }
+        writer.writeBoolean(true);
+        int count = reader.readVarInt();
+        writer.writeVarInt(count);
+        for (int i = 0; i < count; i++) {
+            writer.writeString(reader.readString()); // name
+            boolean exact = reader.readBoolean();
+            writer.writeBoolean(exact);
+            if (exact) {
+                writer.writeString(reader.readString());
+            } else {
+                writer.writeString(reader.readString());
+                writer.writeString(reader.readString());
+            }
+        }
+    }
+
+    /** DataComponentMatchers（776→777）。exact は成分の列、partial は種別の列。swing_animation は分割する。 */
+    private static void translateDataComponentMatchers776To777(Reader reader, Writer writer) {
+        int exact = reader.readVarInt();
+        Writer kept = new Writer();
+        int keptCount = 0;
+        for (int i = 0; i < exact; i++) {
+            int kind776 = reader.readVarInt();
+            Writer component = new Writer();
+            if (!translateComponent776To777(reader, component, kind776)) {
+                continue;
+            }
+            if (kind776 == 40) {
+                kept.writeVarInt(40);
+                kept.writeBytes(component.bytes());
+                kept.writeVarInt(41);
+                kept.writeBytes(component.bytes());
+                keptCount += 2;
+                continue;
+            }
+            kept.writeVarInt(mapComponentKind776To777(kind776));
+            kept.writeBytes(component.bytes());
+            keptCount++;
+        }
+        writer.writeVarInt(keptCount);
+        writer.writeBytes(kept.bytes());
+        int partial = reader.readVarInt();
+        Writer keptPartial = new Writer();
+        int keptPartialCount = 0;
+        for (int i = 0; i < partial; i++) {
+            int kind776 = reader.readVarInt();
+            if (kind776 == 40) {
+                keptPartial.writeVarInt(40);
+                keptPartial.writeVarInt(41);
+                keptPartialCount += 2;
+                continue;
+            }
+            int kind777 = mapComponentKind776To777(kind776);
+            if (kind777 < 0) {
+                continue;
+            }
+            keptPartial.writeVarInt(kind777);
+            keptPartialCount++;
+        }
+        writer.writeVarInt(keptPartialCount);
+        writer.writeBytes(keptPartial.bytes());
+    }
+
+    /** DataComponentMatchers（777→776）。exact は成分の列、partial は種別の列。40・41 は統合する。 */
+    private static void translateDataComponentMatchers777To776(Reader reader, Writer writer) {
+        int exact = reader.readVarInt();
+        Writer kept = new Writer();
+        int keptCount = 0;
+        Writer swing = null;
+        for (int i = 0; i < exact; i++) {
+            int kind777 = reader.readVarInt();
+            Writer component = new Writer();
+            if (!translateComponent777To776(reader, component, kind777)) {
+                continue;
+            }
+            if (kind777 == 40 || kind777 == 41) {
+                if (kind777 == 40) {
+                    swing = component;
+                } else if (swing == null) {
+                    swing = component;
+                }
+                continue;
+            }
+            kept.writeVarInt(mapComponentKind777To776(kind777));
+            kept.writeBytes(component.bytes());
+            keptCount++;
+        }
+        if (swing != null) {
+            kept.writeVarInt(40);
+            kept.writeBytes(swing.bytes());
+            keptCount++;
+        }
+        writer.writeVarInt(keptCount);
+        writer.writeBytes(kept.bytes());
+        int partial = reader.readVarInt();
+        Writer keptPartial = new Writer();
+        int keptPartialCount = 0;
+        boolean swingPartial = false;
+        for (int i = 0; i < partial; i++) {
+            int kind777 = reader.readVarInt();
+            if (kind777 == 40 || kind777 == 41) {
+                if (swingPartial) {
+                    continue;
+                }
+                swingPartial = true;
+                keptPartial.writeVarInt(40);
+                keptPartialCount++;
+                continue;
+            }
+            int kind776 = mapComponentKind777To776(kind777);
+            if (kind776 < 0) {
+                continue;
+            }
+            keptPartial.writeVarInt(kind776);
+            keptPartialCount++;
+        }
+        writer.writeVarInt(keptPartialCount);
+        writer.writeBytes(keptPartial.bytes());
+    }
+
+    /** 取引の入力（ItemCost）1個を776→777向けに変換する。itemId は素通し（未確認）。 */
+    public static void translateItemCost776To777(Reader reader, Writer writer) {
+        writer.writeVarInt(reader.readVarInt()); // itemId（素通し。未確認）
+        writer.writeVarInt(reader.readVarInt()); // count
+        translateComponentList776To777(reader, writer);
+    }
+
+    /** 取引の入力（ItemCost）1個を777→776向けに変換する。itemId は素通し（未確認）。 */
+    public static void translateItemCost777To776(Reader reader, Writer writer) {
+        writer.writeVarInt(reader.readVarInt()); // itemId（素通し。未確認）
+        writer.writeVarInt(reader.readVarInt()); // count
+        translateComponentList777To776(reader, writer);
+    }
+
+    /** 成分の列（個数 VarInt＋成分1個ずつ）を776→777向けに変換する。 */
+    private static void translateComponentList776To777(Reader reader, Writer writer) {
+        int added = reader.readVarInt();
+        Writer kept = new Writer();
+        int keptCount = 0;
+        for (int i = 0; i < added; i++) {
+            int kind776 = reader.readVarInt();
+            if (kind776 == 40) {
+                Writer component = new Writer();
+                if (!translateComponent776To777(reader, component, kind776)) {
+                    continue;
+                }
+                kept.writeVarInt(40);
+                kept.writeBytes(component.bytes());
+                kept.writeVarInt(41);
+                kept.writeBytes(component.bytes());
+                keptCount += 2;
+                continue;
+            }
+            int kind777 = mapComponentKind776To777(kind776);
+            if (kind777 < 0) {
+                if (kind776 == 45) {
+                    reader.readInt(); // map_color（色 i32）
+                } else {
+                    skipComponentData776(reader, kind776);
+                }
+                continue;
+            }
+            Writer component = new Writer();
+            if (!translateComponent776To777(reader, component, kind776)) {
+                continue;
+            }
+            kept.writeVarInt(kind777);
+            kept.writeBytes(component.bytes());
+            keptCount++;
+        }
+        writer.writeVarInt(keptCount);
+        writer.writeBytes(kept.bytes());
+    }
+
+    /** 成分の列（個数 VarInt＋成分1個ずつ）を777→776向けに変換する。 */
+    private static void translateComponentList777To776(Reader reader, Writer writer) {
+        int added = reader.readVarInt();
+        Writer kept = new Writer();
+        int keptCount = 0;
+        Writer swing = null;
+        for (int i = 0; i < added; i++) {
+            int kind777 = reader.readVarInt();
+            if (kind777 == 40 || kind777 == 41) {
+                Writer component = new Writer();
+                if (!translateComponent777To776(reader, component, kind777)) {
+                    continue;
+                }
+                if (kind777 == 40) {
+                    swing = component;
+                } else if (swing == null) {
+                    swing = component;
+                }
+                continue;
+            }
+            int kind776 = mapComponentKind777To776(kind777);
+            if (kind776 < 0) {
+                skipComponentData777(reader, kind777);
+                continue;
+            }
+            Writer component = new Writer();
+            if (!translateComponent777To776(reader, component, kind777)) {
+                continue;
+            }
+            kept.writeVarInt(kind776);
+            kept.writeBytes(component.bytes());
+            keptCount++;
+        }
+        if (swing != null) {
+            kept.writeVarInt(40);
+            kept.writeBytes(swing.bytes());
+            keptCount++;
+        }
+        writer.writeVarInt(keptCount);
+        writer.writeBytes(kept.bytes());
+    }
+
+    /** 任意の ItemCost を776→777向けに変換する。 */
+    public static void translateOptionalItemCost776To777(Reader reader, Writer writer) {
+        boolean present = reader.readBoolean();
+        writer.writeBoolean(present);
+        if (present) {
+            translateItemCost776To777(reader, writer);
+        }
+    }
+
+    /** 任意の ItemCost を777→776向けに変換する。 */
+    public static void translateOptionalItemCost777To776(Reader reader, Writer writer) {
+        boolean present = reader.readBoolean();
+        writer.writeBoolean(present);
+        if (present) {
+            translateItemCost777To776(reader, writer);
+        }
+    }
+
+    /** スロット1個を読み飛ばす（777形式）。 */
+    private static void skipSlot777(Reader reader) {
+        int count = reader.readVarInt();
+        if (count <= 0) {
+            return;
+        }
+        reader.readVarInt(); // itemId
+        int added = reader.readVarInt();
+        for (int i = 0; i < added; i++) {
+            int kind = reader.readVarInt();
+            skipComponentData777(reader, kind);
+        }
+        int removed = reader.readVarInt();
+        for (int i = 0; i < removed; i++) {
+            reader.readVarInt();
+        }
+    }
+
+    /** ItemStackTemplate 1個分を読み飛ばす（777形式）。 */
+    private static void skipItemStackTemplate777(Reader reader) {
+        reader.readVarInt(); // itemId
+        reader.readVarInt(); // itemCount
+        int added = reader.readVarInt();
+        for (int i = 0; i < added; i++) {
+            int kind = reader.readVarInt();
+            skipComponentData777(reader, kind);
+        }
+        int removed = reader.readVarInt();
+        for (int i = 0; i < removed; i++) {
+            reader.readVarInt();
+        }
+    }
+
+    /**
+     * 成分1個の中身を読み飛ばす（777形式）。jar版 skipComponentData777 の移植。
+     * 777新規種別（40・41・43・44・80・84〜87・117〜121）の形式も含む。
+     * 直書きの block_transformer（43 で Holder が0）は読み飛ばせないため例外。
+     */
+    private static void skipComponentData777(Reader reader, int kind777) {
+        switch (kind777) {
+            case 4 -> { } // unbreakable（void）
+            case 18 -> { // tooltip_display
+                reader.readBoolean(); // hideTooltip
+                int hidden = reader.readVarInt();
+                for (int i = 0; i < hidden; i++) {
+                    reader.readVarInt();
+                }
+            }
+            case 19 -> reader.readVarInt(); // repair_cost
+            case 21 -> reader.readBoolean(); // enchantment_glint_override
+            case 29 -> { // weapon
+                reader.readVarInt();
+                reader.readFloat();
+            }
+            case 37 -> skipBlocksAttacks776(reader); // blocks_attacks（776と同形）
+            case 54 -> reader.readFloat(); // potion_duration_scale
+            case 64 -> skipProvidesTrimMaterial776(reader); // provides_trim_material（776と同形）
+            case 67 -> reader.readString(); // provides_banner_patterns
+            case 83 -> ExtraPlayTranslator.skipSoundHolder(reader); // break_sound
+            case 104, 105, 106, 117 -> { // chicken／zombie_nautilus variant 等（Holder：0 なら文字列）
+                if (reader.readVarInt() == 0) {
+                    reader.readString();
+                }
+            }
+            case 109 -> skipPaintingVariantHolder776(reader); // painting/variant（776と同形）
+            case 42, 46, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100,
+                    101, 102, 103, 107, 108, 110, 111, 112, 113, 114, 115, 116 ->
+                    reader.readVarInt(); // 各種 variant／collar／color／dye／sound_variant
+            case 5 -> { // use_effects
+                reader.readBoolean();
+                reader.readBoolean();
+                reader.readFloat();
+            }
+            case 7 -> reader.readFloat(); // minimum_attack_charge
+            case 8 -> { // damage_type
+                if (reader.readBoolean()) {
+                    if (reader.readVarInt() == 0) {
+                        reader.readString(); // msgId
+                        reader.readVarInt(); // scaling
+                        reader.readFloat(); // exhaustion
+                        reader.readVarInt(); // effects
+                        reader.readVarInt(); // deathMessageType
+                    }
+                } else {
+                    reader.readString();
+                }
+            }
+            case 30 -> { // attack_range：f32×6
+                for (int i = 0; i < 6; i++) {
+                    reader.readFloat();
+                }
+            }
+            case 38 -> { // piercing_weapon
+                reader.readBoolean();
+                reader.readBoolean();
+                if (reader.readBoolean()) {
+                    ExtraPlayTranslator.skipSoundHolder(reader);
+                }
+                if (reader.readBoolean()) {
+                    ExtraPlayTranslator.skipSoundHolder(reader);
+                }
+            }
+            case 39 -> { // kinetic_weapon
+                reader.readVarInt();
+                reader.readVarInt();
+                for (int i = 0; i < 3; i++) {
+                    if (reader.readBoolean()) {
+                        reader.readVarInt();
+                        reader.readFloat();
+                        reader.readFloat();
+                    }
+                }
+                reader.readFloat();
+                reader.readFloat();
+                if (reader.readBoolean()) {
+                    ExtraPlayTranslator.skipSoundHolder(reader);
+                }
+                if (reader.readBoolean()) {
+                    ExtraPlayTranslator.skipSoundHolder(reader);
+                }
+            }
+            case 40, 41 -> { // attack／interact_animation：type＋duration
+                reader.readVarInt();
+                reader.readVarInt();
+            }
+            case 43 -> { // block_transformer（Holder。直書きは読み飛ばせない）
+                if (reader.readVarInt() == 0) {
+                    throw new IllegalArgumentException(
+                            "直書きの block_transformer は読み飛ばせません。");
+                }
+            }
+            case 44 -> reader.readVarInt();
+            case 47 -> reader.readInt(); // dyed_color（色 i32。776への委譲では読み違えるため明示）
+            case 13, 45 -> copyEnchantments777(reader, new Writer());
+            case 16 -> copyAttributeModifiers777(reader, new Writer());
+            case 17 -> copyCustomModelData777(reader, new Writer());
+            case 23 -> copyFood777(reader, new Writer());
+            case 24 -> copyConsumable777(reader, new Writer());
+            case 28 -> copyTool777(reader, new Writer());
+            case 32 -> copyEquippable777(reader, new Writer());
+            case 33 -> copyIdSet(reader, new Writer()); // repairable
+            case 36 -> copyItemConsumeEffectList777(reader, new Writer()); // death_protection
+            case 58 -> copyTrim777(reader, new Writer());
+            case 63 -> copyInstrument777(reader, new Writer());
+            case 66 -> copyJukeboxPlayable777(reader, new Writer());
+            case 74 -> copyBannerPatterns777(reader, new Writer());
+            case 76 -> copyPotDecorations777(reader, new Writer());
+            case 80 -> skipItemStackTemplate777(reader);
+            case 84 -> skipResolvableInt777(reader);
+            case 85, 86 -> {
+                skipResolvableInt777(reader);
+                skipResolvableFloat777(reader);
+            }
+            case 87 -> {
+                skipIdSet(reader);
+                reader.readFloat();
+            }
+            case 118, 119 -> {
+                for (int i = 0; i < 8; i++) {
+                    reader.readAnonymousNbt();
+                }
+                reader.readVarInt();
+                reader.readBoolean();
+            }
+            case 120 -> { } // void
+            case 121 -> reader.readVarInt();
+            case 25 -> skipItemStackTemplate777(reader); // use_remainder
+            case 51, 52 -> { // bundle_contents／charged_projectiles
+                int count = reader.readVarInt();
+                for (int i = 0; i < count; i++) {
+                    skipItemStackTemplate777(reader);
+                }
+            }
+            case 77 -> { // container
+                int count = reader.readVarInt();
+                for (int i = 0; i < count; i++) {
+                    if (reader.readBoolean()) {
+                        skipItemStackTemplate777(reader);
+                    }
+                }
+            }
+            default -> {
+                int kind776 = mapComponentKind777To776(kind777);
+                if (kind776 < 0) {
+                    throw new IllegalArgumentException(
+                            "未知の成分種別です（777）: " + kind777);
+                }
+                skipComponentData776(reader, kind776);
+            }
+        }
+    }
+
+    /** ResolvableInt（777新規成分用。bool＋i32／文字列）を読み飛ばす。 */
+    private static void skipResolvableInt777(Reader reader) {
+        if (reader.readBoolean()) {
+            reader.readInt();
+        } else {
+            reader.readString();
+        }
+    }
+
+    /** ResolvableFloat（777新規成分用。bool＋f32／文字列）を読み飛ばす。 */
+    private static void skipResolvableFloat777(Reader reader) {
+        if (reader.readBoolean()) {
+            reader.readFloat();
+        } else {
+            reader.readString();
+        }
+    }
+
+    /**
+     * 成分1個の中身だけを写す（777形式。翻訳不要な成分用）。
+     * skipComponentData777 で長さを測って生バイトを写すため、
+     * 中のレジストリIDは付け替えない（素通し。節冒頭参照）。
+     */
+    private static void copyComponentOpaque777(Reader reader, Writer writer, int kind777) {
+        int start = reader.position();
+        skipComponentData777(reader, kind777);
+        int length = reader.position() - start;
+        reader.rewind(start);
+        writer.writeBytes(reader.readBytes(length));
+    }
+
+
+    /**
+     * 成分1個の中身だけを写す（776形式。翻訳不要な成分用）。
+     * skipComponentData776 で長さを測って生バイトを写すため、
+     * 中のレジストリIDは付け替えない（素通し。節冒頭参照）。
+     * copyComponentOpaque776 は775新規種別（sound_variant 等）で
+     * 774への委譲ができないため、ここでは使わない。
+     */
+    private static void copyComponentRaw776(Reader reader, Writer writer, int kind776) {
+        int start = reader.position();
+        skipComponentData776(reader, kind776);
+        int length = reader.position() - start;
+        reader.rewind(start);
+        writer.writeBytes(reader.readBytes(length));
+    }
+
+
+    // 以下は776・777で同形とみなす成分ペイロードの素通しコピー。
+    // skip 連鎖（776→775→774…）は形式が変わった成分（enchantments・
+    // dyed_color・jukebox_playable 等）を読み違えるため、main の
+    // 776→775 dispatch で明示されている種別はここで明示的に写す。
+    // 中のレジストリIDは付け替えない（素通し。節冒頭参照）。
+
+    /** enchantments／stored_enchantments を写す（件数＋id／level の列）。 */
+    private static void copyEnchantments777(Reader reader, Writer writer) {
+        int count = reader.readVarInt();
+        writer.writeVarInt(count);
+        for (int i = 0; i < count; i++) {
+            writer.writeVarInt(reader.readVarInt()); // id（素通し）
+            writer.writeVarInt(reader.readVarInt()); // level
+        }
+    }
+
+    /** attribute_modifiers を写す。 */
+    private static void copyAttributeModifiers777(Reader reader, Writer writer) {
+        int count = reader.readVarInt();
+        writer.writeVarInt(count);
+        for (int i = 0; i < count; i++) {
+            writer.writeVarInt(reader.readVarInt()); // attrId（素通し）
+            writer.writeString(reader.readString());
+            writer.writeDouble(reader.readDouble());
+            writer.writeVarInt(reader.readVarInt()); // operation
+            writer.writeVarInt(reader.readVarInt()); // slot
+        }
+    }
+
+    /** custom_model_data を写す（floats／flags／strings／colors の4配列）。 */
+    private static void copyCustomModelData777(Reader reader, Writer writer) {
+        int floatCount = reader.readVarInt();
+        writer.writeVarInt(floatCount);
+        for (int i = 0; i < floatCount; i++) {
+            writer.writeFloat(reader.readFloat());
+        }
+        int flagCount = reader.readVarInt();
+        writer.writeVarInt(flagCount);
+        for (int i = 0; i < flagCount; i++) {
+            writer.writeBoolean(reader.readBoolean());
+        }
+        int stringCount = reader.readVarInt();
+        writer.writeVarInt(stringCount);
+        for (int i = 0; i < stringCount; i++) {
+            writer.writeString(reader.readString());
+        }
+        int colorCount = reader.readVarInt();
+        writer.writeVarInt(colorCount);
+        for (int i = 0; i < colorCount; i++) {
+            writer.writeInt(reader.readInt());
+        }
+    }
+
+    /** food を写す。 */
+    private static void copyFood777(Reader reader, Writer writer) {
+        writer.writeVarInt(reader.readVarInt()); // nutrition
+        writer.writeFloat(reader.readFloat()); // saturationModifier
+        writer.writeBoolean(reader.readBoolean()); // canAlwaysEat
+    }
+
+    /** 音の Holder（registryEntryHolder）を写す。音ID・名前は素通し。 */
+    private static void copySoundHolder777(Reader reader, Writer writer) {
+        int holder = reader.readVarInt();
+        writer.writeVarInt(holder);
+        if (holder == 0) {
+            writer.writeString(reader.readString());
+            boolean hasRange = reader.readBoolean();
+            writer.writeBoolean(hasRange);
+            if (hasRange) {
+                writer.writeFloat(reader.readFloat());
+            }
+        }
+    }
+
+    /** consumable を写す。 */
+    private static void copyConsumable777(Reader reader, Writer writer) {
+        writer.writeFloat(reader.readFloat()); // consumeSeconds
+        writer.writeVarInt(reader.readVarInt()); // animation
+        copySoundHolder777(reader, writer);
+        writer.writeBoolean(reader.readBoolean()); // hasParticles
+        copyItemConsumeEffectList777(reader, writer);
+    }
+
+    /** ItemConsumeEffect の配列を写す。 */
+    private static void copyItemConsumeEffectList777(Reader reader, Writer writer) {
+        int count = reader.readVarInt();
+        writer.writeVarInt(count);
+        for (int i = 0; i < count; i++) {
+            copyItemConsumeEffect777(reader, writer);
+        }
+    }
+
+    /** ItemConsumeEffect 1個を写す。 */
+    private static void copyItemConsumeEffect777(Reader reader, Writer writer) {
+        int type = reader.readVarInt();
+        writer.writeVarInt(type);
+        switch (type) {
+            case 0 -> { // apply_effects
+                int count = reader.readVarInt();
+                writer.writeVarInt(count);
+                for (int i = 0; i < count; i++) {
+                    writer.writeVarInt(reader.readVarInt()); // effect id（素通し）
+                    copyEffectDetail777(reader, writer);
+                }
+                writer.writeFloat(reader.readFloat()); // probability
+            }
+            case 1 -> copyIdSet(reader, writer); // remove_effects
+            case 2 -> { } // clear_all_effects
+            case 3 -> writer.writeFloat(reader.readFloat()); // teleport_randomly
+            case 4 -> copySoundHolder777(reader, writer); // play_sound
+            default -> throw new IllegalArgumentException(
+                    "未知の ItemConsumeEffect です: " + type);
+        }
+    }
+
+    /** ItemEffectDetail 1個を写す（隠しエフェクトは再帰）。 */
+    private static void copyEffectDetail777(Reader reader, Writer writer) {
+        writer.writeVarInt(reader.readVarInt()); // amplifier
+        writer.writeVarInt(reader.readVarInt()); // duration
+        writer.writeBoolean(reader.readBoolean()); // ambient
+        writer.writeBoolean(reader.readBoolean()); // showParticles
+        writer.writeBoolean(reader.readBoolean()); // showIcon
+        boolean hasHidden = reader.readBoolean();
+        writer.writeBoolean(hasHidden);
+        if (hasHidden) {
+            copyEffectDetail777(reader, writer);
+        }
+    }
+
+    /** tool を写す。ルールの中のブロックIDは素通し。 */
+    private static void copyTool777(Reader reader, Writer writer) {
+        int ruleCount = reader.readVarInt();
+        writer.writeVarInt(ruleCount);
+        for (int i = 0; i < ruleCount; i++) {
+            copyIdSet(reader, writer);
+            boolean hasSpeed = reader.readBoolean();
+            writer.writeBoolean(hasSpeed);
+            if (hasSpeed) {
+                writer.writeFloat(reader.readFloat());
+            }
+            boolean hasCorrect = reader.readBoolean();
+            writer.writeBoolean(hasCorrect);
+            if (hasCorrect) {
+                writer.writeBoolean(reader.readBoolean());
+            }
+        }
+        writer.writeFloat(reader.readFloat()); // defaultMiningSpeed
+        writer.writeVarInt(reader.readVarInt()); // damagePerBlock
+        writer.writeBoolean(reader.readBoolean()); // canDestroyBlocksInCreative
+    }
+
+    /** equippable を写す。装備音・対象エンティティは素通し。 */
+    private static void copyEquippable777(Reader reader, Writer writer) {
+        writer.writeVarInt(reader.readVarInt()); // slot
+        copySoundHolder777(reader, writer);
+        copyOptionalString777(reader, writer); // model
+        copyOptionalString777(reader, writer); // cameraOverlay
+        boolean hasAllowed = reader.readBoolean();
+        writer.writeBoolean(hasAllowed);
+        if (hasAllowed) {
+            copyIdSet(reader, writer); // allowedEntities（素通し）
+        }
+        writer.writeBoolean(reader.readBoolean()); // dispensable
+        writer.writeBoolean(reader.readBoolean()); // swappable
+        writer.writeBoolean(reader.readBoolean()); // damageable
+    }
+
+    /** option 文字列を写す。 */
+    private static void copyOptionalString777(Reader reader, Writer writer) {
+        boolean present = reader.readBoolean();
+        writer.writeBoolean(present);
+        if (present) {
+            writer.writeString(reader.readString());
+        }
+    }
+
+    /** blocks_attacks を写す。中の音の Holder は素通し。 */
+    private static void copyBlocksAttacks777(Reader reader, Writer writer) {
+        writer.writeFloat(reader.readFloat()); // blockDelaySeconds
+        writer.writeFloat(reader.readFloat()); // disableCooldownScale
+        int reductions = reader.readVarInt();
+        writer.writeVarInt(reductions);
+        for (int i = 0; i < reductions; i++) {
+            writer.writeFloat(reader.readFloat()); // horizontalBlockingAngle
+            boolean hasType = reader.readBoolean();
+            writer.writeBoolean(hasType);
+            if (hasType) {
+                copyIdSet(reader, writer);
+            }
+            writer.writeFloat(reader.readFloat()); // base
+            writer.writeFloat(reader.readFloat()); // factor
+        }
+        writer.writeFloat(reader.readFloat()); // itemDamage.threshold
+        writer.writeFloat(reader.readFloat()); // itemDamage.base
+        writer.writeFloat(reader.readFloat()); // itemDamage.factor
+        copyOptionalString777(reader, writer); // bypassedBy
+        copyOptionalSoundHolder777(reader, writer); // blockSound
+        copyOptionalSoundHolder777(reader, writer); // disableSound
+    }
+
+    /** option 音 Holder を写す。 */
+    private static void copyOptionalSoundHolder777(Reader reader, Writer writer) {
+        boolean present = reader.readBoolean();
+        writer.writeBoolean(present);
+        if (present) {
+            copySoundHolder777(reader, writer);
+        }
+    }
+
+    /** trim を写す（材料・型の Holder。IDは素通し）。 */
+    private static void copyTrim777(Reader reader, Writer writer) {
+        int material = reader.readVarInt();
+        writer.writeVarInt(material);
+        if (material == 0) {
+            writer.writeString(reader.readString()); // assetBase
+            int count = reader.readVarInt();
+            writer.writeVarInt(count);
+            for (int i = 0; i < count; i++) {
+                writer.writeString(reader.readString());
+                writer.writeString(reader.readString());
+            }
+            copyOptionalAnonymousNbt(reader, writer); // description
+        }
+        int pattern = reader.readVarInt();
+        writer.writeVarInt(pattern);
+        if (pattern == 0) {
+            writer.writeString(reader.readString()); // assetId
+            copyOptionalAnonymousNbt(reader, writer);
+            writer.writeBoolean(reader.readBoolean()); // decal
+        }
+    }
+
+    /** instrument を写す。 */
+    private static void copyInstrument777(Reader reader, Writer writer) {
+        boolean hasHolder = reader.readBoolean();
+        writer.writeBoolean(hasHolder);
+        if (!hasHolder) {
+            writer.writeString(reader.readString()); // 楽器名
+            return;
+        }
+        int holder = reader.readVarInt();
+        writer.writeVarInt(holder);
+        if (holder != 0) {
+            return;
+        }
+        copySoundHolder777(reader, writer);
+        writer.writeFloat(reader.readFloat()); // useDuration
+        writer.writeFloat(reader.readFloat()); // range
+        copyOptionalAnonymousNbt(reader, writer);
+    }
+
+    /** jukebox_playable を写す。曲ID・音は素通し（776・777で同一の22曲）。 */
+    private static void copyJukeboxPlayable777(Reader reader, Writer writer) {
+        boolean hasHolder = reader.readBoolean();
+        writer.writeBoolean(hasHolder);
+        if (hasHolder) {
+            int holder = reader.readVarInt();
+            writer.writeVarInt(holder);
+            if (holder == 0) {
+                copySoundHolder777(reader, writer);
+                writer.writeAnonymousNbt(reader.readAnonymousNbt().tag()); // description
+                writer.writeFloat(reader.readFloat()); // lengthInSeconds
+                writer.writeVarInt(reader.readVarInt()); // comparatorOutput
+            }
+        } else {
+            writer.writeString(reader.readString()); // song name
+        }
+        writer.writeBoolean(reader.readBoolean()); // showInTooltip
+    }
+
+    /** banner_patterns を写す。パターンIDは素通し。 */
+    private static void copyBannerPatterns777(Reader reader, Writer writer) {
+        int count = reader.readVarInt();
+        writer.writeVarInt(count);
+        for (int i = 0; i < count; i++) {
+            int holder = reader.readVarInt();
+            writer.writeVarInt(holder);
+            if (holder == 0) {
+                writer.writeString(reader.readString()); // assetId
+                writer.writeString(reader.readString()); // translationKey
+            }
+            writer.writeVarInt(reader.readVarInt()); // colorId
+        }
+    }
+
+    /** pot_decorations を写す。アイテムIDは素通し。 */
+    private static void copyPotDecorations777(Reader reader, Writer writer) {
+        int count = reader.readVarInt();
+        writer.writeVarInt(count);
+        for (int i = 0; i < count; i++) {
+            writer.writeVarInt(reader.readVarInt());
+        }
+    }
+
+    /** painting/variant の Holder を写す。絵画IDは素通し。 */
+    private static void copyPaintingVariantHolder777(Reader reader, Writer writer) {
+        int holder = reader.readVarInt();
+        writer.writeVarInt(holder);
+        if (holder == 0) {
+            writer.writeInt(reader.readInt()); // width
+            writer.writeInt(reader.readInt()); // height
+            writer.writeString(reader.readString()); // assetId
+            copyOptionalAnonymousNbt(reader, writer); // title
+            copyOptionalAnonymousNbt(reader, writer); // author
+        }
+    }
+
+    /** piercing_weapon を写す。音の Holder は素通し。 */
+    private static void copyPiercingWeapon777(Reader reader, Writer writer) {
+        writer.writeBoolean(reader.readBoolean()); // dealsKnockback
+        writer.writeBoolean(reader.readBoolean()); // dismounts
+        copyOptionalSoundHolder777(reader, writer); // sound
+        copyOptionalSoundHolder777(reader, writer); // hitSound
+    }
+
+    /** kinetic_weapon を写す。音の Holder は素通し。 */
+    private static void copyKineticWeapon777(Reader reader, Writer writer) {
+        writer.writeVarInt(reader.readVarInt()); // contactCooldownTicks
+        writer.writeVarInt(reader.readVarInt()); // delayTicks
+        for (int i = 0; i < 3; i++) {
+            boolean present = reader.readBoolean();
+            writer.writeBoolean(present);
+            if (present) {
+                writer.writeVarInt(reader.readVarInt()); // maxDurationTicks
+                writer.writeFloat(reader.readFloat()); // minSpeed
+                writer.writeFloat(reader.readFloat()); // minRelativeSpeed
+            }
+        }
+        writer.writeFloat(reader.readFloat()); // forwardMovement
+        writer.writeFloat(reader.readFloat()); // damageMultiplier
+        copyOptionalSoundHolder777(reader, writer); // sound
+        copyOptionalSoundHolder777(reader, writer); // hitSound
+    }
+
+
+
+    // ------------------------------------------------------------------
+    // パケット変換器（776 ⇔ 777）
+    //
+    // 方式: 775⇔776 変換器の本体を土台に、スロット変換を
+    // translateSlot776To777／777To776 へ、レジストリID写像を
+    // RegistryRemapper の776⇔777系（775経由の合成表）へ差し替えた
+    // 直接実装。パケット形式自体は776・777で同形とみなす
+    // （jar版775⇔777が吸収している形式差はスロット成分と
+    // Join Game／Respawn 側で、ここで扱うパケットには無い前提。
+    // 実クライアント未確認）。
+    // 合成表の限界（RegistryRemapper 776⇔777節の注記どおり）:
+    // 776と777の両方にあって775に無いアイテム・ブロック・
+    // ブロック状態・音・エンティティ等は、途中で代替
+    // （石・ブタ・汎用音等）に落ち、元の番号には戻らない（不可逆）。
+    // スロット成分 sulfur_cube_content（776=78）・map_color（45）は
+    // 777に無いため落とす（不可逆。translateSlot776To777 側の処理）。
+    // ただし次のレジストリは776・777で番号が同一であることが
+    // 分かっているため、合成で落とさず恒等写像にする:
+    //   ダメージ種別（51件、sulfur_cube_hot=42 が両方にある）、
+    //   属性（40件、名前・並びが776・777で同一）、
+    //   エフェクト（40件、Speed=0）、
+    //   ブロックエンティティ種別（potent_sulfur=48 が両方にある）、
+    //   粒子4〜10（sulfur／geyser系。777でも同じ番号で、
+    //     geyser系のデータ形式も同じ。jar版 skipParticleData777 で確認）。
+    // Set Cooldown はグループ名（文字列）＋tick のみでレジストリIDを
+    // 含まないため、読み直して書き直すだけ（実質素通し）。
+    // ------------------------------------------------------------------
+
+    /** ダメージ種別IDを776→777に付け替える。776・777とも51件・同じ並び（sulfur_cube_hot=42）のため恒等写像。範囲外は DROP。 */
+    private static int mapDamageType776To777(int id776) {
+        return id776 < 0 || id776 > 50 ? RegistryRemapper.DROP : id776;
+    }
+
+    /** ダメージ種別IDを777→776に付け替える。776・777とも51件・同じ並びのため恒等写像。範囲外は DROP。 */
+    private static int mapDamageType777To776(int id777) {
+        return id777 < 0 || id777 > 50 ? RegistryRemapper.DROP : id777;
+    }
+
+    /** 属性IDを776→777に付け替える。776・777とも40件・名前と並びが同一のため恒等写像。範囲外は DROP。 */
+    private static int mapAttribute776To777(int id776) {
+        return id776 < 0 || id776 > 39 ? RegistryRemapper.DROP : id776;
+    }
+
+    /** 属性IDを777→776に付け替える。776・777とも40件・名前と並びが同一のため恒等写像。範囲外は DROP。 */
+    private static int mapAttribute777To776(int id777) {
+        return id777 < 0 || id777 > 39 ? RegistryRemapper.DROP : id777;
+    }
+
+    /** ブロックエンティティ種別IDを776→777に付け替える。776・777とも同じ並び（potent_sulfur=48）のため恒等写像。範囲外は DROP。 */
+    private static int mapBlockEntityType776To777(int id776) {
+        return id776 < 0 || id776 > 48 ? RegistryRemapper.DROP : id776;
+    }
+
+    /** ブロックエンティティ種別IDを777→776に付け替える。776・777とも同じ並び（potent_sulfur=48）のため恒等写像。範囲外は DROP。 */
+    private static int mapBlockEntityType777To776(int id777) {
+        return id777 < 0 || id777 > 48 ? RegistryRemapper.DROP : id777;
+    }
+
+    private static byte[] translateChunkSections776To777(byte[] data) {
+        Reader reader = new Reader(data);
+        Writer writer = new Writer();
+        while (reader.remaining() > 0) {
+            int blockCount = reader.readShort();
+            writer.writeShort(blockCount);
+            translatePalettedContainer776To777(reader, writer, true);
+            translatePalettedContainer776To777(reader, writer, false);
+        }
+        return writer.bytes();
+    }
+
+        private static void translatePalettedContainer776To777(Reader reader, Writer writer, boolean blocks) {
+        int bitsPerEntry = reader.readUnsignedByte();
+        if (bitsPerEntry > 32) {
+            throw new IllegalArgumentException("Bits Per Entry が大きすぎます: " + bitsPerEntry);
+        }
+        writer.writeUnsignedByte(bitsPerEntry);
+        int entryCount = blocks ? 4096 : 64;
+        if (bitsPerEntry == 0) {
+            int value = reader.readVarInt();
+            writer.writeVarInt(blocks
+                    ? RegistryRemapper.mapBlockState776To777(value)
+                    : mapBiome776To777(value));
+            // 770・771・772・773・774・776・777とも長さ接頭辞は無い。
+            return;
+        }
+        boolean indirect = blocks ? bitsPerEntry <= 8 : bitsPerEntry <= 3;
+        if (indirect) {
+            int paletteLength = reader.readVarInt();
+            if (paletteLength <= 0 || paletteLength > (1 << bitsPerEntry)) {
+                throw new IllegalArgumentException("パレット長が不正です: " + paletteLength);
+            }
+            writer.writeVarInt(paletteLength);
+            for (int i = 0; i < paletteLength; i++) {
+                int value = reader.readVarInt();
+                writer.writeVarInt(blocks
+                        ? RegistryRemapper.mapBlockState776To777(value)
+                        : mapBiome776To777(value));
+            }
+            // 間接パレットの Data Array はインデックス列なので中身は変えない。
+            // 770・771・772・773・774・776・777とも長さ接頭辞は無い。長さは bpe から計算する。// バニラの BitStorage はエントリを long の境界をまたいで連続して詰めるため、
+
+            // long 数は (entryCount * bitsPerEntry + 63) / 64。旧式の
+
+            // (entryCount + perLong - 1) / perLong（perLong = 64 / bits）は bits が 64 を
+
+            // 割り切らないとき（3・5・6・7・9…）に多めに数え、後続のコンテナがずれて
+
+            // 読めなくなる（2026-11-14、26.2のBedrockマトリクスで発覚）。
+
+            int expected = (entryCount * bitsPerEntry + 63) / 64;
+            for (int i = 0; i < expected; i++) {
+                writer.writeLong(reader.readLong());
+            }
+            return;
+        }
+        // 直接パレット：Data Array の中身がレジストリ番号そのもの。
+        // 770・771・772・773・774・776・777とも長さ接頭辞は無い。長さは bpe から計算する。// バニラの BitStorage はエントリを long の境界をまたいで連続して詰めるため、
+
+        // long 数は (entryCount * bitsPerEntry + 63) / 64。旧式の
+
+        // (entryCount + perLong - 1) / perLong（perLong = 64 / bits）は bits が 64 を
+
+        // 割り切らないとき（3・5・6・7・9…）に多めに数え、後続のコンテナがずれて
+
+        // 読めなくなる（2026-11-14、26.2のBedrockマトリクスで発覚）。
+
+        int expected = (entryCount * bitsPerEntry + 63) / 64;
+        long[] longs = new long[expected];
+        for (int i = 0; i < expected; i++) {
+            longs[i] = reader.readLong();
+        }
+        remapDirectEntries776To777(longs, bitsPerEntry, entryCount, blocks);
+        for (long value : longs) {
+            writer.writeLong(value);
+        }
+    }
+
+    private static void remapDirectEntries776To777(long[] longs, int bitsPerEntry, int entryCount, boolean blocks) {
+        long mask = (1L << bitsPerEntry) - 1;
+        // エントリは long の境界をまたぐことがある（bits が 64 を割り切らないとき）。
+        // BitStorage.get と同じく、またぐ分は次の long の下位ビットから取る。
+        // 旧式の「1 long あたり perLong 個を先頭から読む」は、またぐエントリの
+        // 上位ビットを落として誤った値を返していた（2026-11-14）。
+        int needed = (entryCount * bitsPerEntry + 63) / 64;
+        if (longs.length < needed) {
+            throw new IllegalArgumentException(
+                    "直接パレットの Data Array 長が想定より短いです（渡された=" + longs.length + "、想定=" + needed + "）。");
+        }
+        int[] entries = new int[entryCount];
+        int bitPos = 0;
+        for (int index = 0; index < entryCount; index++) {
+            int cellIndex = bitPos >> 6;
+            int bitIndex = bitPos & 63;
+            long low = longs[cellIndex];
+            int entry;
+            if (bitIndex + bitsPerEntry <= 64) {
+                entry = (int) ((low >>> bitIndex) & mask);
+            } else {
+                int lowBits = 64 - bitIndex;
+                long high = cellIndex + 1 < longs.length ? longs[cellIndex + 1] : 0L;
+                entry = (int) (((low >>> bitIndex) | (high << lowBits)) & mask);
+            }
+            entries[index] = entry;
+            bitPos += bitsPerEntry;
+        }
+        for (int i = 0; i < longs.length; i++) {
+            longs[i] = 0L;
+        }
+        bitPos = 0;
+        for (int index = 0; index < entryCount; index++) {
+            int mapped = blocks
+                    ? RegistryRemapper.mapBlockState776To777(entries[index])
+                    : mapBiome776To777(entries[index]);
+            int cellIndex = bitPos >> 6;
+            int bitIndex = bitPos & 63;
+            longs[cellIndex] |= ((long) mapped & mask) << bitIndex;
+            if (bitIndex + bitsPerEntry > 64) {
+                int lowBits = 64 - bitIndex;
+                longs[cellIndex + 1] |= ((long) mapped & mask) >>> lowBits;
+            }
+            bitPos += bitsPerEntry;
+        }
+    }
+
+    private static void translateSoundHolder776To777(Reader reader, Writer writer) {
+        int holder = reader.readVarInt();
+        if (holder == 0) {
+            writer.writeVarInt(0);
+            writer.writeString(RegistryRemapper.mapSoundName776To777(reader.readString()));
+            boolean hasRange = reader.readBoolean();
+            writer.writeBoolean(hasRange);
+            if (hasRange) {
+                writer.writeFloat(reader.readFloat());
+            }
+            return;
+        }
+        writer.writeVarInt(RegistryRemapper.mapSound776To777(holder - 1) + 1);
+    }
+
+    private static boolean translateWolfVariantHolder776To777(Reader reader, Writer writer) {
+        writer.writeVarInt(reader.readVarInt());
+        return true;
+    }
+
+    private static boolean translatePaintingVariantHolder776To777(Reader reader, Writer writer) {
+        int holder = reader.readVarInt();
+        if (holder == 0) {
+            writer.writeVarInt(0);
+            writer.writeInt(reader.readInt());
+            writer.writeInt(reader.readInt());
+            writer.writeString(reader.readString());
+            copyOptionalAnonymousNbt(reader, writer);
+            copyOptionalAnonymousNbt(reader, writer);
+            return true;
+        }
+        int mapped = RegistryRemapper.mapPaintingVariant776To777(holder - 1);
+        if (mapped == RegistryRemapper.DROP) {
+            logOnce("painting-variant-drop-777",
+                    "777に無い絵画のメタデータを落とします（id=" + (holder - 1) + "）。");
+            return false;
+        }
+        writer.writeVarInt(mapped + 1);
+        return true;
+    }
+
+    private static byte[] translateChunkSections777To776(byte[] data) {
+        Reader reader = new Reader(data);
+        Writer writer = new Writer();
+        while (reader.remaining() > 0) {
+            int blockCount = reader.readShort();
+            writer.writeShort(blockCount);
+            translatePalettedContainer777To776(reader, writer, true);
+            translatePalettedContainer777To776(reader, writer, false);
+        }
+        return writer.bytes();
+    }
+
+        private static void translatePalettedContainer777To776(Reader reader, Writer writer, boolean blocks) {
+        int bitsPerEntry = reader.readUnsignedByte();
+        if (bitsPerEntry > 32) {
+            throw new IllegalArgumentException("Bits Per Entry が大きすぎます: " + bitsPerEntry);
+        }
+        writer.writeUnsignedByte(bitsPerEntry);
+        int entryCount = blocks ? 4096 : 64;
+        if (bitsPerEntry == 0) {
+            int value = reader.readVarInt();
+            writer.writeVarInt(blocks
+                    ? RegistryRemapper.mapBlockState777To776(value)
+                    : mapBiome777To776(value));
+            // 770・771・772・773・774・776・777とも長さ接頭辞は無い。
+            return;
+        }
+        boolean indirect = blocks ? bitsPerEntry <= 8 : bitsPerEntry <= 3;
+        if (indirect) {
+            int paletteLength = reader.readVarInt();
+            if (paletteLength <= 0 || paletteLength > (1 << bitsPerEntry)) {
+                throw new IllegalArgumentException("パレット長が不正です: " + paletteLength);
+            }
+            writer.writeVarInt(paletteLength);
+            for (int i = 0; i < paletteLength; i++) {
+                int value = reader.readVarInt();
+                writer.writeVarInt(blocks
+                        ? RegistryRemapper.mapBlockState777To776(value)
+                        : mapBiome777To776(value));
+            }
+            // 間接パレットの Data Array はインデックス列なので中身は変えない。
+            // 770・771・772・773・774・776・777とも長さ接頭辞は無い。長さは bpe から計算する。// バニラの BitStorage はエントリを long の境界をまたいで連続して詰めるため、
+
+            // long 数は (entryCount * bitsPerEntry + 63) / 64。旧式の
+
+            // (entryCount + perLong - 1) / perLong（perLong = 64 / bits）は bits が 64 を
+
+            // 割り切らないとき（3・5・6・7・9…）に多めに数え、後続のコンテナがずれて
+
+            // 読めなくなる（2026-11-14、26.2のBedrockマトリクスで発覚）。
+
+            int expected = (entryCount * bitsPerEntry + 63) / 64;
+            for (int i = 0; i < expected; i++) {
+                writer.writeLong(reader.readLong());
+            }
+            return;
+        }
+        // 直接パレット：Data Array の中身がレジストリ番号そのもの。
+        // 770・771・772・773・774・776・777とも長さ接頭辞は無い。長さは bpe から計算する。// バニラの BitStorage はエントリを long の境界をまたいで連続して詰めるため、
+
+        // long 数は (entryCount * bitsPerEntry + 63) / 64。旧式の
+
+        // (entryCount + perLong - 1) / perLong（perLong = 64 / bits）は bits が 64 を
+
+        // 割り切らないとき（3・5・6・7・9…）に多めに数え、後続のコンテナがずれて
+
+        // 読めなくなる（2026-11-14、26.2のBedrockマトリクスで発覚）。
+
+        int expected = (entryCount * bitsPerEntry + 63) / 64;
+        long[] longs = new long[expected];
+        for (int i = 0; i < expected; i++) {
+            longs[i] = reader.readLong();
+        }
+        remapDirectEntries777To776(longs, bitsPerEntry, entryCount, blocks);
+        for (long value : longs) {
+            writer.writeLong(value);
+        }
+    }
+
+    private static void remapDirectEntries777To776(long[] longs, int bitsPerEntry, int entryCount, boolean blocks) {
+        long mask = (1L << bitsPerEntry) - 1;
+        // エントリは long の境界をまたぐことがある（bits が 64 を割り切らないとき）。
+        // BitStorage.get と同じく、またぐ分は次の long の下位ビットから取る。
+        // 旧式の「1 long あたり perLong 個を先頭から読む」は、またぐエントリの
+        // 上位ビットを落として誤った値を返していた（2026-11-14）。
+        int needed = (entryCount * bitsPerEntry + 63) / 64;
+        if (longs.length < needed) {
+            throw new IllegalArgumentException(
+                    "直接パレットの Data Array 長が想定より短いです（渡された=" + longs.length + "、想定=" + needed + "）。");
+        }
+        int[] entries = new int[entryCount];
+        int bitPos = 0;
+        for (int index = 0; index < entryCount; index++) {
+            int cellIndex = bitPos >> 6;
+            int bitIndex = bitPos & 63;
+            long low = longs[cellIndex];
+            int entry;
+            if (bitIndex + bitsPerEntry <= 64) {
+                entry = (int) ((low >>> bitIndex) & mask);
+            } else {
+                int lowBits = 64 - bitIndex;
+                long high = cellIndex + 1 < longs.length ? longs[cellIndex + 1] : 0L;
+                entry = (int) (((low >>> bitIndex) | (high << lowBits)) & mask);
+            }
+            entries[index] = entry;
+            bitPos += bitsPerEntry;
+        }
+        for (int i = 0; i < longs.length; i++) {
+            longs[i] = 0L;
+        }
+        bitPos = 0;
+        for (int index = 0; index < entryCount; index++) {
+            int mapped = blocks
+                    ? RegistryRemapper.mapBlockState777To776(entries[index])
+                    : mapBiome777To776(entries[index]);
+            int cellIndex = bitPos >> 6;
+            int bitIndex = bitPos & 63;
+            longs[cellIndex] |= ((long) mapped & mask) << bitIndex;
+            if (bitIndex + bitsPerEntry > 64) {
+                int lowBits = 64 - bitIndex;
+                longs[cellIndex + 1] |= ((long) mapped & mask) >>> lowBits;
+            }
+            bitPos += bitsPerEntry;
+        }
+    }
+
+    private static void translateSoundHolder777To776(Reader reader, Writer writer) {
+        int holder = reader.readVarInt();
+        if (holder == 0) {
+            writer.writeVarInt(0);
+            writer.writeString(RegistryRemapper.mapSoundName777To776(reader.readString()));
+            boolean hasRange = reader.readBoolean();
+            writer.writeBoolean(hasRange);
+            if (hasRange) {
+                writer.writeFloat(reader.readFloat());
+            }
+            return;
+        }
+        int mapped = RegistryRemapper.mapSound777To776(holder - 1);
+        writer.writeVarInt(mapped + 1);
+    }
+
+    private static boolean translateWolfVariantHolder777To776(Reader reader, Writer writer) {
+        writer.writeVarInt(reader.readVarInt());
+        return true;
+    }
+
+    private static boolean translatePaintingVariantHolder777To776(Reader reader, Writer writer) {
+        int holder = reader.readVarInt();
+        if (holder == 0) {
+            writer.writeVarInt(0);
+            writer.writeInt(reader.readInt());
+            writer.writeInt(reader.readInt());
+            writer.writeString(reader.readString());
+            copyOptionalAnonymousNbt(reader, writer);
+            copyOptionalAnonymousNbt(reader, writer);
+            return true;
+        }
+        int mapped = RegistryRemapper.mapPaintingVariant777To776(holder - 1);
+        if (mapped == RegistryRemapper.DROP) {
+            logOnce("painting-variant-drop-776-from-777",
+                    "776に無い絵画のメタデータを落とします（id=" + (holder - 1) + "）。");
+            return false;
+        }
+        writer.writeVarInt(mapped + 1);
+        return true;
+    }
+
+    /** パーティクル1個（ID VarInt＋データ）を776→777向けに変換する。4〜10（sulfur／geyser系）は777でも同じ番号のためそのまま通す。 */
+    private static void translateParticle776To777(Reader reader, Writer writer) {
+        int particleId = reader.readVarInt();
+        if (particleId >= 4 && particleId <= 10) {
+            writer.writeVarInt(particleId);
+        } else {
+            writer.writeVarInt(RegistryRemapper.mapParticle776To777(particleId));
+        }
+        translateParticleData776To777(reader, writer, particleId);
+    }
+
+    /**
+     * パーティクル1個（ID VarInt＋データ）を777→776向けに変換する。
+     * 4〜10（sulfur／geyser系）は776でも同じ番号のためそのまま通す。
+     * 777にだけある粒子（775経由の合成で entity_effect に落ちるもの）は
+     * entity_effect（776=28）にフォールバックし、色の i32 として
+     * 0 を合成する（落とす粒子は無い。データ付きの777専用粒子は
+     * geyser系7〜10だけで、それは恒等写像で通る）。
+     */
+    private static boolean translateParticle777To776(Reader reader, Writer writer) {
+        int particleId = reader.readVarInt();
+        if (particleId >= 4 && particleId <= 10) {
+            writer.writeVarInt(particleId);
+            translateParticleData777To776(reader, writer, particleId);
+            return true;
+        }
+        int mapped = RegistryRemapper.mapParticle777To776(particleId);
+        if (mapped == 28 && particleId != 28) {
+            // 777にだけある粒子（43〜45・127 等）は合成表で
+            // entity_effect（776=28）に落ちる。データは無いため
+            // 色の i32 として 0 を合成する。
+            logOnce("particle-fallback-entity-effect-776",
+                    "777にだけある粒子（id=" + particleId + "）を entity_effect にします。");
+            skipParticleData777(reader, particleId);
+            writer.writeVarInt(28); // entity_effect（776）
+            writer.writeInt(0); // 色の i32
+            return true;
+        }
+        writer.writeVarInt(mapped);
+        translateParticleData777To776(reader, writer, particleId);
+        return true;
+    }
+
+    /** 777形式のパーティクルのデータ部分を読み飛ばす。データ付きは geyser系7〜10だけ（jar版 skipParticleData777 と同じ）。 */
+    private static void skipParticleData777(Reader reader, int particleId) {
+        switch (particleId) {
+            case 7, 10 -> reader.readInt(); // geyser／geyser_plume：waterBlocks
+            case 8, 9 -> { // geyser_base／geyser_poof：waterBlocks＋burstImpulseBase
+                reader.readInt();
+                reader.readFloat();
+            }
+            default -> {
+                // その他の粒子にデータは無い。
+            }
+        }
+    }
+
+    private static void translateParticleData776To777(Reader reader, Writer writer, int particleId) {
+        switch (particleId) {
+            case 1, 2, 36, 118 -> // block、block_marker、falling_dust、dust_pillar：ブロック状態IDを付け替える
+                    writer.writeVarInt(RegistryRemapper.mapBlockState776To777(reader.readVarInt()));
+            case 21 -> { // dust：色 i32＋大きさ
+                writer.writeInt(reader.readInt());
+                writer.writeFloat(reader.readFloat());
+            }
+            case 22 -> { // dust_color_transition：from i32＋to i32＋大きさ
+                writer.writeInt(reader.readInt());
+                writer.writeInt(reader.readInt());
+                writer.writeFloat(reader.readFloat());
+            }
+            case 28 -> writer.writeInt(reader.readInt()); // entity_effect：色の i32
+            case 45 -> writer.writeFloat(reader.readFloat()); // sculk_charge：回転（1個の float）
+            case 54 -> translateItemStackTemplate776To777(reader, writer); // item：ItemStackTemplate のまま
+            case 55 -> translateVibration(reader, writer); // vibration（同一形式）
+            case 112 -> writer.writeVarInt(reader.readVarInt()); // shriek：遅延 tick 数
+            case 56 -> { // trail：target vec3f64＋color i32＋duration
+                writer.writeDouble(reader.readDouble());
+                writer.writeDouble(reader.readDouble());
+                writer.writeDouble(reader.readDouble());
+                writer.writeInt(reader.readInt());
+                writer.writeVarInt(reader.readVarInt()); // duration
+            }
+            case 122 -> // block_crumble：ブロック状態IDを付け替える
+                    writer.writeVarInt(RegistryRemapper.mapBlockState776To777(reader.readVarInt()));
+            case 43 -> writer.writeInt(reader.readInt()); // tinted_leaves：色の i32
+            case 15 -> writer.writeFloat(reader.readFloat()); // dragon_breath：威力
+            case 23 -> { // effect：色 i32＋大きさ f32
+                writer.writeInt(reader.readInt());
+                writer.writeFloat(reader.readFloat());
+            }
+            case 53 -> { // instant_effect：色 i32＋大きさ f32
+                writer.writeInt(reader.readInt());
+                writer.writeFloat(reader.readFloat());
+            }
+            case 49 -> writer.writeInt(reader.readInt()); // flash：色の i32
+            case 4, 5, 6 -> {
+                // sulfur_bubbles／noxious_gas／noxious_gas_cloud：777でも同じ番号・データ無し。
+            }
+            case 124 -> writer.writeInt(0); // sulfur_cube_goo（777の番号が未確認のため entity_effect にフォールバックし、色の i32 として 0 を合成する。不可逆）
+            case 7, 10 -> writer.writeInt(reader.readInt()); // geyser／geyser_plume：waterBlocks（777でも同じ番号・同形式）
+            case 8, 9 -> { // geyser_base／geyser_poof：waterBlocks＋burstImpulseBase（777でも同じ番号・同形式）
+                writer.writeInt(reader.readInt());
+                writer.writeFloat(reader.readFloat());
+            }
+            default -> {
+                // その他の粒子にデータは無い。
+            }
+        }
+    }
+
+    /** パーティクルのデータ部分を777→776向けに変換する（particleId は777のID。データ付き粒子の番号は jar版777の switch で確認）。item のデータは ItemStackTemplate のまま。 */
+    private static void translateParticleData777To776(Reader reader, Writer writer, int particleId) {
+        switch (particleId) {
+            case 1, 2, 36, 121 -> // block、block_marker、falling_dust、dust_pillar：ブロック状態IDを付け替える
+                    writer.writeVarInt(RegistryRemapper.mapBlockState777To776(reader.readVarInt()));
+            case 21 -> { // dust：色 i32＋大きさ
+                writer.writeInt(reader.readInt());
+                writer.writeFloat(reader.readFloat());
+            }
+            case 22 -> { // dust_color_transition：from i32＋to i32＋大きさ
+                writer.writeInt(reader.readInt());
+                writer.writeInt(reader.readInt());
+                writer.writeFloat(reader.readFloat());
+            }
+            case 28 -> writer.writeInt(reader.readInt()); // entity_effect：色の i32
+            case 48 -> writer.writeFloat(reader.readFloat()); // sculk_charge：回転（1個の float）
+            case 57 -> translateItemStackTemplate777To776(reader, writer); // item：ItemStackTemplate のまま
+            case 58 -> translateVibration(reader, writer); // vibration（同一形式）
+            case 115 -> writer.writeVarInt(reader.readVarInt()); // shriek：遅延 tick 数
+            case 59 -> { // trail：target vec3f64＋color i32＋duration
+                writer.writeDouble(reader.readDouble());
+                writer.writeDouble(reader.readDouble());
+                writer.writeDouble(reader.readDouble());
+                writer.writeInt(reader.readInt());
+                writer.writeVarInt(reader.readVarInt()); // duration
+            }
+            case 125 -> // block_crumble：ブロック状態IDを付け替える
+                    writer.writeVarInt(RegistryRemapper.mapBlockState777To776(reader.readVarInt()));
+            case 46 -> writer.writeInt(reader.readInt()); // tinted_leaves：色の i32
+            case 15 -> writer.writeFloat(reader.readFloat()); // dragon_breath：威力
+            case 23 -> { // effect：色 i32＋大きさ f32
+                writer.writeInt(reader.readInt());
+                writer.writeFloat(reader.readFloat());
+            }
+            case 56 -> { // instant_effect：色 i32＋大きさ f32
+                writer.writeInt(reader.readInt());
+                writer.writeFloat(reader.readFloat());
+            }
+            case 52 -> writer.writeInt(reader.readInt()); // flash：色の i32
+            case 7, 10 -> writer.writeInt(reader.readInt()); // geyser／geyser_plume：waterBlocks（776でも同じ番号・同形式）
+            case 8, 9 -> { // geyser_base／geyser_poof：waterBlocks＋burstImpulseBase（776でも同じ番号・同形式）
+                writer.writeInt(reader.readInt());
+                writer.writeFloat(reader.readFloat());
+            }
+            default -> {
+                // その他の粒子にデータは無い。
+            }
+        }
+    }
+
+    private static boolean translateMetadataValue776To777(Reader reader, Writer writer, int type) {
+        switch (type) {
+            case 0 -> writer.writeByte(reader.readByte());
+            case 1 -> writer.writeVarInt(reader.readVarInt());
+            case 2 -> writer.writeVarLong(reader.readVarLong());
+            case 3 -> writer.writeFloat(reader.readFloat());
+            case 4 -> writer.writeString(reader.readString());
+            case 5 -> {
+                Tag tag = reader.readAnonymousNbt().tag();
+                if (tag == null) {
+                    throw new IllegalArgumentException("メタデータのテキストが空です。");
+                }
+                writer.writeAnonymousNbt(tag);
+            }
+            case 6 -> {
+                boolean present = reader.readBoolean();
+                writer.writeBoolean(present);
+                if (present) {
+                    Tag tag = reader.readAnonymousNbt().tag();
+                    if (tag == null) {
+                        throw new IllegalArgumentException("メタデータのテキストが空です。");
+                    }
+                    writer.writeAnonymousNbt(tag);
+                }
+            }
+            case 7 -> translateSlot776To777(reader, writer);
+            case 8 -> writer.writeBoolean(reader.readBoolean());
+            case 9 -> {
+                writer.writeFloat(reader.readFloat());
+                writer.writeFloat(reader.readFloat());
+                writer.writeFloat(reader.readFloat());
+            }
+            case 10 -> writer.writePositionRaw(reader.readPositionRaw());
+            case 11 -> {
+                boolean present = reader.readBoolean();
+                writer.writeBoolean(present);
+                if (present) {
+                    writer.writePositionRaw(reader.readPositionRaw());
+                }
+            }
+            case 12 -> writer.writeVarInt(reader.readVarInt());
+            case 13 -> {
+                boolean present = reader.readBoolean();
+                writer.writeBoolean(present);
+                if (present) {
+                    writer.writeBytes(reader.readBytes(16));
+                }
+            }
+            case 14, 15 -> writer.writeVarInt(RegistryRemapper.mapBlockState776To777(reader.readVarInt()));
+            case 16 -> translateParticle776To777(reader, writer);
+            case 17 -> {
+                int count = reader.readVarInt();
+                writer.writeVarInt(count);
+                for (int i = 0; i < count; i++) {
+                    translateParticle776To777(reader, writer);
+                }
+            }
+            case 18 -> { // villager_data：type／profession／level
+                writer.writeVarInt(reader.readVarInt());
+                writer.writeVarInt(reader.readVarInt());
+                writer.writeVarInt(reader.readVarInt());
+            }
+            case 19, 20, 21 -> writer.writeVarInt(reader.readVarInt()); // optional_unsigned_int／pose／cat
+            case 22, 24, 29, 31 -> writer.writeVarInt(reader.readVarInt()); // cat／cow／pig／chicken の sound_variant（776・777とも同じ型番号のためそのまま写す）
+            case 23 -> writer.writeVarInt(reader.readVarInt()); // cow_variant
+            case 25 -> translateWolfVariantHolder776To777(reader, writer);
+            case 26, 27, 28, 30, 32 -> writer.writeVarInt(reader.readVarInt()); // wolf_sound／frog／pig／chicken／zombie_nautilus
+            case 33 -> { // optional_global_pos
+                boolean present = reader.readBoolean();
+                writer.writeBoolean(present);
+                if (present) {
+                    writer.writeString(reader.readString());
+                    writer.writePositionRaw(reader.readPositionRaw());
+                }
+            }
+            case 34 -> {
+                return translatePaintingVariantHolder776To777(reader, writer);
+            }
+            case 35, 36, 37, 38 -> writer.writeVarInt(reader.readVarInt()); // sniffer／armadillo／copper_golem／weathering
+            case 39 -> { // vector3
+                writer.writeFloat(reader.readFloat());
+                writer.writeFloat(reader.readFloat());
+                writer.writeFloat(reader.readFloat());
+            }
+            case 40 -> { // quaternion
+                writer.writeFloat(reader.readFloat());
+                writer.writeFloat(reader.readFloat());
+                writer.writeFloat(reader.readFloat());
+                writer.writeFloat(reader.readFloat());
+            }
+            case 41 -> copyResolvableProfile(reader, writer); // resolvable_profile（776・777で同一形式）
+            case 42 -> writer.writeVarInt(reader.readVarInt()); // humanoid_arm
+            default -> throw new IllegalArgumentException("未知のメタデータ型です: " + type);
+        }
+        return true;
+    }
+
+    private static boolean translateMetadataValue777To776(Reader reader, Writer writer, int type) {
+        switch (type) {
+            case 0 -> writer.writeByte(reader.readByte());
+            case 1 -> writer.writeVarInt(reader.readVarInt());
+            case 2 -> writer.writeVarLong(reader.readVarLong());
+            case 3 -> writer.writeFloat(reader.readFloat());
+            case 4 -> writer.writeString(reader.readString());
+            case 5 -> {
+                Tag tag = reader.readAnonymousNbt().tag();
+                if (tag == null) {
+                    throw new IllegalArgumentException("メタデータのテキストが空です。");
+                }
+                writer.writeAnonymousNbt(tag);
+            }
+            case 6 -> {
+                boolean present = reader.readBoolean();
+                writer.writeBoolean(present);
+                if (present) {
+                    Tag tag = reader.readAnonymousNbt().tag();
+                    if (tag == null) {
+                        throw new IllegalArgumentException("メタデータのテキストが空です。");
+                    }
+                    writer.writeAnonymousNbt(tag);
+                }
+            }
+            case 7 -> translateSlot777To776(reader, writer);
+            case 8 -> writer.writeBoolean(reader.readBoolean());
+            case 9 -> {
+                writer.writeFloat(reader.readFloat());
+                writer.writeFloat(reader.readFloat());
+                writer.writeFloat(reader.readFloat());
+            }
+            case 10 -> writer.writePositionRaw(reader.readPositionRaw());
+            case 11 -> {
+                boolean present = reader.readBoolean();
+                writer.writeBoolean(present);
+                if (present) {
+                    writer.writePositionRaw(reader.readPositionRaw());
+                }
+            }
+            case 12 -> writer.writeVarInt(reader.readVarInt());
+            case 13 -> {
+                boolean present = reader.readBoolean();
+                writer.writeBoolean(present);
+                if (present) {
+                    writer.writeBytes(reader.readBytes(16));
+                }
+            }
+            case 14, 15 -> writer.writeVarInt(RegistryRemapper.mapBlockState777To776(reader.readVarInt()));
+            case 16 -> translateParticle777To776(reader, writer);
+            case 17 -> {
+                int count = reader.readVarInt();
+                writer.writeVarInt(count);
+                for (int i = 0; i < count; i++) {
+                    translateParticle777To776(reader, writer);
+                }
+            }
+            case 18 -> { // villager_data：type／profession／level
+                writer.writeVarInt(reader.readVarInt());
+                writer.writeVarInt(reader.readVarInt());
+                writer.writeVarInt(reader.readVarInt());
+            }
+            case 19, 20, 21 -> writer.writeVarInt(reader.readVarInt()); // optional_unsigned_int／pose／cat
+            case 22, 24, 29, 31 -> writer.writeVarInt(reader.readVarInt()); // cat／cow／pig／chicken の sound_variant（776・777とも同じ型番号のためそのまま写す）
+            case 23 -> writer.writeVarInt(reader.readVarInt()); // cow_variant
+            case 25 -> translateWolfVariantHolder777To776(reader, writer);
+            case 26, 27, 28, 30, 32 -> writer.writeVarInt(reader.readVarInt()); // wolf_sound／frog／pig／chicken／zombie_nautilus
+            case 33 -> { // optional_global_pos
+                boolean present = reader.readBoolean();
+                writer.writeBoolean(present);
+                if (present) {
+                    writer.writeString(reader.readString());
+                    writer.writePositionRaw(reader.readPositionRaw());
+                }
+            }
+            case 34 -> {
+                return translatePaintingVariantHolder777To776(reader, writer);
+            }
+            case 35, 36, 37, 38 -> writer.writeVarInt(reader.readVarInt()); // sniffer／armadillo／copper_golem／weathering
+            case 39 -> { // vector3
+                writer.writeFloat(reader.readFloat());
+                writer.writeFloat(reader.readFloat());
+                writer.writeFloat(reader.readFloat());
+            }
+            case 40 -> { // quaternion
+                writer.writeFloat(reader.readFloat());
+                writer.writeFloat(reader.readFloat());
+                writer.writeFloat(reader.readFloat());
+                writer.writeFloat(reader.readFloat());
+            }
+            case 41 -> copyResolvableProfile(reader, writer); // resolvable_profile（776・777で同一形式）
+            case 42 -> writer.writeVarInt(reader.readVarInt()); // humanoid_arm
+            default -> throw new IllegalArgumentException("未知のメタデータ型です: " + type);
+        }
+        return true;
+    }
+
+    /**
+     * メタデータの型番号を776→777に付け替える。型は776が0〜42、
+     * 777が0〜43で、0〜42は同じ順序（jar版777の
+     * translateMetadataValue777To775 の switch で確認）のため恒等写像。
+     */
+    private static int mapMetadataType776To777(int type776) {
+        return type776;
+    }
+
+    /**
+     * メタデータの型番号を777→776に付け替える。0〜42は同じ順序のため
+     * 恒等写像。43（777の新規型、varint）は776に無いため -1（落とす）。
+     */
+    private static int mapMetadataType777To776(int type777) {
+        return type777 == 43 ? -1 : type777;
+    }
+
+    /** メタデータの値1個を読み飛ばす（777形式）。落とすのは43（varint）だけ。 */
+    private static void skipMetadataValue777(Reader reader, int type777) {
+        switch (type777) {
+            case 43 -> reader.readVarInt();
+            default -> throw new IllegalArgumentException("読み飛ばせないメタデータ型です: " + type777);
+        }
+    }
+
+    /** BlockAction（776 → 777）。 */
+    public static byte[] translateBlockAction776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            long position = reader.readPositionRaw();
+            int byte1 = reader.readUnsignedByte();
+            int byte2 = reader.readUnsignedByte();
+            int blockId = reader.readVarInt();
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writer.writePositionRaw(position);
+            writer.writeUnsignedByte(byte1);
+            writer.writeUnsignedByte(byte2);
+            writer.writeVarInt(RegistryRemapper.mapBlock776To777(blockId));
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Block Action を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** BlockAction（777 → 776）。 */
+    public static byte[] translateBlockAction777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            long position = reader.readPositionRaw();
+            int byte1 = reader.readUnsignedByte();
+            int byte2 = reader.readUnsignedByte();
+            int blockId = reader.readVarInt();
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writer.writePositionRaw(position);
+            writer.writeUnsignedByte(byte1);
+            writer.writeUnsignedByte(byte2);
+            writer.writeVarInt(RegistryRemapper.mapBlock777To776(blockId));
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Block Action を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** BlockChange（776 → 777）。 */
+    public static byte[] translateBlockChange776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            long position = reader.readPositionRaw();
+            int state = reader.readVarInt();
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writer.writePositionRaw(position);
+            writer.writeVarInt(RegistryRemapper.mapBlockState776To777(state));
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Block Change を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** BlockChange（777 → 776）。 */
+    public static byte[] translateBlockChange777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            long position = reader.readPositionRaw();
+            int state = reader.readVarInt();
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writer.writePositionRaw(position);
+            writer.writeVarInt(RegistryRemapper.mapBlockState777To776(state));
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Block Change を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** BlockEntityData（776 → 777）。 */
+    public static byte[] translateBlockEntityData776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            long position = reader.readPositionRaw();
+            int type = reader.readVarInt();
+            Tag nbt = readOptionalAnonymousNbt(reader);
+            requireEnd(reader);
+            int mapped = mapBlockEntityType776To777(type);
+            if (mapped == RegistryRemapper.DROP) {
+                LOG.warning("777に無いブロックエンティティ種別（776 type=" + type
+                        + "）の Block Entity Data を落とします。");
+                return null;
+            }
+            Writer writer = new Writer();
+            writer.writePositionRaw(position);
+            writer.writeVarInt(mapped);
+            writeOptionalAnonymousNbt(writer, nbt);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Block Entity Data を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** BlockEntityData（777 → 776）。 */
+    public static byte[] translateBlockEntityData777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            long position = reader.readPositionRaw();
+            int type = reader.readVarInt();
+            Tag nbt = readOptionalAnonymousNbt(reader);
+            requireEnd(reader);
+            int mapped = mapBlockEntityType777To776(type);
+            if (mapped == RegistryRemapper.DROP) {
+                LOG.warning("776に無いブロックエンティティ種別（777 type=" + type
+                        + "）の Block Entity Data を落とします。");
+                return null;
+            }
+            Writer writer = new Writer();
+            writer.writePositionRaw(position);
+            writer.writeVarInt(mapped);
+            writeOptionalAnonymousNbt(writer, nbt);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Block Entity Data を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** ChunkData（776 → 777）。 */
+    public static byte[] translateChunkData776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            int chunkX = reader.readInt();
+            int chunkZ = reader.readInt();
+            int heightmapCount = reader.readVarInt();
+            Writer heightmaps = new Writer();
+            heightmaps.writeVarInt(heightmapCount);
+            for (int i = 0; i < heightmapCount; i++) {
+                int type = reader.readVarInt();
+                int length = reader.readVarInt();
+                heightmaps.writeVarInt(type);
+                heightmaps.writeVarInt(length);
+                for (int j = 0; j < length; j++) {
+                    heightmaps.writeLong(reader.readLong());
+                }
+            }
+            int dataLength = reader.readVarInt();
+            byte[] chunkData = reader.readBytes(dataLength);
+            byte[] translatedSections = translateChunkSections776To777(chunkData);
+            int blockEntityCount = reader.readVarInt();
+            List<BlockEntityEntry> kept = new ArrayList<>();
+            for (int i = 0; i < blockEntityCount; i++) {
+                int packedXZ = reader.readUnsignedByte();
+                int y = reader.readShort();
+                int type = reader.readVarInt();
+                Tag nbt = readOptionalAnonymousNbt(reader);
+                int mapped = mapBlockEntityType776To777(type);
+                if (mapped == RegistryRemapper.DROP) {
+                    LOG.warning("777に無いブロックエンティティ種別（776 type=" + type
+                            + "）のエントリをチャンクから落とします。");
+                    continue;
+                }
+                kept.add(new BlockEntityEntry(packedXZ, y, mapped, nbt));
+            }
+            byte[] lightData = reader.rest();
+            Writer writer = new Writer();
+            writer.writeInt(chunkX);
+            writer.writeInt(chunkZ);
+            writer.writeBytes(heightmaps.bytes());
+            writer.writeByteArray(translatedSections);
+            writer.writeVarInt(kept.size());
+            for (BlockEntityEntry entry : kept) {
+                writer.writeUnsignedByte(entry.packedXZ());
+                writer.writeShort(entry.y());
+                writer.writeVarInt(entry.type());
+                writeOptionalAnonymousNbt(writer, entry.nbt());
+            }
+            writer.writeBytes(lightData);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Chunk Data を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** ChunkData（777 → 776）。 */
+    public static byte[] translateChunkData777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            int chunkX = reader.readInt();
+            int chunkZ = reader.readInt();
+            int heightmapCount = reader.readVarInt();
+            Writer heightmaps = new Writer();
+            heightmaps.writeVarInt(heightmapCount);
+            for (int i = 0; i < heightmapCount; i++) {
+                int type = reader.readVarInt();
+                int length = reader.readVarInt();
+                heightmaps.writeVarInt(type);
+                heightmaps.writeVarInt(length);
+                for (int j = 0; j < length; j++) {
+                    heightmaps.writeLong(reader.readLong());
+                }
+            }
+            int dataLength = reader.readVarInt();
+            byte[] chunkData = reader.readBytes(dataLength);
+            byte[] translatedSections = translateChunkSections777To776(chunkData);
+            int blockEntityCount = reader.readVarInt();
+            List<BlockEntityEntry> kept = new ArrayList<>();
+            for (int i = 0; i < blockEntityCount; i++) {
+                int packedXZ = reader.readUnsignedByte();
+                int y = reader.readShort();
+                int type = reader.readVarInt();
+                Tag nbt = readOptionalAnonymousNbt(reader);
+                int mapped = mapBlockEntityType777To776(type);
+                if (mapped == RegistryRemapper.DROP) {
+                    LOG.warning("776に無いブロックエンティティ種別（777 type=" + type
+                            + "）のエントリをチャンクから落とします。");
+                    continue;
+                }
+                kept.add(new BlockEntityEntry(packedXZ, y, mapped, nbt));
+            }
+            byte[] lightData = reader.rest();
+            Writer writer = new Writer();
+            writer.writeInt(chunkX);
+            writer.writeInt(chunkZ);
+            writer.writeBytes(heightmaps.bytes());
+            writer.writeByteArray(translatedSections);
+            writer.writeVarInt(kept.size());
+            for (BlockEntityEntry entry : kept) {
+                writer.writeUnsignedByte(entry.packedXZ());
+                writer.writeShort(entry.y());
+                writer.writeVarInt(entry.type());
+                writeOptionalAnonymousNbt(writer, entry.nbt());
+            }
+            writer.writeBytes(lightData);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Chunk Data を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** DamageEvent（776 → 777）。 */
+    public static byte[] translateDamageEvent776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt()); // entityId
+            int sourceType = reader.readVarInt();
+            int mapped = mapDamageType776To777(sourceType);
+            if (mapped == RegistryRemapper.DROP) {
+                LOG.warning("Damage Event のダメージ種別を変換できないため落とします（id=" + sourceType + "）。");
+                return null;
+            }
+            writer.writeVarInt(mapped);
+            writer.writeVarInt(reader.readVarInt()); // sourceCauseId
+            writer.writeVarInt(reader.readVarInt()); // sourceDirectId
+            boolean hasPosition = reader.readBoolean();
+            writer.writeBoolean(hasPosition);
+            if (hasPosition) {
+                writer.writeDouble(reader.readDouble());
+                writer.writeDouble(reader.readDouble());
+                writer.writeDouble(reader.readDouble());
+            }
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Damage Event を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** DamageEvent（777 → 776）。 */
+    public static byte[] translateDamageEvent777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt());
+            int sourceType = reader.readVarInt();
+            int mapped = mapDamageType777To776(sourceType);
+            if (mapped == RegistryRemapper.DROP) {
+                LOG.warning("Damage Event のダメージ種別が776に無いため落とします（id=" + sourceType + "）。");
+                return null;
+            }
+            writer.writeVarInt(mapped);
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeVarInt(reader.readVarInt());
+            boolean hasPosition = reader.readBoolean();
+            writer.writeBoolean(hasPosition);
+            if (hasPosition) {
+                writer.writeDouble(reader.readDouble());
+                writer.writeDouble(reader.readDouble());
+                writer.writeDouble(reader.readDouble());
+            }
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Damage Event を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** EntityEffect（776 → 777）。 */
+    public static byte[] translateEntityEffect776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            int entityId = reader.readVarInt();
+            int effectId = reader.readVarInt();
+            int amplifier = reader.readVarInt();
+            int duration = reader.readVarInt();
+            int flags = reader.readUnsignedByte();
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writer.writeVarInt(entityId);
+            writer.writeVarInt(RegistryRemapper.mapEffect776To777(effectId)); // エフェクトは776・777とも40件・同じ並び
+            writer.writeVarInt(amplifier);
+            writer.writeVarInt(duration);
+            writer.writeUnsignedByte(flags);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Entity Effect を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** EntityEffect（777 → 776）。 */
+    public static byte[] translateEntityEffect777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            int entityId = reader.readVarInt();
+            int effectId = reader.readVarInt();
+            int amplifier = reader.readVarInt();
+            int duration = reader.readVarInt();
+            int flags = reader.readUnsignedByte();
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writer.writeVarInt(entityId);
+            writer.writeVarInt(RegistryRemapper.mapEffect777To776(effectId)); // エフェクトは776・777とも40件・同じ並び
+            writer.writeVarInt(amplifier);
+            writer.writeVarInt(duration);
+            writer.writeUnsignedByte(flags);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Entity Effect を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** EntityEquipment（776 → 777）。 */
+    public static byte[] translateEntityEquipment776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt());
+            while (true) {
+                int slotByte = reader.readUnsignedByte();
+                writer.writeUnsignedByte(slotByte);
+                translateSlot776To777(reader, writer);
+                if ((slotByte & 0x80) == 0) {
+                    break;
+                }
+            }
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Entity Equipment を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** EntityEquipment（777 → 776）。 */
+    public static byte[] translateEntityEquipment777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt());
+            while (true) {
+                int slotByte = reader.readUnsignedByte();
+                writer.writeUnsignedByte(slotByte);
+                translateSlot777To776(reader, writer);
+                if ((slotByte & 0x80) == 0) {
+                    break;
+                }
+            }
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Entity Equipment を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** EntityMetadata（776 → 777）。 */
+    public static byte[] translateEntityMetadata776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt());
+            while (true) {
+                int index = reader.readUnsignedByte();
+                if (index == 0xFF) {
+                    writer.writeUnsignedByte(0xFF);
+                    break;
+                }
+                int type = reader.readVarInt();
+                Writer entry = new Writer();
+                if (translateMetadataValue776To777(reader, entry, type)) {
+                    writer.writeUnsignedByte(index);
+                    writer.writeVarInt(mapMetadataType776To777(type));
+                    writer.writeBytes(entry.bytes());
+                }
+            }
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Entity Metadata を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** EntityMetadata（777 → 776）。 */
+    public static byte[] translateEntityMetadata777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt());
+            while (true) {
+                int index = reader.readUnsignedByte();
+                if (index == 0xFF) {
+                    writer.writeUnsignedByte(0xFF);
+                    break;
+                }
+                int type = reader.readVarInt();
+                int mappedType = mapMetadataType777To776(type);
+                if (mappedType < 0) {
+                    skipMetadataValue777(reader, type);
+                    continue;
+                }
+                Writer entry = new Writer();
+                if (translateMetadataValue777To776(reader, entry, type)) {
+                    writer.writeUnsignedByte(index);
+                    writer.writeVarInt(mappedType);
+                    writer.writeBytes(entry.bytes());
+                }
+            }
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Entity Metadata を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** EntitySoundEffect（776 → 777）。 */
+    public static byte[] translateEntitySoundEffect776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            translateSoundHolder776To777(reader, writer);
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeFloat(reader.readFloat());
+            writer.writeFloat(reader.readFloat());
+            writer.writeLong(reader.readLong());
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Entity Sound Effect を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** EntitySoundEffect（777 → 776）。 */
+    public static byte[] translateEntitySoundEffect777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            translateSoundHolder777To776(reader, writer);
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeFloat(reader.readFloat());
+            writer.writeFloat(reader.readFloat());
+            writer.writeLong(reader.readLong());
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Entity Sound Effect を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** Explosion（776 → 777）。 */
+    public static byte[] translateExplosion776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeDouble(reader.readDouble()); // x
+            writer.writeDouble(reader.readDouble()); // y
+            writer.writeDouble(reader.readDouble()); // z
+            boolean hasKnockback = reader.readBoolean();
+            writer.writeBoolean(hasKnockback);
+            if (hasKnockback) {
+                writer.writeDouble(reader.readDouble());
+                writer.writeDouble(reader.readDouble());
+                writer.writeDouble(reader.readDouble());
+            }
+            translateParticle776To777(reader, writer);
+            translateSoundHolder776To777(reader, writer);
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Explosion を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** Explosion（777 → 776）。 */
+    public static byte[] translateExplosion777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeDouble(reader.readDouble()); // x
+            writer.writeDouble(reader.readDouble()); // y
+            writer.writeDouble(reader.readDouble()); // z
+            boolean hasKnockback = reader.readBoolean();
+            writer.writeBoolean(hasKnockback);
+            if (hasKnockback) {
+                writer.writeDouble(reader.readDouble());
+                writer.writeDouble(reader.readDouble());
+                writer.writeDouble(reader.readDouble());
+            }
+            Writer particleWriter = new Writer();
+            translateParticle777To776(reader, particleWriter);
+            writer.writeBytes(particleWriter.bytes());
+            translateSoundHolder777To776(reader, writer);
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Explosion を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** MultiBlockChange（776 → 777）。 */
+    public static byte[] translateMultiBlockChange776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            long chunkCoordinates = reader.readLong();
+            int count = reader.readVarInt();
+            if (count < 0) {
+                throw new IllegalArgumentException("Multi Block Change の件数が負です: " + count);
+            }
+            Writer writer = new Writer();
+            writer.writeLong(chunkCoordinates);
+            writer.writeVarInt(count);
+            for (int i = 0; i < count; i++) {
+                int record = reader.readVarInt();
+                int state = record >>> 12;
+                int local = record & 0xFFF;
+                writer.writeVarInt((RegistryRemapper.mapBlockState776To777(state) << 12) | local);
+            }
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Multi Block Change を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** MultiBlockChange（777 → 776）。 */
+    public static byte[] translateMultiBlockChange777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            long chunkCoordinates = reader.readLong();
+            int count = reader.readVarInt();
+            if (count < 0) {
+                throw new IllegalArgumentException("Multi Block Change の件数が負です: " + count);
+            }
+            Writer writer = new Writer();
+            writer.writeLong(chunkCoordinates);
+            writer.writeVarInt(count);
+            for (int i = 0; i < count; i++) {
+                int record = reader.readVarInt();
+                int state = record >>> 12;
+                int local = record & 0xFFF;
+                writer.writeVarInt((RegistryRemapper.mapBlockState777To776(state) << 12) | local);
+            }
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Multi Block Change を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** OpenWindow（776 → 777）。 */
+    public static byte[] translateOpenWindow776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            int windowId = reader.readVarInt();
+            int menuType = reader.readVarInt();
+            Nbt.ReadResult title = reader.readAnonymousNbt();
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writer.writeVarInt(windowId);
+            writer.writeVarInt(RegistryRemapper.mapMenu776To777(menuType));
+            if (title.tag() == null) {
+                writer.writeByte(0);
+            } else {
+                writer.writeAnonymousNbt(title.tag());
+            }
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Open Window を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** OpenWindow（777 → 776）。 */
+    public static byte[] translateOpenWindow777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            int windowId = reader.readVarInt();
+            int menuType = reader.readVarInt();
+            Nbt.ReadResult title = reader.readAnonymousNbt();
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writer.writeVarInt(windowId);
+            writer.writeVarInt(RegistryRemapper.mapMenu777To776(menuType));
+            if (title.tag() == null) {
+                writer.writeByte(0);
+            } else {
+                writer.writeAnonymousNbt(title.tag());
+            }
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Open Window を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** RemoveEntityEffect（776 → 777）。 */
+    public static byte[] translateRemoveEntityEffect776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            int entityId = reader.readVarInt();
+            int effectId = reader.readVarInt();
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writer.writeVarInt(entityId);
+            writer.writeVarInt(RegistryRemapper.mapEffect776To777(effectId)); // エフェクトは776・777とも40件・同じ並び
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Remove Entity Effect を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** RemoveEntityEffect（777 → 776）。 */
+    public static byte[] translateRemoveEntityEffect777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            int entityId = reader.readVarInt();
+            int effectId = reader.readVarInt();
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writer.writeVarInt(entityId);
+            writer.writeVarInt(RegistryRemapper.mapEffect777To776(effectId)); // エフェクトは776・777とも40件・同じ並び
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Remove Entity Effect を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** SetCooldown（776 → 777）。 */
+    public static byte[] translateSetCooldown776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            String group = reader.readString();
+            int ticks = reader.readVarInt();
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writer.writeString(group);
+            writer.writeVarInt(ticks);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Set Cooldown を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** SetCooldown（777 → 776）。 */
+    public static byte[] translateSetCooldown777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            String group = reader.readString();
+            int ticks = reader.readVarInt();
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writer.writeString(group);
+            writer.writeVarInt(ticks);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Set Cooldown を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** SetCursorItem（776 → 777）。 */
+    public static byte[] translateSetCursorItem776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            translateSlot776To777(reader, writer);
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Set Cursor Item を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** SetCursorItem（777 → 776）。 */
+    public static byte[] translateSetCursorItem777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            translateSlot777To776(reader, writer);
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Set Cursor Item を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** SetPlayerInventory（776 → 777）。 */
+    public static byte[] translateSetPlayerInventory776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt());
+            translateSlot776To777(reader, writer);
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Set Player Inventory を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** SetPlayerInventory（777 → 776）。 */
+    public static byte[] translateSetPlayerInventory777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt());
+            translateSlot777To776(reader, writer);
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Set Player Inventory を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** SetSlot（776 → 777）。 */
+    public static byte[] translateSetSlot776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeShort(reader.readShort());
+            translateSlot776To777(reader, writer);
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Set Slot を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** SetSlot（777 → 776）。 */
+    public static byte[] translateSetSlot777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeShort(reader.readShort());
+            translateSlot777To776(reader, writer);
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Set Slot を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** SoundEffect（776 → 777）。 */
+    public static byte[] translateSoundEffect776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            translateSoundHolder776To777(reader, writer);
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeInt(reader.readInt());
+            writer.writeInt(reader.readInt());
+            writer.writeInt(reader.readInt());
+            writer.writeFloat(reader.readFloat());
+            writer.writeFloat(reader.readFloat());
+            writer.writeLong(reader.readLong());
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Sound Effect を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** SoundEffect（777 → 776）。 */
+    public static byte[] translateSoundEffect777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            translateSoundHolder777To776(reader, writer);
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeInt(reader.readInt());
+            writer.writeInt(reader.readInt());
+            writer.writeInt(reader.readInt());
+            writer.writeFloat(reader.readFloat());
+            writer.writeFloat(reader.readFloat());
+            writer.writeLong(reader.readLong());
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Sound Effect を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** SpawnEntity（776 → 777）。 */
+    public static byte[] translateSpawnEntity776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            int entityId = reader.readVarInt();
+            byte[] uuid = reader.readBytes(16);
+            int type = reader.readVarInt();
+            double x = reader.readDouble();
+            double y = reader.readDouble();
+            double z = reader.readDouble();
+            int pitch = reader.readByte();
+            int yaw = reader.readByte();
+            int headPitch = reader.readByte();
+            int objectData = reader.readVarInt();
+            int velX = reader.readShort();
+            int velY = reader.readShort();
+            int velZ = reader.readShort();
+            requireEnd(reader);
+            int mappedType = RegistryRemapper.mapEntityType776To777(type);
+            int mappedObjectData = type == 51
+                    ? RegistryRemapper.mapBlockState776To777(objectData)
+                    : objectData;
+            Writer writer = new Writer();
+            writer.writeVarInt(entityId);
+            writer.writeBytes(uuid);
+            writer.writeVarInt(mappedType);
+            writer.writeDouble(x);
+            writer.writeDouble(y);
+            writer.writeDouble(z);
+            writer.writeByte(pitch);
+            writer.writeByte(yaw);
+            writer.writeByte(headPitch);
+            writer.writeVarInt(mappedObjectData);
+            writer.writeShort(velX);
+            writer.writeShort(velY);
+            writer.writeShort(velZ);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Spawn Entity を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** SpawnEntity（777 → 776）。 */
+    public static byte[] translateSpawnEntity777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            int entityId = reader.readVarInt();
+            byte[] uuid = reader.readBytes(16);
+            int type = reader.readVarInt();
+            double x = reader.readDouble();
+            double y = reader.readDouble();
+            double z = reader.readDouble();
+            int pitch = reader.readByte();
+            int yaw = reader.readByte();
+            int headPitch = reader.readByte();
+            int objectData = reader.readVarInt();
+            int velX = reader.readShort();
+            int velY = reader.readShort();
+            int velZ = reader.readShort();
+            requireEnd(reader);
+            int mappedType = RegistryRemapper.mapEntityType777To776(type);
+            int mappedObjectData = type == RegistryRemapper.mapEntityType776To777(51) // falling_block（777側の番号）
+                    ? RegistryRemapper.mapBlockState777To776(objectData)
+                    : objectData;
+            Writer writer = new Writer();
+            writer.writeVarInt(entityId);
+            writer.writeBytes(uuid);
+            writer.writeVarInt(mappedType);
+            writer.writeDouble(x);
+            writer.writeDouble(y);
+            writer.writeDouble(z);
+            writer.writeByte(pitch);
+            writer.writeByte(yaw);
+            writer.writeByte(headPitch);
+            writer.writeVarInt(mappedObjectData);
+            writer.writeShort(velX);
+            writer.writeShort(velY);
+            writer.writeShort(velZ);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Spawn Entity を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** StopSound（776 → 777）。 */
+    public static byte[] translateStopSound776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            int flags = reader.readByte();
+            Writer writer = new Writer();
+            writer.writeByte(flags);
+            if ((flags & 0x01) != 0) {
+                writer.writeVarInt(reader.readVarInt());
+            }
+            if ((flags & 0x02) != 0) {
+                writer.writeString(RegistryRemapper.mapSoundName776To777(reader.readString()));
+            }
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Stop Sound を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** StopSound（777 → 776）。 */
+    public static byte[] translateStopSound777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            int flags = reader.readByte();
+            Writer writer = new Writer();
+            writer.writeByte(flags);
+            if ((flags & 0x01) != 0) {
+                writer.writeVarInt(reader.readVarInt());
+            }
+            if ((flags & 0x02) != 0) {
+                writer.writeString(RegistryRemapper.mapSoundName777To776(reader.readString()));
+            }
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Stop Sound を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** TradeList（776 → 777）。 */
+    public static byte[] translateTradeList776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt()); // windowId
+            int count = reader.readVarInt();
+            if (count < 0) {
+                throw new IllegalArgumentException("Trade List の件数が負です: " + count);
+            }
+            writer.writeVarInt(count);
+            for (int i = 0; i < count; i++) {
+                translateItemCost776To777(reader, writer);
+                translateSlot776To777(reader, writer);
+                translateOptionalItemCost776To777(reader, writer);
+                writer.writeBoolean(reader.readBoolean());
+                writer.writeInt(reader.readInt());
+                writer.writeInt(reader.readInt());
+                writer.writeInt(reader.readInt());
+                writer.writeInt(reader.readInt());
+                writer.writeFloat(reader.readFloat());
+                writer.writeInt(reader.readInt());
+            }
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeBoolean(reader.readBoolean());
+            writer.writeBoolean(reader.readBoolean());
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Trade List を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** TradeList（777 → 776）。 */
+    public static byte[] translateTradeList777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt()); // windowId
+            int count = reader.readVarInt();
+            if (count < 0) {
+                throw new IllegalArgumentException("Trade List の件数が負です: " + count);
+            }
+            writer.writeVarInt(count);
+            for (int i = 0; i < count; i++) {
+                translateItemCost777To776(reader, writer);
+                translateSlot777To776(reader, writer);
+                translateOptionalItemCost777To776(reader, writer);
+                writer.writeBoolean(reader.readBoolean());
+                writer.writeInt(reader.readInt());
+                writer.writeInt(reader.readInt());
+                writer.writeInt(reader.readInt());
+                writer.writeInt(reader.readInt());
+                writer.writeFloat(reader.readFloat());
+                writer.writeInt(reader.readInt());
+            }
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeVarInt(reader.readVarInt());
+            writer.writeBoolean(reader.readBoolean());
+            writer.writeBoolean(reader.readBoolean());
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Trade List を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** UpdateAttributes（776 → 777）。 */
+    public static byte[] translateUpdateAttributes776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt()); // entityId
+            int count = reader.readVarInt();
+            Writer kept = new Writer();
+            int keptCount = 0;
+            for (int i = 0; i < count; i++) {
+                int key = reader.readVarInt();
+                double value = reader.readDouble();
+                int modCount = reader.readVarInt();
+                Writer mods = new Writer();
+                for (int j = 0; j < modCount; j++) {
+                    mods.writeString(reader.readString());
+                    mods.writeDouble(reader.readDouble());
+                    mods.writeByte(reader.readByte());
+                }
+                int mapped = mapAttribute776To777(key);
+                if (mapped == RegistryRemapper.DROP) {
+                    logOnce("update-attributes-drop-777",
+                            "777に無い属性のプロパティを落とします（id=" + key + "）。");
+                    continue;
+                }
+                kept.writeVarInt(mapped);
+                kept.writeDouble(value);
+                kept.writeVarInt(modCount);
+                kept.writeBytes(mods.bytes());
+                keptCount++;
+            }
+            writer.writeVarInt(keptCount);
+            writer.writeBytes(kept.bytes());
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Update Attributes を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** UpdateAttributes（777 → 776）。 */
+    public static byte[] translateUpdateAttributes777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt()); // entityId
+            int count = reader.readVarInt();
+            Writer kept = new Writer();
+            int keptCount = 0;
+            for (int i = 0; i < count; i++) {
+                int key = reader.readVarInt();
+                double value = reader.readDouble();
+                int modCount = reader.readVarInt();
+                Writer mods = new Writer();
+                for (int j = 0; j < modCount; j++) {
+                    mods.writeString(reader.readString());
+                    mods.writeDouble(reader.readDouble());
+                    mods.writeByte(reader.readByte());
+                }
+                int mapped = mapAttribute777To776(key);
+                if (mapped == RegistryRemapper.DROP) {
+                    logOnce("update-attributes-drop-776-from-777",
+                            "776に無い属性のプロパティを落とします（id=" + key + "）。");
+                    continue;
+                }
+                kept.writeVarInt(mapped);
+                kept.writeDouble(value);
+                kept.writeVarInt(modCount);
+                kept.writeBytes(mods.bytes());
+                keptCount++;
+            }
+            writer.writeVarInt(keptCount);
+            writer.writeBytes(kept.bytes());
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Update Attributes を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** WindowItems（776 → 777）。 */
+    public static byte[] translateWindowItems776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt()); // windowId
+            writer.writeVarInt(reader.readVarInt());
+            int count = reader.readVarInt();
+            if (count < 0) {
+                throw new IllegalArgumentException("Window Items の個数が負です: " + count);
+            }
+            writer.writeVarInt(count);
+            for (int i = 0; i < count; i++) {
+                translateSlot776To777(reader, writer);
+            }
+            translateSlot776To777(reader, writer);
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Window Items を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** WindowItems（777 → 776）。 */
+    public static byte[] translateWindowItems777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeVarInt(reader.readVarInt()); // windowId
+            writer.writeVarInt(reader.readVarInt());
+            int count = reader.readVarInt();
+            if (count < 0) {
+                throw new IllegalArgumentException("Window Items の個数が負です: " + count);
+            }
+            writer.writeVarInt(count);
+            for (int i = 0; i < count; i++) {
+                translateSlot777To776(reader, writer);
+            }
+            translateSlot777To776(reader, writer);
+            requireEnd(reader);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Window Items を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** WorldParticles（776 → 777）。 */
+    public static byte[] translateWorldParticles776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            boolean longDistance = reader.readBoolean();
+            boolean alwaysShow = reader.readBoolean(); // alwaysShow（769・770・771・772・773・774・776・777ともにある）
+            double x = reader.readDouble();
+            double y = reader.readDouble();
+            double z = reader.readDouble();
+            float offsetX = reader.readFloat();
+            float offsetY = reader.readFloat();
+            float offsetZ = reader.readFloat();
+            float speed = reader.readFloat();
+            int count = reader.readInt();
+            Writer particleWriter = new Writer();
+            translateParticle776To777(reader, particleWriter);
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writer.writeBoolean(longDistance);
+            writer.writeBoolean(alwaysShow); // alwaysShow（777にもある。そのまま通す）
+            writer.writeDouble(x);
+            writer.writeDouble(y);
+            writer.writeDouble(z);
+            writer.writeFloat(offsetX);
+            writer.writeFloat(offsetY);
+            writer.writeFloat(offsetZ);
+            writer.writeFloat(speed);
+            writer.writeInt(count);
+            writer.writeBytes(particleWriter.bytes());
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("World Particles を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** WorldParticles（777 → 776）。 */
+    public static byte[] translateWorldParticles777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            boolean longDistance = reader.readBoolean();
+            boolean alwaysShow = reader.readBoolean(); // alwaysShow（770・771・772・773・774・776・777ともにある）
+            double x = reader.readDouble();
+            double y = reader.readDouble();
+            double z = reader.readDouble();
+            float offsetX = reader.readFloat();
+            float offsetY = reader.readFloat();
+            float offsetZ = reader.readFloat();
+            float speed = reader.readFloat();
+            int count = reader.readInt();
+            Writer particleWriter = new Writer();
+            translateParticle777To776(reader, particleWriter);
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writer.writeBoolean(longDistance);
+            writer.writeBoolean(alwaysShow); // alwaysShow（776にもある。そのまま通す）
+            writer.writeDouble(x);
+            writer.writeDouble(y);
+            writer.writeDouble(z);
+            writer.writeFloat(offsetX);
+            writer.writeFloat(offsetY);
+            writer.writeFloat(offsetZ);
+            writer.writeFloat(speed);
+            writer.writeInt(count);
+            writer.writeBytes(particleWriter.bytes());
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("World Particles を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /**
+     * Set Creative Slot（776 → 777）。776・777とも UntrustedSlot
+     * （成分は ByteArray の生バイト）。成分の中身を776→777に変換する。
+     * swing_animation（40）は40＋41に分割し、map_color（45）と
+     * sulfur_cube_content（78）は落とす（スロット変換と同じ扱い）。
+     */
+    public static byte[] translateSetCreativeSlot776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeShort(reader.readShort()); // slotId
+            int count = reader.readVarInt();
+            writer.writeVarInt(count);
+            if (count <= 0) {
+                requireEnd(reader);
+                return writer.bytes();
+            }
+            writer.writeVarInt(RegistryRemapper.mapItem776To777(reader.readVarInt()));
+            int added = reader.readVarInt();
+            int removed = reader.readVarInt();
+            Writer addedOut = new Writer();
+            int keptAdded = 0;
+            for (int i = 0; i < added; i++) {
+                int kind776 = reader.readVarInt();
+                byte[] data = reader.readByteArray();
+                Writer component = new Writer();
+                if (!translateComponent776To777(new Reader(data), component, kind776)) {
+                    continue;
+                }
+                if (kind776 == 40) { // swing_animation → attack_animation＋interact_animation
+                    addedOut.writeVarInt(40);
+                    addedOut.writeByteArray(component.bytes());
+                    addedOut.writeVarInt(41);
+                    addedOut.writeByteArray(component.bytes());
+                    keptAdded += 2;
+                    continue;
+                }
+                int kind777 = mapComponentKind776To777(kind776);
+                if (kind777 < 0) {
+                    continue;
+                }
+                addedOut.writeVarInt(kind777);
+                addedOut.writeByteArray(component.bytes());
+                keptAdded++;
+            }
+            Writer removedOut = new Writer();
+            int keptRemoved = 0;
+            for (int i = 0; i < removed; i++) {
+                int kind776 = reader.readVarInt();
+                if (kind776 == 40) {
+                    removedOut.writeVarInt(40);
+                    removedOut.writeVarInt(41);
+                    keptRemoved += 2;
+                    continue;
+                }
+                int kind777 = mapComponentKind776To777(kind776);
+                if (kind777 < 0) {
+                    continue;
+                }
+                removedOut.writeVarInt(kind777);
+                keptRemoved++;
+            }
+            requireEnd(reader);
+            writer.writeVarInt(keptAdded);
+            writer.writeVarInt(keptRemoved);
+            writer.writeBytes(addedOut.bytes());
+            writer.writeBytes(removedOut.bytes());
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Set Creative Slot を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
+    /**
+     * Set Creative Slot（777 → 776）。777・776とも UntrustedSlot。
+     * 成分の中身を777→776に変換する。attack／interact_animation
+     * （40・41）は swing_animation（40）に統合し（40を優先）、
+     * 777新規種別は落とす（スロット変換と同じ扱い）。
+     */
+    public static byte[] translateSetCreativeSlot777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            Writer writer = new Writer();
+            writer.writeShort(reader.readShort()); // slotId
+            int count = reader.readVarInt();
+            writer.writeVarInt(count);
+            if (count <= 0) {
+                requireEnd(reader);
+                return writer.bytes();
+            }
+            writer.writeVarInt(RegistryRemapper.mapItem777To776(reader.readVarInt()));
+            int added = reader.readVarInt();
+            int removed = reader.readVarInt();
+            Writer addedOut = new Writer();
+            int keptAdded = 0;
+            byte[] swing = null;
+            for (int i = 0; i < added; i++) {
+                int kind777 = reader.readVarInt();
+                byte[] data = reader.readByteArray();
+                Writer component = new Writer();
+                if (!translateComponent777To776(new Reader(data), component, kind777)) {
+                    continue;
+                }
+                if (kind777 == 40 || kind777 == 41) {
+                    if (kind777 == 40) {
+                        swing = component.bytes(); // 40 を優先
+                    } else if (swing == null) {
+                        swing = component.bytes();
+                    }
+                    continue;
+                }
+                int kind776 = mapComponentKind777To776(kind777);
+                if (kind776 < 0) {
+                    continue;
+                }
+                addedOut.writeVarInt(kind776);
+                addedOut.writeByteArray(component.bytes());
+                keptAdded++;
+            }
+            if (swing != null) {
+                addedOut.writeVarInt(40);
+                addedOut.writeByteArray(swing);
+                keptAdded++;
+            }
+            Writer removedOut = new Writer();
+            int keptRemoved = 0;
+            boolean swingRemoved = false;
+            for (int i = 0; i < removed; i++) {
+                int kind777 = reader.readVarInt();
+                if (kind777 == 40 || kind777 == 41) {
+                    if (swingRemoved) {
+                        continue;
+                    }
+                    swingRemoved = true;
+                    removedOut.writeVarInt(40);
+                    keptRemoved++;
+                    continue;
+                }
+                int kind776 = mapComponentKind777To776(kind777);
+                if (kind776 < 0) {
+                    continue;
+                }
+                removedOut.writeVarInt(kind776);
+                keptRemoved++;
+            }
+            requireEnd(reader);
+            writer.writeVarInt(keptAdded);
+            writer.writeVarInt(keptRemoved);
+            writer.writeBytes(addedOut.bytes());
+            writer.writeBytes(removedOut.bytes());
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Set Creative Slot を変換できなかったため素通しします: " + e.getMessage());
+            return payload;
+        }
+    }
+
     // ------------------------------------------------------------------
     // 404（1.13.2）対応
     //
