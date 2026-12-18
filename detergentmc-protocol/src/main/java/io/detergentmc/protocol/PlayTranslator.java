@@ -2968,6 +2968,7 @@ public final class PlayTranslator {
                 case 774 -> ENCHANTMENT_774_NAMES;
                 case 775 -> ENCHANTMENT_774_NAMES; // 774と同一の43件
                 case 776 -> ENCHANTMENT_774_NAMES; // 775と同一の43件
+                case 777 -> ENCHANTMENT_774_NAMES; // 776と同一の43件（要照合）
                 default -> null;
             };
             case "minecraft:painting_variant" -> to == 767 || to == 768 || to == 769 ? PAINTING_767_NAMES : PAINTING_766_NAMES;
@@ -2976,6 +2977,7 @@ public final class PlayTranslator {
             case "minecraft:jukebox_song" -> switch (to) {
                 case 775 -> RegistryTables773.JUKEBOX_SONG_773_NAMES; // 774と同一の21曲
                 case 776 -> RegistryRemapper.JUKEBOX_SONG_776_NAMES; // 22曲、bounce は index 4
+                case 777 -> RegistryRemapper.JUKEBOX_SONG_776_NAMES; // 776と同一の22曲（要照合）
                 case 774 -> RegistryTables773.JUKEBOX_SONG_773_NAMES; // 773と同一の21曲
                 case 773 -> RegistryTables773.JUKEBOX_SONG_773_NAMES;
                 case 772 -> RegistryTables772.JUKEBOX_SONG_772_NAMES;
@@ -2990,6 +2992,7 @@ public final class PlayTranslator {
                 case 774 -> DAMAGE_774_NAMES;
                 case 775 -> DAMAGE_774_NAMES; // 774と同一の50件
                 case 776 -> DAMAGE_776_NAMES; // 51件、sulfur_cube_hot は index 42
+                case 777 -> DAMAGE_776_NAMES; // 776と同一の51件（要照合）
                 default -> DAMAGE_766_NAMES;
             };
             default -> null;
@@ -3065,7 +3068,8 @@ public final class PlayTranslator {
                     && toProtocol != ProtocolVersion.V1_21_9
                     && toProtocol != ProtocolVersion.V1_21_11
                     && toProtocol != ProtocolVersion.V26_1
-                    && toProtocol != ProtocolVersion.V26_2) {
+                    && toProtocol != ProtocolVersion.V26_2
+                    && toProtocol != ProtocolVersion.V26_3) {
                 continue;
             }
             if (registryId.equals("minecraft:dialog")
@@ -3074,7 +3078,8 @@ public final class PlayTranslator {
                     && toProtocol != ProtocolVersion.V1_21_9
                     && toProtocol != ProtocolVersion.V1_21_11
                     && toProtocol != ProtocolVersion.V26_1
-                    && toProtocol != ProtocolVersion.V26_2) {
+                    && toProtocol != ProtocolVersion.V26_2
+                    && toProtocol != ProtocolVersion.V26_3) {
                 continue;
             }
             List<Tag> entries = registry.getValue().getList("value")
@@ -9918,6 +9923,704 @@ public final class PlayTranslator {
     public static byte[] translateUseEntity776To775(byte[] payload) {
         return payload;
     }
+
+
+    // ------------------------------------------------------------------
+    // 776 ⇔ 777（26.3）
+    //
+    // jar版（ビルド2、775基準）の777節を776基準に読み替えたもの。
+    // Join Game は末尾 enforcesSecureChat の直前に onlineMode（boolean）が
+    // 挿入され、SpawnInfo の previousGameMode が i8（-1／0〜3）から
+    // Optional<GameType> 相当の varint（値+1、0〜4。0 が「無し」=-1）に
+    // 変わる。それ以外の Join Game／SpawnInfo の項目・順序は同一。
+    // 776 の Join Game 形式が 775 と同一という前提は main の既存前提
+    // （775⇔776節で素通し）そのもので、実バニラ 26.2 での確認は未実施。
+    // Registry Data は damage_type（sulfur_cube_hot=42、51件）・
+    // jukebox_song（bounce=4、22曲）が 776 と同一のため恒等で、
+    // worldgen/biome だけ dappled_forest（777=8）の挿入分ずれる
+    // （sulfur_caves は 776=53 → 777=54）。777 で新規のレジストリ
+    // （sulfur_cube_archetype／decorated_pot_pattern／block_transformer／
+    // worldgen/block_state_provider）は 776→777 では合成できず送らない
+    // （hasData=false の埋めもしない。実機での要否は未確認）、
+    // 777→776 では落とす（null）。
+    // Chat checksum は 776 で追加された処理が 777 でも要る前提で実装する
+    // （未確認。jar版は775基準のため checksum 処理が無く、777 で要るかは
+    // jar から分からない）。776・777 とも末尾 checksum がある前提のため
+    // Chat Message／Chat Command Signed は素通しし、付け外し用の
+    // strip/appendChatChecksum777 も 776 版と同形で用意する。
+    // 新規／削除パケット: Swing Animation（777 clientbound）→
+    // Play Animation（776）、Swing（776 serverbound）→ Punch（777）、
+    // Punch（777）→ Swing（776）。Spectator Action は 776 に既にあり
+    // （775 の Spectate Entity からの ±1 変換は 776 で吸収済み）、
+    // 776⇔777 ではペイロード同一（パケットID 62→63 の付け替えは
+    // PacketIds／ProxySession 側）。Post Effects／Add Transient Block は
+    // 777 新規で 776 に対応が無いため変換器は作らない（呼び出し側で落とす）。
+    // ------------------------------------------------------------------
+
+    /** 776の SpawnInfo（775と同形。previousGameMode は i8）。 */
+    public record SpawnInfo776(int dimensionId, String worldName, long hashedSeed,
+            int gameMode, int previousGameMode, boolean isDebug, boolean isFlat,
+            boolean hasDeath, String deathDimension, long deathLocation,
+            int portalCooldown, int seaLevel) {
+    }
+
+    /** 777の SpawnInfo。項目は776と同一で、previousGameMode の符号化だけ varint（値+1）。 */
+    public record SpawnInfo777(int dimensionId, String worldName, long hashedSeed,
+            int gameMode, int previousGameMode, boolean isDebug, boolean isFlat,
+            boolean hasDeath, String deathDimension, long deathLocation,
+            int portalCooldown, int seaLevel) {
+    }
+
+    /** 776の Join Game（775と同形という前提。実バニラ26.2で未確認）。 */
+    public record JoinGame776(int entityId, boolean hardcore, List<String> worldNames,
+            int maxPlayers, int viewDistance, int simulationDistance,
+            boolean reducedDebug, boolean enableRespawnScreen, boolean doLimitedCrafting,
+            int dimensionId, String worldName, long hashedSeed, int gameMode,
+            int previousGameMode, boolean isDebug, boolean isFlat, boolean hasDeath,
+            String deathDimension, long deathLocation, int portalCooldown, int seaLevel,
+            boolean enforcesSecureChat) {
+    }
+
+    /** 777の Join Game。776との差は onlineMode の挿入と SpawnInfo の符号化だけ。 */
+    public record JoinGame777(int entityId, boolean hardcore, List<String> worldNames,
+            int maxPlayers, int viewDistance, int simulationDistance,
+            boolean reducedDebug, boolean enableRespawnScreen, boolean doLimitedCrafting,
+            int dimensionId, String worldName, long hashedSeed, int gameMode,
+            int previousGameMode, boolean isDebug, boolean isFlat, boolean hasDeath,
+            String deathDimension, long deathLocation, int portalCooldown, int seaLevel,
+            boolean onlineMode, boolean enforcesSecureChat) {
+    }
+
+    private static void checkPreviousGameMode776(int previousGameMode) {
+        if (previousGameMode != -1 && (previousGameMode < 0 || previousGameMode > 3)) {
+            throw new IllegalArgumentException(
+                    "previousGameMode が GameType の範囲外です: " + previousGameMode);
+        }
+    }
+
+    private static void checkPreviousGameMode777(int optionalValue) {
+        if (optionalValue < 0 || optionalValue > 4) {
+            throw new IllegalArgumentException(
+                    "previousGameType（optional varint）が範囲外です: " + optionalValue);
+        }
+    }
+
+    /** SpawnInfo（776形式。previousGameMode は i8）を読む。 */
+    public static SpawnInfo776 readSpawnInfo776(Reader reader) {
+        int dimensionId = reader.readVarInt();
+        String worldName = reader.readString();
+        long hashedSeed = reader.readLong();
+        int gameMode = reader.readUnsignedByte();
+        int previousGameMode = reader.readByte();
+        checkPreviousGameMode776(previousGameMode);
+        boolean isDebug = reader.readBoolean();
+        boolean isFlat = reader.readBoolean();
+        boolean hasDeath = reader.readBoolean();
+        String deathDimension = null;
+        long deathLocation = 0L;
+        if (hasDeath) {
+            deathDimension = reader.readString();
+            deathLocation = reader.readPositionRaw();
+        }
+        int portalCooldown = reader.readVarInt();
+        int seaLevel = reader.readVarInt();
+        return new SpawnInfo776(dimensionId, worldName, hashedSeed, gameMode,
+                previousGameMode, isDebug, isFlat, hasDeath, deathDimension,
+                deathLocation, portalCooldown, seaLevel);
+    }
+
+    /** SpawnInfo（777形式。previousGameMode は varint で値+1、0 が「無し」=-1）を読む。 */
+    public static SpawnInfo777 readSpawnInfo777(Reader reader) {
+        int dimensionId = reader.readVarInt();
+        String worldName = reader.readString();
+        long hashedSeed = reader.readLong();
+        int gameMode = reader.readUnsignedByte();
+        int optionalValue = reader.readVarInt();
+        checkPreviousGameMode777(optionalValue);
+        int previousGameMode = optionalValue - 1;
+        boolean isDebug = reader.readBoolean();
+        boolean isFlat = reader.readBoolean();
+        boolean hasDeath = reader.readBoolean();
+        String deathDimension = null;
+        long deathLocation = 0L;
+        if (hasDeath) {
+            deathDimension = reader.readString();
+            deathLocation = reader.readPositionRaw();
+        }
+        int portalCooldown = reader.readVarInt();
+        int seaLevel = reader.readVarInt();
+        return new SpawnInfo777(dimensionId, worldName, hashedSeed, gameMode,
+                previousGameMode, isDebug, isFlat, hasDeath, deathDimension,
+                deathLocation, portalCooldown, seaLevel);
+    }
+
+    /** SpawnInfo（776形式）を書く。 */
+    public static void writeSpawnInfo776(Writer writer, SpawnInfo776 info) {
+        checkPreviousGameMode776(info.previousGameMode());
+        writer.writeVarInt(info.dimensionId());
+        writer.writeString(info.worldName());
+        writer.writeLong(info.hashedSeed());
+        writer.writeByte(info.gameMode());
+        writer.writeByte(info.previousGameMode());
+        writer.writeBoolean(info.isDebug());
+        writer.writeBoolean(info.isFlat());
+        writer.writeBoolean(info.hasDeath());
+        if (info.hasDeath()) {
+            writer.writeString(info.deathDimension());
+            writer.writePositionRaw(info.deathLocation());
+        }
+        writer.writeVarInt(info.portalCooldown());
+        writer.writeVarInt(info.seaLevel());
+    }
+
+    /** SpawnInfo（777形式。previousGameMode は varint で値+1）を書く。 */
+    public static void writeSpawnInfo777(Writer writer, SpawnInfo777 info) {
+        checkPreviousGameMode776(info.previousGameMode());
+        writer.writeVarInt(info.dimensionId());
+        writer.writeString(info.worldName());
+        writer.writeLong(info.hashedSeed());
+        writer.writeByte(info.gameMode());
+        writer.writeVarInt(info.previousGameMode() + 1);
+        writer.writeBoolean(info.isDebug());
+        writer.writeBoolean(info.isFlat());
+        writer.writeBoolean(info.hasDeath());
+        if (info.hasDeath()) {
+            writer.writeString(info.deathDimension());
+            writer.writePositionRaw(info.deathLocation());
+        }
+        writer.writeVarInt(info.portalCooldown());
+        writer.writeVarInt(info.seaLevel());
+    }
+
+    /** SpawnInfo776 → SpawnInfo777（項目はそのまま）。 */
+    public static SpawnInfo777 spawnInfo776To777(SpawnInfo776 info) {
+        return new SpawnInfo777(info.dimensionId(), info.worldName(), info.hashedSeed(),
+                info.gameMode(), info.previousGameMode(), info.isDebug(), info.isFlat(),
+                info.hasDeath(), info.deathDimension(), info.deathLocation(),
+                info.portalCooldown(), info.seaLevel());
+    }
+
+    /** SpawnInfo777 → SpawnInfo776（項目はそのまま）。 */
+    public static SpawnInfo776 spawnInfo777To776(SpawnInfo777 info) {
+        return new SpawnInfo776(info.dimensionId(), info.worldName(), info.hashedSeed(),
+                info.gameMode(), info.previousGameMode(), info.isDebug(), info.isFlat(),
+                info.hasDeath(), info.deathDimension(), info.deathLocation(),
+                info.portalCooldown(), info.seaLevel());
+    }
+
+    private static SpawnInfo776 spawnInfoOf776(JoinGame776 join) {
+        return new SpawnInfo776(join.dimensionId(), join.worldName(), join.hashedSeed(),
+                join.gameMode(), join.previousGameMode(), join.isDebug(), join.isFlat(),
+                join.hasDeath(), join.deathDimension(), join.deathLocation(),
+                join.portalCooldown(), join.seaLevel());
+    }
+
+    private static SpawnInfo777 spawnInfoOf777(JoinGame777 join) {
+        return new SpawnInfo777(join.dimensionId(), join.worldName(), join.hashedSeed(),
+                join.gameMode(), join.previousGameMode(), join.isDebug(), join.isFlat(),
+                join.hasDeath(), join.deathDimension(), join.deathLocation(),
+                join.portalCooldown(), join.seaLevel());
+    }
+
+    /** Join Game（776形式）を分解する。 */
+    public static JoinGame776 parseJoinGame776(byte[] payload) {
+        Reader reader = new Reader(payload);
+        int entityId = reader.readInt();
+        boolean hardcore = reader.readBoolean();
+        List<String> worldNames = PacketIO.readStringList(reader);
+        int maxPlayers = reader.readVarInt();
+        int viewDistance = reader.readVarInt();
+        int simulationDistance = reader.readVarInt();
+        boolean reducedDebug = reader.readBoolean();
+        boolean enableRespawnScreen = reader.readBoolean();
+        boolean doLimitedCrafting = reader.readBoolean();
+        SpawnInfo776 info = readSpawnInfo776(reader);
+        boolean enforcesSecureChat = reader.readBoolean();
+        requireEnd(reader);
+        return new JoinGame776(entityId, hardcore, worldNames, maxPlayers, viewDistance,
+                simulationDistance, reducedDebug, enableRespawnScreen, doLimitedCrafting,
+                info.dimensionId(), info.worldName(), info.hashedSeed(), info.gameMode(),
+                info.previousGameMode(), info.isDebug(), info.isFlat(), info.hasDeath(),
+                info.deathDimension(), info.deathLocation(), info.portalCooldown(),
+                info.seaLevel(), enforcesSecureChat);
+    }
+
+    /** Join Game（777形式。onlineMode 付き）を分解する。 */
+    public static JoinGame777 parseJoinGame777(byte[] payload) {
+        Reader reader = new Reader(payload);
+        int entityId = reader.readInt();
+        boolean hardcore = reader.readBoolean();
+        List<String> worldNames = PacketIO.readStringList(reader);
+        int maxPlayers = reader.readVarInt();
+        int viewDistance = reader.readVarInt();
+        int simulationDistance = reader.readVarInt();
+        boolean reducedDebug = reader.readBoolean();
+        boolean enableRespawnScreen = reader.readBoolean();
+        boolean doLimitedCrafting = reader.readBoolean();
+        SpawnInfo777 info = readSpawnInfo777(reader);
+        boolean onlineMode = reader.readBoolean();
+        boolean enforcesSecureChat = reader.readBoolean();
+        requireEnd(reader);
+        return new JoinGame777(entityId, hardcore, worldNames, maxPlayers, viewDistance,
+                simulationDistance, reducedDebug, enableRespawnScreen, doLimitedCrafting,
+                info.dimensionId(), info.worldName(), info.hashedSeed(), info.gameMode(),
+                info.previousGameMode(), info.isDebug(), info.isFlat(), info.hasDeath(),
+                info.deathDimension(), info.deathLocation(), info.portalCooldown(),
+                info.seaLevel(), onlineMode, enforcesSecureChat);
+    }
+
+    /** Join Game（776形式）のペイロードを作る。 */
+    public static byte[] writeJoinGame776(JoinGame776 join) {
+        Writer writer = new Writer();
+        writer.writeInt(join.entityId());
+        writer.writeBoolean(join.hardcore());
+        PacketIO.writeStringList(writer, join.worldNames());
+        writer.writeVarInt(join.maxPlayers());
+        writer.writeVarInt(join.viewDistance());
+        writer.writeVarInt(join.simulationDistance());
+        writer.writeBoolean(join.reducedDebug());
+        writer.writeBoolean(join.enableRespawnScreen());
+        writer.writeBoolean(join.doLimitedCrafting());
+        writeSpawnInfo776(writer, spawnInfoOf776(join));
+        writer.writeBoolean(join.enforcesSecureChat());
+        return writer.bytes();
+    }
+
+    /** Join Game（777形式）のペイロードを作る。 */
+    public static byte[] writeJoinGame777(JoinGame777 join) {
+        Writer writer = new Writer();
+        writer.writeInt(join.entityId());
+        writer.writeBoolean(join.hardcore());
+        PacketIO.writeStringList(writer, join.worldNames());
+        writer.writeVarInt(join.maxPlayers());
+        writer.writeVarInt(join.viewDistance());
+        writer.writeVarInt(join.simulationDistance());
+        writer.writeBoolean(join.reducedDebug());
+        writer.writeBoolean(join.enableRespawnScreen());
+        writer.writeBoolean(join.doLimitedCrafting());
+        writeSpawnInfo777(writer, spawnInfoOf777(join));
+        writer.writeBoolean(join.onlineMode());
+        writer.writeBoolean(join.enforcesSecureChat());
+        return writer.bytes();
+    }
+
+    /**
+     * Join Game（776 → 777）。onlineMode を補い、previousGameMode を
+     * varint（値+1）に直す。変換できない場合は警告を出して素通しする。
+     */
+    public static byte[] translateJoinGame776To777(byte[] payload, boolean onlineMode) {
+        try {
+            JoinGame776 join = parseJoinGame776(payload);
+            return writeJoinGame777(new JoinGame777(join.entityId(), join.hardcore(),
+                    join.worldNames(), join.maxPlayers(), join.viewDistance(),
+                    join.simulationDistance(), join.reducedDebug(),
+                    join.enableRespawnScreen(), join.doLimitedCrafting(),
+                    join.dimensionId(), join.worldName(), join.hashedSeed(),
+                    join.gameMode(), join.previousGameMode(), join.isDebug(),
+                    join.isFlat(), join.hasDeath(), join.deathDimension(),
+                    join.deathLocation(), join.portalCooldown(), join.seaLevel(),
+                    onlineMode, join.enforcesSecureChat()));
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Join Game（776→777）を変換できなかったため素通しします: "
+                    + e.getMessage());
+            return payload;
+        }
+    }
+
+    /**
+     * Join Game（777 → 776）。onlineMode を落とし、previousGameMode を
+     * i8 に戻す。変換できない場合は警告を出して素通しする。
+     */
+    public static byte[] translateJoinGame777To776(byte[] payload) {
+        try {
+            JoinGame777 join = parseJoinGame777(payload);
+            return writeJoinGame776(new JoinGame776(join.entityId(), join.hardcore(),
+                    join.worldNames(), join.maxPlayers(), join.viewDistance(),
+                    join.simulationDistance(), join.reducedDebug(),
+                    join.enableRespawnScreen(), join.doLimitedCrafting(),
+                    join.dimensionId(), join.worldName(), join.hashedSeed(),
+                    join.gameMode(), join.previousGameMode(), join.isDebug(),
+                    join.isFlat(), join.hasDeath(), join.deathDimension(),
+                    join.deathLocation(), join.portalCooldown(), join.seaLevel(),
+                    join.enforcesSecureChat()));
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Join Game（777→776）を変換できなかったため素通しします: "
+                    + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** Respawn（776 → 777）。SpawnInfo の previousGameMode だけ varint（値+1）にする。末尾の dataKept u8 はそのまま。 */
+    public static byte[] translateRespawn776To777(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            SpawnInfo776 info = readSpawnInfo776(reader);
+            int dataKept = reader.readUnsignedByte();
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writeSpawnInfo777(writer, spawnInfo776To777(info));
+            writer.writeByte(dataKept);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Respawn（776→777）を変換できなかったため素通しします: "
+                    + e.getMessage());
+            return payload;
+        }
+    }
+
+    /** Respawn（777 → 776）。SpawnInfo の previousGameMode を i8 に戻す。末尾の dataKept u8 はそのまま。 */
+    public static byte[] translateRespawn777To776(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            SpawnInfo777 info = readSpawnInfo777(reader);
+            int dataKept = reader.readUnsignedByte();
+            requireEnd(reader);
+            Writer writer = new Writer();
+            writeSpawnInfo776(writer, spawnInfo777To776(info));
+            writer.writeByte(dataKept);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("Respawn（777→776）を変換できなかったため素通しします: "
+                    + e.getMessage());
+            return payload;
+        }
+    }
+
+    /**
+     * バイオームレジストリに dappled_forest を8番に挿入する（776 → 777）。
+     * 8番以降のエントリの id を+1 し、dappled_forest は名前だけの
+     * エントリ（hasData=false）で埋める。バイオームレジストリが無い場合や
+     * dappled_forest が既にある場合はそのまま返す。入力のマップは変更しない。
+     */
+    public static Map<String, Tag.CompoundTag> insertDappledForestBiome(
+            Map<String, Tag.CompoundTag> registries) {
+        Tag.CompoundTag biome = registries.get("minecraft:worldgen/biome");
+        if (biome == null) {
+            return registries;
+        }
+        List<Tag> entries = biome.getList("value")
+                .map(Tag.ListTag::value)
+                .orElse(List.of());
+        for (Tag entry : entries) {
+            if (entry instanceof Tag.CompoundTag compound
+                    && compound.getString("name")
+                            .map("minecraft:dappled_forest"::equals).orElse(false)) {
+                return registries;
+            }
+        }
+        List<Tag> out = new ArrayList<>();
+        boolean inserted = false;
+        for (Tag entry : entries) {
+            if (!(entry instanceof Tag.CompoundTag compound)) {
+                out.add(entry);
+                continue;
+            }
+            int id = compound.get("id")
+                    .filter(t -> t instanceof Tag.IntTag)
+                    .map(t -> ((Tag.IntTag) t).value())
+                    .orElse(out.size());
+            if (!inserted && id >= 8) {
+                out.add(dappledForestFillerEntry());
+                inserted = true;
+            }
+            out.add(shiftedBiomeEntry(compound, id >= 8 ? id + 1 : id));
+        }
+        if (!inserted) {
+            out.add(dappledForestFillerEntry());
+        }
+        Map<String, Tag.CompoundTag> copy = new LinkedHashMap<>(registries);
+        Map<String, Tag> codec = new LinkedHashMap<>();
+        codec.put("type", new Tag.StringTag("minecraft:worldgen/biome"));
+        codec.put("value", new Tag.ListTag(Nbt.COMPOUND, out));
+        copy.put("minecraft:worldgen/biome", new Tag.CompoundTag(codec));
+        return copy;
+    }
+
+    /**
+     * バイオームレジストリから dappled_forest を落とす（777 → 776）。
+     * 9番以降のエントリの id を-1 する。dappled_forest が無い場合は
+     * そのまま返す。入力のマップは変更しない。
+     */
+    public static Map<String, Tag.CompoundTag> removeDappledForestBiome(
+            Map<String, Tag.CompoundTag> registries) {
+        Tag.CompoundTag biome = registries.get("minecraft:worldgen/biome");
+        if (biome == null) {
+            return registries;
+        }
+        List<Tag> entries = biome.getList("value")
+                .map(Tag.ListTag::value)
+                .orElse(List.of());
+        boolean present = false;
+        for (Tag entry : entries) {
+            if (entry instanceof Tag.CompoundTag compound
+                    && compound.getString("name")
+                            .map("minecraft:dappled_forest"::equals).orElse(false)) {
+                present = true;
+                break;
+            }
+        }
+        if (!present) {
+            return registries;
+        }
+        List<Tag> out = new ArrayList<>();
+        for (Tag entry : entries) {
+            if (!(entry instanceof Tag.CompoundTag compound)) {
+                out.add(entry);
+                continue;
+            }
+            if (compound.getString("name")
+                    .map("minecraft:dappled_forest"::equals).orElse(false)) {
+                continue;
+            }
+            int id = compound.get("id")
+                    .filter(t -> t instanceof Tag.IntTag)
+                    .map(t -> ((Tag.IntTag) t).value())
+                    .orElse(out.size());
+            out.add(shiftedBiomeEntry(compound, id > 8 ? id - 1 : id));
+        }
+        Map<String, Tag.CompoundTag> copy = new LinkedHashMap<>(registries);
+        Map<String, Tag> codec = new LinkedHashMap<>();
+        codec.put("type", new Tag.StringTag("minecraft:worldgen/biome"));
+        codec.put("value", new Tag.ListTag(Nbt.COMPOUND, out));
+        copy.put("minecraft:worldgen/biome", new Tag.CompoundTag(codec));
+        return copy;
+    }
+
+    /** dappled_forest の名前だけのエントリ（id=8。element 無し＝hasData=false）。 */
+    private static Tag.CompoundTag dappledForestFillerEntry() {
+        Map<String, Tag> entry = new LinkedHashMap<>();
+        entry.put("name", new Tag.StringTag("minecraft:dappled_forest"));
+        entry.put("id", new Tag.IntTag(8));
+        return new Tag.CompoundTag(entry);
+    }
+
+    /** 777で新規のレジストリ（776に無いため 777→776 では落とす）。 */
+    private static final java.util.Set<String> REGISTRIES_NEW_IN_777 = java.util.Set.of(
+            "minecraft:sulfur_cube_archetype",
+            "minecraft:decorated_pot_pattern",
+            "minecraft:block_transformer",
+            "minecraft:worldgen/block_state_provider");
+
+    /**
+     * 776の Registry Data を777形式にする。damage_type・jukebox_song・
+     * enchantment・絵画は776・777で同一のため並べ替えは実質そのまま
+     * （reorderRegistries の 776⇔777 は恒等）。バイオームだけ
+     * dappled_forest（777=8）を挿入し、8番以降を+1する
+     * （sulfur_caves は 53→54）。777新規レジストリは合成できないため
+     * 送らない（未確認。実機で必要なら名前だけのエントリで埋める要否を
+     * 確認すること）。entity_type・sound・item・particle は素通し
+     * （776節と同じ制限）。1レジストリ分のペイロードを返す。
+     */
+    public static byte[] translateRegistryData776To777(byte[] payload) {
+        Map<String, Tag.CompoundTag> reordered = reorderRegistries(
+                parseRegistryData(payload),
+                ProtocolVersion.V26_2, ProtocolVersion.V26_3);
+        List<byte[]> built = buildRegistryData766(insertDappledForestBiome(reordered));
+        if (built.isEmpty()) {
+            throw new IllegalArgumentException("Registry Data が空です。");
+        }
+        return built.get(0);
+    }
+
+    /**
+     * 777の Registry Data を776形式にする。バイオームの dappled_forest を
+     * 落とし、9番以降を-1する（sulfur_caves は 54→53）。damage_type・
+     * jukebox_song は776と同一のためそのまま。777新規レジストリ
+     * （sulfur_cube_archetype 等4件）は776に無いため {@code null} を返す
+     * （呼び出し側で落とす）。それ以外は1レジストリ分のペイロードを返す。
+     */
+    public static byte[] translateRegistryData777To776(byte[] payload) {
+        Map<String, Tag.CompoundTag> parsed = parseRegistryData(payload);
+        for (String registryId : parsed.keySet()) {
+            if (REGISTRIES_NEW_IN_777.contains(registryId)) {
+                return null;
+            }
+        }
+        Map<String, Tag.CompoundTag> reordered = reorderRegistries(
+                parsed, ProtocolVersion.V26_3, ProtocolVersion.V26_2);
+        List<byte[]> built = buildRegistryData766(removeDappledForestBiome(reordered));
+        return built.isEmpty() ? null : built.get(0);
+    }
+
+    /** Player Info（776 → 777）。形式は同一のため素通しする（jar版775⇔777も素通し）。 */
+    public static byte[] translatePlayerInfo776To777(byte[] payload) {
+        return payload;
+    }
+
+    /** Player Info（777 → 776）。形式は同一のため素通しする。 */
+    public static byte[] translatePlayerInfo777To776(byte[] payload) {
+        return payload;
+    }
+
+    /** Player Chat（776 → 777）。先頭の globalIndex は776・777ともある前提で素通しする。 */
+    public static byte[] translatePlayerChat776To777(byte[] payload) {
+        return payload;
+    }
+
+    /** Player Chat（777 → 776）。先頭の globalIndex は776・777ともある前提で素通しする。 */
+    public static byte[] translatePlayerChat777To776(byte[] payload) {
+        return payload;
+    }
+
+    /**
+     * Chat Message／Chat Command Signed（776 → 777）。末尾の checksum
+     * （u8 1バイト）は776で追加され、777でも要る前提（未確認）のため
+     * 付け外しせず素通しする。777に checksum が無い場合は
+     * {@link #stripChatChecksum777(byte[])} への差し替えが要る。
+     */
+    public static byte[] translateChatMessage776To777(byte[] payload) {
+        return payload;
+    }
+
+    /**
+     * Chat Message／Chat Command Signed（777 → 776）。末尾の checksum は
+     * 776・777ともある前提（未確認）のため素通しする。
+     */
+    public static byte[] translateChatMessage777To776(byte[] payload) {
+        return payload;
+    }
+
+    /**
+     * Chat Message／Chat Command Signed の末尾 checksum（u8 1バイト）を
+     * 取り除く（777用。776版 stripChatChecksum776 と同形）。
+     * 777でも checksum が要る前提（未確認）では通常使わない。
+     * ペイロードが空の場合はそのまま返す。
+     */
+    public static byte[] stripChatChecksum777(byte[] payload) {
+        if (payload.length == 0) {
+            return payload;
+        }
+        return new Reader(payload).readBytes(payload.length - 1);
+    }
+
+    /**
+     * Chat Message／Chat Command Signed の末尾に checksum（u8 1バイト）を
+     * 追加する（777用。776版 appendChatChecksum776 と同形）。
+     * checksum の式は未確認のため 0x00 を入れる（実機確認は未実施）。
+     */
+    public static byte[] appendChatChecksum777(byte[] payload) {
+        Writer writer = new Writer();
+        writer.writeBytes(payload);
+        writer.writeByte(0);
+        return writer.bytes();
+    }
+
+    /** Update Time（776 → 777）。776・777とも {age i64, clockUpdates[...]} の前提で素通しする（jar版775⇔777も素通し）。 */
+    public static byte[] translateUpdateTime776To777(byte[] payload) {
+        return payload;
+    }
+
+    /** Update Time（777 → 776）。形式は同一の前提で素通しする。 */
+    public static byte[] translateUpdateTime777To776(byte[] payload) {
+        return payload;
+    }
+
+    /** Set Held Item（776 → 777）。形式は同一のため素通しする（varint のまま）。 */
+    public static byte[] translateSetHeldItem776To777(byte[] payload) {
+        return payload;
+    }
+
+    /** Set Held Item（777 → 776）。形式は同一のため素通しする。 */
+    public static byte[] translateSetHeldItem777To776(byte[] payload) {
+        return payload;
+    }
+
+    /**
+     * Swing Animation（777 clientbound）→ Play Animation（776）。
+     * {entityId varint, hand varint, type varint, duration varint} →
+     * {entityId varint, animation i8}。hand0/type1・2→0、hand1→3、
+     * type0 は落とす（null）。未知の hand／type も落とす。
+     */
+    public static byte[] translateSwingAnimation777ToPlayAnimation(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            int entityId = reader.readVarInt();
+            int hand = reader.readVarInt();
+            int type = reader.readVarInt();
+            reader.readVarInt(); // duration（776に無いため落とす）
+            requireEnd(reader);
+            if (type == 0) {
+                return null;
+            }
+            int animation;
+            if (hand == 0) {
+                if (type != 1 && type != 2) {
+                    LOG.warning("SWING_ANIMATION の type が未知のため落とします: " + type);
+                    return null;
+                }
+                animation = 0;
+            } else if (hand == 1) {
+                if (type != 1 && type != 2) {
+                    LOG.warning("SWING_ANIMATION の type が未知のため落とします: " + type);
+                    return null;
+                }
+                animation = 3;
+            } else {
+                LOG.warning("SWING_ANIMATION の hand が未知のため落とします: " + hand);
+                return null;
+            }
+            Writer writer = new Writer();
+            writer.writeVarInt(entityId);
+            writer.writeByte(animation);
+            return writer.bytes();
+        } catch (IllegalArgumentException e) {
+            LOG.warning("SWING_ANIMATION を変換できなかったため落とします: "
+                    + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Swing（776 serverbound）→ Punch（777）。{hand varint} → 空ペイロード。
+     * main-hand（0）のみ変換し、off-hand（1）と未知の hand は落とす（null）。
+     */
+    public static byte[] translateSwing776ToPunch(byte[] payload) {
+        try {
+            Reader reader = new Reader(payload);
+            int hand = reader.readVarInt();
+            requireEnd(reader);
+            if (hand == 0) {
+                return new byte[0];
+            }
+            if (hand == 1) {
+                LOG.warning("SWING（off-hand）を PUNCH に変換できないため落とします。");
+                return null;
+            }
+            LOG.warning("SWING の hand が未知のため落とします: " + hand);
+            return null;
+        } catch (IllegalArgumentException e) {
+            LOG.warning("SWING を変換できなかったため落とします: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /** Punch（777 serverbound、空ペイロード）→ Swing（776、{hand=0}）。空でなければ落とす（null）。 */
+    public static byte[] translatePunch777ToSwing(byte[] payload) {
+        if (payload == null || payload.length != 0) {
+            LOG.warning("PUNCH のペイロードが空でないため落とします。");
+            return null;
+        }
+        return new byte[]{0};
+    }
+
+    /**
+     * Spectator Action（776 → 777）。776で既に Spectate Entity からの
+     * ±1 変換（entityId+1、0 は「解除」）が吸収されているため、
+     * ペイロードは同一で素通しする。パケットID（62→63）の付け替えは
+     * PacketIds／ProxySession 側で行う。
+     */
+    public static byte[] translateSpectatorAction776To777(byte[] payload) {
+        return payload;
+    }
+
+    /**
+     * Spectator Action（777 → 776）。ペイロードは同一のため素通しする
+     * （±1 変換は776⇔775間でのみ要る）。
+     */
+    public static byte[] translateSpectatorAction777To776(byte[] payload) {
+        return payload;
+    }
+
 
     // ------------------------------------------------------------------
     // 5（1.7.6〜1.7.10）対応
