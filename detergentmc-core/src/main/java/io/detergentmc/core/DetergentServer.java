@@ -165,6 +165,8 @@ public final class DetergentServer {
     private ResourcePack resourcePack775;
     /** 776クライアントに送るリソースパック（pack_format 88）。無ければ null。26.2にホットフィックスは無い。 */
     private ResourcePack resourcePack776;
+    /** 777クライアントに送るリソースパック（pack_format 97）。無ければ null。 */
+    private ResourcePack resourcePack777;
     private GameBridge gameBridge;
     private PlayerRegistry playerRegistry;
 
@@ -658,6 +660,9 @@ public final class DetergentServer {
         if (serverProtocol == ProtocolVersion.V26_2 && resourcePack776 != null) {
             return resourcePack776;
         }
+        if (serverProtocol == ProtocolVersion.V26_3 && resourcePack777 != null) {
+            return resourcePack777;
+        }
         return resourcePack;
     }
 
@@ -754,6 +759,8 @@ public final class DetergentServer {
                 serverProtocol == ProtocolVersion.V26_1 ? null : resourcePack775;
         ResourcePack packFor776Clients =
                 serverProtocol == ProtocolVersion.V26_2 ? null : resourcePack776;
+        ResourcePack packFor777Clients =
+                serverProtocol == ProtocolVersion.V26_3 ? null : resourcePack777;
         ResourcePack packFor757Clients =
                 serverProtocol == ProtocolVersion.V1_18 ? null : resourcePack757;
         ResourcePack packFor756Clients =
@@ -778,6 +785,7 @@ public final class DetergentServer {
                 packFor772Clients, packFor773Clients, packFor774Clients, packFor775Clients, packFor776Clients, serverProtocol);
         // 578 pack is passed unless the internal server is 1.15.2
         // (native 578 clients relay the vanilla pack untouched).
+        proxy.setPack777(packFor777Clients);
         proxy.setPack47(serverProtocol == ProtocolVersion.V1_8
                 ? null : resourcePack47);
         proxy.setPack5(serverProtocol == ProtocolVersion.V1_7_10
@@ -912,6 +920,7 @@ public final class DetergentServer {
      * {@code resource-pack.url-774} / {@code resource-pack.sha1-774},
      * {@code resource-pack.url-775} / {@code resource-pack.sha1-775},
      * {@code resource-pack.url-776} / {@code resource-pack.sha1-776},
+     * {@code resource-pack.url-777} / {@code resource-pack.sha1-777},
      * {@code resource-pack.url-756} / {@code resource-pack.sha1-756} and
      * {@code resource-pack.url-755} / {@code resource-pack.sha1-755}
      * when both are valid. The proxy offers the 1.17 pack to 755
@@ -1061,6 +1070,8 @@ public final class DetergentServer {
                         config.getString("resource-pack.sha1-736", ""),
                         config.getString("resource-pack.url-735", ""),
                         config.getString("resource-pack.sha1-735", ""),
+                        config.getString("resource-pack.url-777", ""),
+                        config.getString("resource-pack.sha1-777", ""),
                         required, promptKey);
         if (decision.problem() != null) {
             LOG.warning(() -> translator.translate(
@@ -1126,6 +1137,7 @@ public final class DetergentServer {
                     resourcePack774 = null;
                     resourcePack775 = null;
                     resourcePack776 = null;
+                    resourcePack777 = null;
                     return null;
                 }
                 LOG.info(() -> translator.translate(
@@ -1381,6 +1393,11 @@ public final class DetergentServer {
                     LOG.info(() -> translator.translate(
                             "resource-pack.external-enabled", resourcePack776.url()));
                 }
+                resourcePack777 = decision.pack777();
+                if (resourcePack777 != null) {
+                    LOG.info(() -> translator.translate(
+                            "resource-pack.external-enabled", resourcePack777.url()));
+                }
                 return resourcePack;
             }
             case LOOPBACK -> {
@@ -1506,10 +1523,13 @@ public final class DetergentServer {
                     .build775(workingDir.resolve("data").resolve("resource-pack"));
             ResourcePackBuilder.BuiltPack built776 = new ResourcePackBuilder()
                     .build776(workingDir.resolve("data").resolve("resource-pack"));
+            ResourcePackBuilder.BuiltPack built777 = new ResourcePackBuilder()
+                    .build777(workingDir.resolve("data").resolve("resource-pack"));
             resourcePackServer = new ResourcePackServer(
                     built, built735, built736, built751, built753, built754, built755, built756, built757, built758, built759, built760, built761, built762, built763, built764, built766, built767, built768, built769, built770, built771, built772, built773, built774, built775, built776, built578, built575, built573, built498, built490, built485, built480, built477, built404, built401, built393, built340, built338, built335, built316, built315, built210, built110, built109, built108, built107, built47, built5, built4, port, required,
                     promptKey.isBlank()
                             ? ResourcePackServer.DEFAULT_PROMPT_KEY : promptKey.trim());
+            resourcePackServer.setPack777(built777.file(), built777.sha1());
             resourcePack = resourcePackServer.start();
             resourcePack47 = resourcePackServer.pack47();
             resourcePack5 = resourcePackServer.pack5();
@@ -1561,6 +1581,7 @@ public final class DetergentServer {
             resourcePack774 = resourcePackServer.pack774();
             resourcePack775 = resourcePackServer.pack775();
             resourcePack776 = resourcePackServer.pack776();
+            resourcePack777 = resourcePackServer.pack777();
             LOG.info(() -> translator.translate("resource-pack.enabled", resourcePack.url()));
             return resourcePack;
         } catch (IOException e) {
@@ -1662,6 +1683,7 @@ public final class DetergentServer {
         resourcePack774 = null;
         resourcePack775 = null;
         resourcePack776 = null;
+        resourcePack777 = null;
     }
 
     /**

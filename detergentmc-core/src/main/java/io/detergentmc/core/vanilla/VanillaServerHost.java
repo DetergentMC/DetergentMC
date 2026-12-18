@@ -178,7 +178,9 @@ public final class VanillaServerHost {
      *       the vanilla server will refuse to start, and the log will
      *       say Java 21 is required (see the warning below).</li>
      * </ol>
-     * Minecraft 26.1 / 26.1.1 / 26.1.2 / 26.2 require Java 25. For those versions
+     * Minecraft 26.1 / 26.1.1 / 26.1.2 / 26.2 / 26.3 require Java 25 (26.3 server jar SHA-1
+     * 33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c; the downloader resolves and verifies it
+     * via the piston-meta manifest, so no per-version table is needed here). For those versions
      * this method prefers a Java 25 installation, in the same order
      * ({@code detergentmc.java25.home} → {@code DETERGENTMC_JAVA25_HOME}
      * → current {@code java.home} when it is already Java 25 or newer).
@@ -210,7 +212,8 @@ public final class VanillaServerHost {
             return Path.of(javaHome, "bin", "java").toString();
         }
         if ("26.1".equals(minecraftVersion) || "26.1.1".equals(minecraftVersion)
-                || "26.1.2".equals(minecraftVersion) || "26.2".equals(minecraftVersion)) {
+                || "26.1.2".equals(minecraftVersion) || "26.2".equals(minecraftVersion)
+                || "26.3".equals(minecraftVersion)) {
             String java25Home = System.getProperty("detergentmc.java25.home");
             if (java25Home == null || java25Home.isBlank()) {
                 java25Home = System.getenv("DETERGENTMC_JAVA25_HOME");

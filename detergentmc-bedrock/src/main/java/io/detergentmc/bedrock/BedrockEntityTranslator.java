@@ -266,6 +266,7 @@ public final class BedrockEntityTranslator {
                     RegistryRemapper.mapEntityType775To765(typeId);
             case RegistryRemapper.PROTOCOL_776 ->
                     RegistryRemapper.mapEntityType776To765(typeId);
+            case RegistryRemapper.PROTOCOL_777 -> mapEntityType777To765(typeId);
             default -> (typeId < 0 || typeId > RegistryRemapper.MAX_ENTITY_TYPE_765)
                     ? PIG_TYPE_765 : typeId;
         };
@@ -426,6 +427,7 @@ public final class BedrockEntityTranslator {
             case RegistryRemapper.PROTOCOL_774 -> RegistryRemapper.mapItem774To765(itemId);
             case RegistryRemapper.PROTOCOL_775 -> RegistryRemapper.mapItem775To765(itemId);
             case RegistryRemapper.PROTOCOL_776 -> RegistryRemapper.mapItem776To765(itemId);
+            case RegistryRemapper.PROTOCOL_777 -> mapItem777To765(itemId);
             default -> (itemId < 0 || itemId > RegistryRemapper.MAX_ITEM_765)
                     ? STONE_ITEM_765 : itemId;
         };
@@ -455,8 +457,10 @@ public final class BedrockEntityTranslator {
                     RegistryRemapper.PROTOCOL_771, RegistryRemapper.PROTOCOL_772,
                     RegistryRemapper.PROTOCOL_773 ->
                     RegistryRemapper.mapEffect767To765(effectId);
+            // 777 (26.3) also has 40 effects (max id 39); assumed the same
+            // table as 774-776. 未確認 against a real 26.3 server.
             case RegistryRemapper.PROTOCOL_774, RegistryRemapper.PROTOCOL_775,
-                    RegistryRemapper.PROTOCOL_776 ->
+                    RegistryRemapper.PROTOCOL_776, RegistryRemapper.PROTOCOL_777 ->
                     RegistryRemapper.mapEffect774To765(effectId);
             default -> (effectId < 0 || effectId > RegistryRemapper.MAX_EFFECT_765)
                     ? RegistryRemapper.SPEED_EFFECT_765 : effectId;
@@ -521,9 +525,38 @@ public final class BedrockEntityTranslator {
                     RegistryRemapper.mapParticle775To765(particleId);
             case RegistryRemapper.PROTOCOL_776 ->
                     RegistryRemapper.mapParticle776To765(particleId);
+            case RegistryRemapper.PROTOCOL_777 -> mapParticle777To765(particleId);
             default -> (particleId < 0 || particleId > RegistryRemapper.MAX_PARTICLE_765)
                     ? 0 : particleId;
         };
+    }
+
+    /**
+     * 777 (26.3) entity type to 765 numbering, composed as
+     * 777 -&gt; 776 -&gt; 765 (no direct 777-to-765 table exists).
+     * 未確認 against a real 26.3 server.
+     */
+    public static int mapEntityType777To765(int typeId) {
+        return RegistryRemapper.mapEntityType776To765(
+                RegistryRemapper.mapEntityType777To776(typeId));
+    }
+
+    /**
+     * 777 (26.3) item id to 765 numbering, composed as 777 -&gt; 776 -&gt; 765.
+     * 未確認 against a real 26.3 server.
+     */
+    public static int mapItem777To765(int itemId) {
+        return RegistryRemapper.mapItem776To765(
+                RegistryRemapper.mapItem777To776(itemId));
+    }
+
+    /**
+     * 777 (26.3) particle id to 765 numbering, composed as
+     * 777 -&gt; 776 -&gt; 765. 未確認 against a real 26.3 server.
+     */
+    public static int mapParticle777To765(int particleId) {
+        return RegistryRemapper.mapParticle776To765(
+                RegistryRemapper.mapParticle777To776(particleId));
     }
 
     /** 758 のエンティティ種別ID → 763 のエンティティ種別ID（758→759→760→761→762→763）。 */
@@ -1483,7 +1516,8 @@ public final class BedrockEntityTranslator {
                 || serverProtocol == RegistryRemapper.PROTOCOL_773
                 || serverProtocol == RegistryRemapper.PROTOCOL_774
                 || serverProtocol == RegistryRemapper.PROTOCOL_775
-                || serverProtocol == RegistryRemapper.PROTOCOL_776) {
+                || serverProtocol == RegistryRemapper.PROTOCOL_776
+                || serverProtocol == RegistryRemapper.PROTOCOL_777) {
             count = reader.readVarInt();
             int addCount = reader.readVarInt();
             int removeCount = reader.readVarInt();
@@ -1658,13 +1692,16 @@ public final class BedrockEntityTranslator {
                     || serverProtocol == RegistryRemapper.PROTOCOL_773
                     || serverProtocol == RegistryRemapper.PROTOCOL_774
                     || serverProtocol == RegistryRemapper.PROTOCOL_775
-                    || serverProtocol == RegistryRemapper.PROTOCOL_776) {
+                    || serverProtocol == RegistryRemapper.PROTOCOL_776
+                    || serverProtocol == RegistryRemapper.PROTOCOL_777) {
                 // 766／767／768／769／770／771／772／773／774／775／776 は属性キーが番号。名前表で識別子に直す。
                 // 表は "generic.movement_speed" のような平文の名前なので、
                 // 下の比較（"minecraft:generic.movement_speed"）に合わせるため
                 // "minecraft:" を付ける。
                 int keyId = reader.readVarInt();
-                String name = serverProtocol == RegistryRemapper.PROTOCOL_776
+                String name = serverProtocol == RegistryRemapper.PROTOCOL_777
+                        ? RegistryRemapper.attributeName777(keyId)
+                        : serverProtocol == RegistryRemapper.PROTOCOL_776
                         ? RegistryRemapper.attributeName776(keyId)
                         : serverProtocol == RegistryRemapper.PROTOCOL_775
                         ? RegistryRemapper.attributeName775(keyId)
@@ -1704,7 +1741,8 @@ public final class BedrockEntityTranslator {
                         || serverProtocol == RegistryRemapper.PROTOCOL_773
                         || serverProtocol == RegistryRemapper.PROTOCOL_774
                         || serverProtocol == RegistryRemapper.PROTOCOL_775
-                        || serverProtocol == RegistryRemapper.PROTOCOL_776) {
+                        || serverProtocol == RegistryRemapper.PROTOCOL_776
+                        || serverProtocol == RegistryRemapper.PROTOCOL_777) {
                     reader.readString(); // modifier UUID（767／768／769／770／771／772／773／774／775／776 は文字列）
                 } else {
                     reader.readBytes(16); // modifier UUID

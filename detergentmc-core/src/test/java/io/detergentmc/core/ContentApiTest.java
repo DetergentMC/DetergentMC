@@ -190,7 +190,7 @@ class ContentApiTest {
 
     @Test
     void allSupportedVersions() {
-        assertEquals(103, ContentSupport.SUPPORTED_VERSIONS.size());
+        assertEquals(104, ContentSupport.SUPPORTED_VERSIONS.size());
         for (String version : ContentSupport.SUPPORTED_VERSIONS) {
             VanillaCommands commands = new VanillaCommands(version);
             ContentSupport support = ContentSupport.forVersion(version);

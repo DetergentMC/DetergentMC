@@ -308,9 +308,23 @@ public final class BedrockChunkTranslator {
             case RegistryRemapper.PROTOCOL_774 -> RegistryRemapper.mapBlockState774To765(stateId);
             case RegistryRemapper.PROTOCOL_775 -> RegistryRemapper.mapBlockState775To765(stateId);
             case RegistryRemapper.PROTOCOL_776 -> RegistryRemapper.mapBlockState776To765(stateId);
+            case RegistryRemapper.PROTOCOL_777 -> mapBlockState777To765(stateId);
             default -> stateId;
         };
     }
+    /**
+     * 777 (26.3) block state to the 765 (1.20.4) numbering Bedrock
+     * palettes use. Composed as 777 -&gt; 776 -&gt; 765 through
+     * {@link RegistryRemapper#mapBlockState777To776(int)} and the existing
+     * 776 table (no direct 777-to-765 table exists in RegistryRemapper).
+     * Unmapped states become air, as in the 776 path. 未確認: no real
+     * 26.3 chunk has been checked against this mapping.
+     */
+    public static int mapBlockState777To765(int stateId) {
+        return RegistryRemapper.mapBlockState776To765(
+                RegistryRemapper.mapBlockState777To776(stateId));
+    }
+
 
     /** Java のブロック状態ID（そのままのプロトコル番号）-> Bedrock のランタイムID。 */
     public static int runtimeIdFor(int stateId, int serverProtocol) {
@@ -412,8 +426,9 @@ public final class BedrockChunkTranslator {
                 || input.serverProtocol() == RegistryRemapper.PROTOCOL_773
                 || input.serverProtocol() == RegistryRemapper.PROTOCOL_774
                 || input.serverProtocol() == RegistryRemapper.PROTOCOL_775
-                || input.serverProtocol() == RegistryRemapper.PROTOCOL_776) {
-            // 770／771／772／773／774／775／776 の heightmap は NBT ではなく配列（varint 個数 ×
+                || input.serverProtocol() == RegistryRemapper.PROTOCOL_776
+                || input.serverProtocol() == RegistryRemapper.PROTOCOL_777) {
+            // 770／771／772／773／774／775／776／777 の heightmap は NBT ではなく配列（varint 個数 ×
             // {type varint, data long[] }）。NBT として読むと壊れるため
             // 配列として読み飛ばす（高さの情報自体は Bedrock 変換では使わない）。
             int heightmapCount = reader.readVarInt();
@@ -446,8 +461,11 @@ public final class BedrockChunkTranslator {
         PacketIO.Reader sections = new PacketIO.Reader(sectionBytes);
         for (int i = 0; i < sectionCount && sections.remaining() > 0; i++) {
             int blockCount = sections.readShort(); // blockCount（使わない）
+            // 未確認: 777 (26.3) is assumed to keep the 775/776 two extra
+            // bytes after blockCount; no real 26.3 chunk has been checked.
             if (input.serverProtocol() == RegistryRemapper.PROTOCOL_775
-                    || input.serverProtocol() == RegistryRemapper.PROTOCOL_776) {
+                    || input.serverProtocol() == RegistryRemapper.PROTOCOL_776
+                    || input.serverProtocol() == RegistryRemapper.PROTOCOL_777) {
                 // 26.1（775）／26.2（776）では blockCount の後に 2 バイトの追加
                 // フィールドがある（実バニラ 26.1／26.2 のチャンクで確認。値は
                 // 変わる：26.2 のセクション 0 で 14。内容は未確認のため読み飛ばす。
@@ -1149,7 +1167,8 @@ public final class BedrockChunkTranslator {
                     && serverProtocol != RegistryRemapper.PROTOCOL_773
                     && serverProtocol != RegistryRemapper.PROTOCOL_774
                     && serverProtocol != RegistryRemapper.PROTOCOL_775
-                    && serverProtocol != RegistryRemapper.PROTOCOL_776) {
+                    && serverProtocol != RegistryRemapper.PROTOCOL_776
+                    && serverProtocol != RegistryRemapper.PROTOCOL_777) {
                 int dataLength = reader.readVarInt();
                 if (dataLength != 0) {
                     throw new IllegalArgumentException("シングルパレットの Data Array 長が 0 ではありません。");
@@ -1198,7 +1217,8 @@ public final class BedrockChunkTranslator {
                 || serverProtocol == RegistryRemapper.PROTOCOL_773
                 || serverProtocol == RegistryRemapper.PROTOCOL_774
                 || serverProtocol == RegistryRemapper.PROTOCOL_775
-                || serverProtocol == RegistryRemapper.PROTOCOL_776) {
+                || serverProtocol == RegistryRemapper.PROTOCOL_776
+                || serverProtocol == RegistryRemapper.PROTOCOL_777) {
             // 1.21.5（770）／1.21.6（771）／1.21.7／1.21.8（772）／1.21.9／1.21.10（773）／1.21.11（774）／26.1（775）／26.2（776）ではパレット付きコンテナの Data Array に長さの
             // varint 接頭辞が無い。長さは bitsPerEntry とエントリ数から計算する。
             // （実バニラ1.21.5のチャンクで確認：長さ varint を読むと 0x33=51 が

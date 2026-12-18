@@ -543,6 +543,19 @@ class AdapterDiscoveryTest {
     }
 
     @Test
+    void discoversThe1263Adapter() {
+        boolean found = StreamSupport.stream(
+                        ServiceLoader.load(VersionAdapter.class).spliterator(), false)
+                .anyMatch(adapter -> adapter.minecraftVersion().equals("26.3")
+                        && adapter.protocolVersion() == 777);
+        assertTrue(found, "Expected a 26.3 adapter on the test classpath");
+
+        VersionAdapter adapter = DetergentServer.selectAdapter("26.3");
+        assertEquals("26.3", adapter.minecraftVersion());
+        assertEquals(777, adapter.protocolVersion());
+    }
+
+    @Test
     void discoversThe1216Adapter() {
         boolean found = StreamSupport.stream(
                         ServiceLoader.load(VersionAdapter.class).spliterator(), false)

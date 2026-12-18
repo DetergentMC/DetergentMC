@@ -133,7 +133,10 @@ public final class DatapackGenerator {
     /** Minecraft 26.2 datapack format (26.2 server jar version.json: data 107.1; 26.2 has no hotfix releases). */
     public static final int PACK_FORMAT_26_2 = 107;
 
-    /** Datapack format for a Minecraft version ("1.18.2" -&gt; 9, "1.19" -&gt; 10, "1.19.1" / "1.19.2" -&gt; 10, "1.19.3" -&gt; 10, "1.19.4" -&gt; 12, "1.20.1" -&gt; 15, "1.20.2" -&gt; 18, "1.20.4" -&gt; 26, "1.20.5" / "1.20.6" -&gt; 41, "1.21" / "1.21.1" -&gt; 48, "1.21.2" / "1.21.3" -&gt; 57, "1.21.4" -&gt; 61, "1.21.5" -&gt; 71, "1.21.6" -&gt; 80, "1.21.7" / "1.21.8" -&gt; 81, "1.21.9" / "1.21.10" -&gt; 88, "1.21.11" -&gt; 94, "26.1" / "26.1.1" / "26.1.2" -&gt; 101, "26.2" -&gt; 107). */
+    /** Minecraft 26.3 datapack format (26.3 server jar version.json: data 121.0; 26.3 has no hotfix releases). */
+    public static final int PACK_FORMAT_26_3 = 121;
+
+    /** Datapack format for a Minecraft version ("1.18.2" -&gt; 9, "1.19" -&gt; 10, "1.19.1" / "1.19.2" -&gt; 10, "1.19.3" -&gt; 10, "1.19.4" -&gt; 12, "1.20.1" -&gt; 15, "1.20.2" -&gt; 18, "1.20.4" -&gt; 26, "1.20.5" / "1.20.6" -&gt; 41, "1.21" / "1.21.1" -&gt; 48, "1.21.2" / "1.21.3" -&gt; 57, "1.21.4" -&gt; 61, "1.21.5" -&gt; 71, "1.21.6" -&gt; 80, "1.21.7" / "1.21.8" -&gt; 81, "1.21.9" / "1.21.10" -&gt; 88, "1.21.11" -&gt; 94, "26.1" / "26.1.1" / "26.1.2" -&gt; 101, "26.2" -&gt; 107, "26.3" -&gt; 121). */
     public static int packFormatFor(String minecraftVersion) {
         if ("1.14.4".equals(minecraftVersion) || "1.14.3".equals(minecraftVersion) || "1.14.2".equals(minecraftVersion) || "1.14.1".equals(minecraftVersion) || "1.14".equals(minecraftVersion) || "1.13.2".equals(minecraftVersion) || "1.13.1".equals(minecraftVersion) || "1.13".equals(minecraftVersion)) {
             return PACK_FORMAT_1_14_4;
@@ -225,6 +228,9 @@ public final class DatapackGenerator {
         }
         if ("26.2".equals(minecraftVersion)) {
             return PACK_FORMAT_26_2;
+        }
+        if ("26.3".equals(minecraftVersion)) {
+            return PACK_FORMAT_26_3;
         }
         return PACK_FORMAT_1_20_4;
     }

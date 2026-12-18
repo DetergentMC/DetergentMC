@@ -24,7 +24,7 @@ import java.util.Map;
  * <p>通常APIは吸収できない版で UnsupportedOperationException を投げ、
  * 効かないコマンドを黙って送らない。一方カスタムコンテンツ操作
  * （giveCustomItem / placeCustomBlock / summonCustomMob）は
- * 1.0.0〜26.2の全バージョンで成立させるため例外を投げず、
+ * 1.0.0〜26.3の全バージョンで成立させるため例外を投げず、
  * その版で使える最大限の手段へフォールバックして再現度を
  * {@link ContentResult} で返す（docs/CONTENT.md）。
  */

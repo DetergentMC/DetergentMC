@@ -281,8 +281,10 @@ public final class JavaBackendConnection implements JavaBackend {
             writer.writeBytes(new byte[]{0, 0, 0}); // acknowledged
             if (serverProtocol == 770 || serverProtocol == 771 || serverProtocol == 772
                     || serverProtocol == 773 || serverProtocol == 774
-                    || serverProtocol == 775 || serverProtocol == 776) {
-                // 770／771／772／773／774／775／776の Chat Message は末尾に checksum u8 が増えた。
+                    || serverProtocol == 775 || serverProtocol == 776
+                    // 未確認: 777 (26.3) is assumed to keep the chat checksum.
+                    || serverProtocol == 777) {
+                // 770／771／772／773／774／775／776／777の Chat Message は末尾に checksum u8 が増えた。
                 // プロキシは770／771／772／773／774／775／776クライアントからの Chat Message の末尾1バイトを
                 // checksum として落とすため、ここで付けないと acknowledged の
                 // 末尾バイトが削られて壊れる。値は 0x00（771までの実バニラで確認済み：統合テストと
@@ -649,8 +651,9 @@ public final class JavaBackendConnection implements JavaBackend {
             try {
                 PacketIO.Reader reader = new PacketIO.Reader(packet.payload());
                 if (serverProtocol == 773 || serverProtocol == 774
-                        || serverProtocol == 775 || serverProtocol == 776) {
-                    // 1.21.9／1.21.10（773）と1.21.11（774）と26.1（775）と26.2（776）：Spawn Position は RespawnData
+                        || serverProtocol == 775 || serverProtocol == 776
+                        || serverProtocol == 777) {
+                    // 1.21.9／1.21.10（773）と1.21.11（774）と26.1（775）と26.2（776）と26.3（777）：Spawn Position は RespawnData
                     // （次元名の文字列＋位置＋yaw＋pitch）に変わった。先頭の
                     // 次元名を読み飛ばしてから位置を読む。772以下は位置が先頭
                     // （＋角度）のためそのまま読める。
@@ -712,8 +715,9 @@ public final class JavaBackendConnection implements JavaBackend {
             float pitch;
             if (serverProtocol == 768 || serverProtocol == 769 || serverProtocol == 770
                     || serverProtocol == 771 || serverProtocol == 772 || serverProtocol == 773
-                    || serverProtocol == 774 || serverProtocol == 775 || serverProtocol == 776) {
-                // 768／769／770／771／772／773／774／775／776：teleportId が先頭、dx／dy／dz が追加、flags は u32。
+                    || serverProtocol == 774 || serverProtocol == 775 || serverProtocol == 776
+                    || serverProtocol == 777) {
+                // 768／769／770／771／772／773／774／775／776／777：teleportId が先頭、dx／dy／dz が追加、flags は u32。
                 // 769／770／771／772／773／774／775／776 の Synchronize Player Position は 768 と同形。
                 teleportId = reader.readVarInt();
                 x = reader.readDouble();
@@ -800,8 +804,9 @@ public final class JavaBackendConnection implements JavaBackend {
                         || serverProtocol == 768 || serverProtocol == 769
                         || serverProtocol == 770 || serverProtocol == 771
                         || serverProtocol == 772 || serverProtocol == 773
-                        || serverProtocol == 774 || serverProtocol == 775 || serverProtocol == 776) {
-                    // 766〜776：Respawn の次元は番号（dimensionNamesById で名前解決）。
+                        || serverProtocol == 774 || serverProtocol == 775 || serverProtocol == 776
+                        || serverProtocol == 777) {
+                    // 766〜777：Respawn の次元は番号（dimensionNamesById で名前解決）。
                     // 775 の dimension 値は 774 と同一前提（774→775 はペイロード変更 0 件のため）。
                     // 776 の dimension 値は 775 と同一（dimension_type は 4 件・同一順序のため）。
                     // 実バニラ 26.1 の Registry Data での確認は Stage E で行う。
@@ -1388,6 +1393,19 @@ public final class JavaBackendConnection implements JavaBackend {
             setDimension(join.worldType());
             return;
         }
+        if (serverProtocol == 777) {
+            // 777 (26.3) Join Game: onlineMode sits just before
+            // enforcesSecureChat (not at the end as in 776), and SpawnInfo's
+            // previousGameMode is an Optional-style varint. PlayTranslator
+            // owns that layout; only the dimension is needed here.
+            // 未確認 against a real 26.3 server.
+            PlayTranslator.JoinGame777 join = PlayTranslator.parseJoinGame777(payload);
+            String dimension = join.dimensionId() >= 0
+                    && join.dimensionId() < dimensionNamesById.size()
+                    ? dimensionNamesById.get(join.dimensionId()) : "minecraft:overworld";
+            setDimension(dimension);
+            return;
+        }
         if (serverProtocol == 766 || serverProtocol == 767 || serverProtocol == 768
                 || serverProtocol == 769 || serverProtocol == 770
                 || serverProtocol == 771 || serverProtocol == 772 || serverProtocol == 773
@@ -1756,8 +1774,9 @@ public final class JavaBackendConnection implements JavaBackend {
         writer.writeBoolean(true); // allow server listings
         if (serverProtocol == 768 || serverProtocol == 769 || serverProtocol == 770
                 || serverProtocol == 771 || serverProtocol == 772 || serverProtocol == 773
-                || serverProtocol == 774 || serverProtocol == 775 || serverProtocol == 776) {
-            // 768／769／770／771／772／773／774／775／776 は末尾に particleStatus varint がある（0=all）。
+                || serverProtocol == 774 || serverProtocol == 775 || serverProtocol == 776
+                || serverProtocol == 777) {
+            // 768／769／770／771／772／773／774／775／776／777 は末尾に particleStatus varint がある（0=all）。
             // 付けないと 1.21.2／1.21.3／1.21.4／1.21.5／1.21.6／1.21.7／1.21.8／1.21.9／1.21.10／1.21.11／26.1／26.2 のバニラが読み取り途中で切断する。
             // 775 は 774 とペイロード変更 0 件のため同じ形式（実バニラ 26.1 での確認は Stage E）。
             // 776 も同じ形式（Join Game 以外のペイロード変更は無いため）。
