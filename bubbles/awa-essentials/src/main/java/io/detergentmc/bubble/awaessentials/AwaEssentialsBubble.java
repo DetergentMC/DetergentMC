@@ -13,8 +13,9 @@ import io.detergentmc.api.Weather;
 import java.util.Optional;
 
 /**
- * AwaEssentials: API第2弾の実演を兼ねた管理コマンド集。
- * /tp、/give、/time、/weather、/gamemode、/heal、/feed、/title。
+ * AwaEssentials: APIの実演を兼ねた管理コマンド集。
+ * /tp、/give、/time（query含む）、/weather、/gamemode、/heal、/feed、
+ * /title、取得系の /whereami、/health、/blockinfo。
  * 各コマンドは権限 awa.essentials.&lt;名前&gt; が必要
  * （detergentmc.yml の permissions で付与。コンソールは全権限）。
  */
@@ -33,6 +34,9 @@ public class AwaEssentialsBubble implements Bubble {
         register("heal", "体力回復 / Heal", "awa.essentials.heal", this::heal);
         register("feed", "空腹回復 / Feed", "awa.essentials.feed", this::feed);
         register("title", "タイトル表示 / Show title", "awa.essentials.title", this::title);
+        register("whereami", "現在位置 / Current location", "awa.essentials.whereami", this::whereami);
+        register("health", "体力・空腹度 / Health and food", "awa.essentials.health", this::health);
+        register("blockinfo", "ブロック照会 / Block info", "awa.essentials.blockinfo", this::blockinfo);
         context.logger().info("AwaEssentials enabled / 管理コマンドが有効になりました");
     }
 
@@ -131,7 +135,16 @@ public class AwaEssentialsBubble implements Bubble {
 
     private void time(CommandSender sender, String[] args) {
         if (args.length < 1) {
-            sender.sendMessage("使い方: /time <day|night|noon|midnight|tick数>");
+            sender.sendMessage("使い方: /time <day|night|noon|midnight|tick数|query>");
+            return;
+        }
+        if (args[0].equalsIgnoreCase("query")) {
+            context.server().overworld().ifPresentOrElse(
+                    world -> world.timeAsync().whenComplete((ticks, error) ->
+                            sender.sendMessage(error != null
+                                    ? "時刻を取得できません: " + rootMessage(error)
+                                    : "現在の時刻: " + ticks + " tick")),
+                    () -> sender.sendMessage("ワールドがまだ使えません。"));
             return;
         }
         long ticks = switch (args[0].toLowerCase()) {
@@ -197,6 +210,56 @@ public class AwaEssentialsBubble implements Bubble {
             player.setFoodLevel(20);
             sender.sendMessage(player.name() + " の空腹を回復しました。");
         });
+    }
+
+    private void whereami(CommandSender sender, String[] args) {
+        target(sender, args, 0).ifPresent(player -> player.locationAsync()
+                .whenComplete((loc, error) -> sender.sendMessage(error != null
+                        ? "位置を取得できません: " + rootMessage(error)
+                        : player.name() + " は " + loc.world() + " ("
+                                + String.format("%.1f, %.1f, %.1f", loc.x(), loc.y(), loc.z())
+                                + ") yaw=" + String.format("%.0f", loc.yaw())
+                                + " pitch=" + String.format("%.0f", loc.pitch()))));
+    }
+
+    private void health(CommandSender sender, String[] args) {
+        target(sender, args, 0).ifPresent(player -> player.healthAsync()
+                .thenCombine(player.foodLevelAsync(),
+                        (health, food) -> player.name() + " 体力 " + health + " / 空腹度 " + food)
+                .whenComplete((text, error) -> sender.sendMessage(error != null
+                        ? "取得できません: " + rootMessage(error) : text)));
+    }
+
+    private void blockinfo(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            sender.sendMessage("使い方: /blockinfo <x> <y> <z>");
+            return;
+        }
+        try {
+            int x = Integer.parseInt(args[0]);
+            int y = Integer.parseInt(args[1]);
+            int z = Integer.parseInt(args[2]);
+            context.server().overworld().ifPresentOrElse(
+                    world -> world.getBlockAsync(new io.detergentmc.api.BlockPos(x, y, z))
+                            .whenComplete((info, error) -> sender.sendMessage(error != null
+                                    ? "ブロックを取得できません: " + rootMessage(error)
+                                    : info.identified()
+                                            ? "(" + x + ", " + y + ", " + z + ") は " + info.blockId()
+                                            : "(" + x + ", " + y + ", " + z + ") は候補外のブロックです")),
+                    () -> sender.sendMessage("ワールドがまだ使えません。"));
+        } catch (NumberFormatException e) {
+            sender.sendMessage("座標は整数で指定してください。");
+        }
+    }
+
+    private static String rootMessage(Throwable error) {
+        Throwable cause = error;
+        while (cause.getCause() != null
+                && (cause instanceof java.util.concurrent.CompletionException
+                        || cause instanceof java.util.concurrent.ExecutionException)) {
+            cause = cause.getCause();
+        }
+        return cause.getMessage() == null ? cause.toString() : cause.getMessage();
     }
 
     private void title(CommandSender sender, String[] args) {

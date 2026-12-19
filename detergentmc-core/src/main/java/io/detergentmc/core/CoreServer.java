@@ -8,9 +8,11 @@ import io.detergentmc.api.World;
 import io.detergentmc.core.bridge.PlayerRegistry;
 import io.detergentmc.core.bridge.VanillaCommandSink;
 import io.detergentmc.core.bridge.VanillaCommands;
+import io.detergentmc.core.bridge.VanillaQuery;
 import io.detergentmc.core.bridge.VanillaWorld;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 /** The core's implementation of the version-independent {@link Server} view. */
 public final class CoreServer implements Server {
@@ -20,6 +22,7 @@ public final class CoreServer implements Server {
     private final VersionAdapter adapter;
     private volatile PlayerRegistry playerRegistry;
     private volatile VanillaCommandSink commandSink;
+    private volatile VanillaQuery query;
     private volatile String motd = "";
     private volatile int maxPlayers = -1;
 
@@ -75,6 +78,22 @@ public final class CoreServer implements Server {
         this.commandSink = commandSink;
     }
 
+    /** 内部サーバー起動時に取得系APIの照会経路（RCON）を結び付ける。 */
+    public void setQuery(VanillaQuery query) {
+        this.query = query;
+    }
+
+    @Override
+    public CompletableFuture<String> queryCommandAsync(String vanillaCommand) {
+        VanillaQuery q = query;
+        if (q == null) {
+            return CompletableFuture.failedFuture(new UnsupportedOperationException(
+                    "queryCommandAsync is unavailable before the vanilla server starts"
+                            + " or when RCON is disabled"));
+        }
+        return q.queryCommand(vanillaCommand);
+    }
+
     public void setMotd(String motd) {
         this.motd = motd == null ? "" : motd;
     }
@@ -91,9 +110,9 @@ public final class CoreServer implements Server {
         }
         VanillaCommands commands = new VanillaCommands(minecraftVersion());
         return List.of(
-                new VanillaWorld(Location.OVERWORLD, sink, commands),
-                new VanillaWorld(Location.NETHER, sink, commands),
-                new VanillaWorld(Location.END, sink, commands));
+                new VanillaWorld(Location.OVERWORLD, sink, commands, query),
+                new VanillaWorld(Location.NETHER, sink, commands, query),
+                new VanillaWorld(Location.END, sink, commands, query));
     }
 
     @Override

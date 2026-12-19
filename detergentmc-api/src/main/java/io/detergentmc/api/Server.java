@@ -2,6 +2,7 @@ package io.detergentmc.api;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 /** A version-independent view of the running DetergentMC server. */
 public interface Server {
@@ -74,6 +75,24 @@ public interface Server {
      */
     default void dispatchCommand(String vanillaCommand) {
         throw new UnsupportedOperationException("dispatchCommand is not supported by this Server implementation");
+    }
+
+    /**
+     * バニラコマンドを実行して応答文字列を受け取る（RCON経由）。
+     * 先頭の / は付けない。RCONは1.0.0〜26.3の全バージョンに
+     * 存在するが、コマンド構文と応答形式は内部サーバーの
+     * バージョン依存。内部サーバー未起動時やRCON無効時は
+     * UnsupportedOperationException で失敗する。
+     * 応答が無いコマンドでは空文字が返る。
+     */
+    default CompletableFuture<String> queryCommandAsync(String vanillaCommand) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException(
+                "queryCommandAsync is not supported by this Server implementation"));
+    }
+
+    /** 取得系APIのこのバージョンでの対応範囲。 */
+    default QuerySupport querySupport() {
+        return QuerySupport.forVersion(minecraftVersion());
     }
 
     /** サーバーリストに表示されるMOTD。不明なら空文字。 */

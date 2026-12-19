@@ -7,6 +7,7 @@ import io.detergentmc.api.Player;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * A connected player, backed by the vanilla server.
@@ -25,6 +26,7 @@ public final class VanillaPlayer implements Player {
     private volatile Locale locale;
     private volatile boolean online = true;
     private volatile VanillaCommands commands = new VanillaCommands("1.20.4");
+    private volatile VanillaQuery query;
 
     public VanillaPlayer(String name, UUID uuid, Locale locale, VanillaCommandSink sink) {
         if (name == null || name.isBlank()) {
@@ -87,6 +89,40 @@ public final class VanillaPlayer implements Player {
     /** 内部サーバーのバージョンを設定する（コマンド構文の版差吸収用）。 */
     public void setMinecraftVersion(String minecraftVersion) {
         this.commands = new VanillaCommands(minecraftVersion);
+    }
+
+    /** 取得系APIの照会経路（RCON）を結び付ける。nullで解除。 */
+    public void setQuery(VanillaQuery query) {
+        this.query = query;
+    }
+
+    private <T> CompletableFuture<T> noQuery(String feature) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException(
+                feature + " is unavailable: RCON query is not connected"));
+    }
+
+    @Override
+    public CompletableFuture<Location> locationAsync() {
+        VanillaQuery q = query;
+        return q == null ? noQuery("locationAsync") : q.playerLocation(name);
+    }
+
+    @Override
+    public CompletableFuture<Double> healthAsync() {
+        VanillaQuery q = query;
+        return q == null ? noQuery("healthAsync") : q.playerHealth(name);
+    }
+
+    @Override
+    public CompletableFuture<Integer> foodLevelAsync() {
+        VanillaQuery q = query;
+        return q == null ? noQuery("foodLevelAsync") : q.playerFoodLevel(name);
+    }
+
+    @Override
+    public CompletableFuture<GameMode> gameModeAsync() {
+        VanillaQuery q = query;
+        return q == null ? noQuery("gameModeAsync") : q.playerGameMode(name);
     }
 
     @Override

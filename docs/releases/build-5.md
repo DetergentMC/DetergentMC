@@ -1,6 +1,6 @@
 # DetergentMC ビルド5（草案・未公開）
 
-API第2弾＋カスタムコンテンツAPI（全バージョン対応）と公式バブル7種同梱。
+API第2弾＋カスタムコンテンツAPI（全バージョン対応）＋取得系APIと公式バブル7種同梱。
 1.0.0〜26.3の104バージョン分jar（中身は全バージョン共通の1ファイル）。
 
 ## API第2弾
@@ -42,6 +42,21 @@ API第2弾＋カスタムコンテンツAPI（全バージョン対応）と公�
   （resourcepacks/detergentmc-content.zip、pack_formatとモデル形式は
   世代別）。配信は手動設定。
 
+## 取得系API（RCON経由）
+
+- プレイヤー位置・体力・空腹度・ゲームモード（1.13以降）、
+  昼夜tick（1.8以降）、ブロック種別（1.7.2以降）を非同期APIで
+  取得できる（Player.locationAsync / healthAsync 等、
+  World.timeAsync / getBlockAsync）。生コマンド応答を取る
+  Server.queryCommandAsync は全104バージョンで使える。
+  対応範囲は QuerySupport で確認できる。
+- 内部バニラのRCONを自動で有効化する（パスワードは起動ごとに生成、
+  loopbackからのみ接続）。RCONポート（既定25575）は外部公開しない
+  こと。`query.rcon-enabled: false` で無効化できる。
+- 天候の取得は未実装（照会コマンドが無いため）。ブロック状態
+  プロパティも取得できない。
+- AwaEssentials に /whereami・/health・/blockinfo・/time query を追加。
+
 ## 公式バブル
 
 泡占い・AwaMemo・AwaMail・AwaSeen・AwaDice・AwaEssentials に
@@ -51,8 +66,8 @@ bubbles/ へ自動展開（削除したバブルは復活しません）。
 
 ## 注意
 
-- ブロックや体力などの「取得」系APIは未実装です
-  （バニラからの応答経路が無いため。docs/API.md 参照）。
+- 取得系APIの対応範囲は版によります（プレイヤーデータ1.13以降、
+  時刻1.8以降、ブロック1.7.2以降。天候は未実装。docs/API.md 参照）。
 - 本物のゲームクライアントでの確認はまだ行っていません
   （特に旧版のカスタムコンテンツの見た目）。
   検証はプロトコルレベル＋全104版のコマンド生成/パック構造ハーネスです。

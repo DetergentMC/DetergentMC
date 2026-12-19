@@ -2,6 +2,7 @@ package io.detergentmc.api;
 
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /** A connected player, seen through the version-independent API. */
 public interface Player {
@@ -73,7 +74,7 @@ public interface Player {
 
     /**
      * 体力を設定する（1.13以降、data modify 経由。20が満タン）。
-     * 取得はバニラ応答を受け取る経路が無いため未提供（docs/API.md）。
+     * 取得は {@link #healthAsync()}（RCON経由）。
      */
     default void setHealth(double health) {
         throw new UnsupportedOperationException("setHealth is not supported by this Player implementation");
@@ -82,5 +83,33 @@ public interface Player {
     /** 空腹度を設定する（1.13以降、0〜20）。 */
     default void setFoodLevel(int foodLevel) {
         throw new UnsupportedOperationException("setFoodLevel is not supported by this Player implementation");
+    }
+
+    // ---- 取得系（RCON経由、非同期） ----
+    // 対応範囲は QuerySupport 参照。1.13未満の内部サーバーでは
+    // UnsupportedOperationException で失敗する。値は照会時点のもの。
+
+    /** 現在位置（ワールド・座標・向き）。1.13以降。 */
+    default CompletableFuture<Location> locationAsync() {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException(
+                "locationAsync is not supported by this Player implementation"));
+    }
+
+    /** 現在の体力（20が満タン）。1.13以降。 */
+    default CompletableFuture<Double> healthAsync() {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException(
+                "healthAsync is not supported by this Player implementation"));
+    }
+
+    /** 現在の空腹度（0〜20）。1.13以降。 */
+    default CompletableFuture<Integer> foodLevelAsync() {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException(
+                "foodLevelAsync is not supported by this Player implementation"));
+    }
+
+    /** 現在のゲームモード。1.13以降。 */
+    default CompletableFuture<GameMode> gameModeAsync() {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException(
+                "gameModeAsync is not supported by this Player implementation"));
     }
 }

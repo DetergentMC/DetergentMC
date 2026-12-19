@@ -57,6 +57,8 @@ public final class VanillaServerHost {
     private final VanillaLogParser parser = new VanillaLogParser();
     private final CountDownLatch readyLatch = new CountDownLatch(1);
 
+    private volatile int rconPort = -1;
+    private volatile String rconPassword;
     private volatile Process process;
     private volatile BufferedWriter processInput;
     private volatile Integer exitCode;
@@ -131,7 +133,8 @@ public final class VanillaServerHost {
         }
         Files.createDirectories(vanillaDir);
         Path jar = downloader.download(vanillaDir, minecraftVersion);
-        writeServerProperties(vanillaDir, port, onlineMode, maxPlayers, motd, resourcePack);
+        writeServerProperties(vanillaDir, port, onlineMode, maxPlayers, motd, resourcePack,
+                rconPort, rconPassword);
         writeEula(vanillaDir);
 
         String javaBin = javaBinaryFor(minecraftVersion);
@@ -328,6 +331,18 @@ public final class VanillaServerHost {
                 + (current.isAlive() ? "still running" : current.exitValue()) + ")");
     }
 
+    /**
+     * 取得系API用にRCONを有効化する（start前に呼ぶ）。パスワードは
+     * 起動ごとに生成したランダム値を渡すこと。RCONポートは
+     * server.properties に書かれるだけで、DetergentMCは loopback
+     * からだけ接続する。外部へ公開しないこと（ファイアウォールで
+     * 閉じる。docs/API.md）。
+     */
+    public void setRcon(int rconPort, String rconPassword) {
+        this.rconPort = rconPort;
+        this.rconPassword = rconPassword;
+    }
+
     public boolean isRunning() {
         Process current = process;
         return current != null && current.isAlive();
@@ -428,6 +443,20 @@ public final class VanillaServerHost {
      */
     public static void writeServerProperties(Path vanillaDir, int port, boolean onlineMode,
             int maxPlayers, String motd, ResourcePack resourcePack) throws IOException {
+        writeServerProperties(vanillaDir, port, onlineMode, maxPlayers, motd, resourcePack,
+                -1, null);
+    }
+
+    /**
+     * {@link #writeServerProperties(Path, int, boolean, int, String, ResourcePack)}
+     * にRCON設定を加えたもの。rconPort が正でパスワードが空でなければ
+     * {@code enable-rcon=true} と {@code rcon.port} / {@code rcon.password} /
+     * {@code broadcast-rcon-to-ops=false} を書く。そうでなければ
+     * {@code enable-rcon=false} にして古いパスワードを消す。
+     */
+    public static void writeServerProperties(Path vanillaDir, int port, boolean onlineMode,
+            int maxPlayers, String motd, ResourcePack resourcePack,
+            int rconPort, String rconPassword) throws IOException {
         Files.createDirectories(vanillaDir);
         Path file = vanillaDir.resolve("server.properties");
         Properties properties = new Properties();
@@ -450,6 +479,15 @@ public final class VanillaServerHost {
         properties.setProperty("max-players", String.valueOf(maxPlayers));
         properties.setProperty("motd", motd == null ? "" : motd);
         properties.setProperty("spawn-protection", "0");
+        if (rconPort > 0 && rconPassword != null && !rconPassword.isBlank()) {
+            properties.setProperty("enable-rcon", "true");
+            properties.setProperty("rcon.port", String.valueOf(rconPort));
+            properties.setProperty("rcon.password", rconPassword);
+            properties.setProperty("broadcast-rcon-to-ops", "false");
+        } else {
+            properties.setProperty("enable-rcon", "false");
+            properties.remove("rcon.password");
+        }
         properties.setProperty("enable-command-block", "false");
         if (resourcePack != null) {
             properties.setProperty("resource-pack", resourcePack.url());

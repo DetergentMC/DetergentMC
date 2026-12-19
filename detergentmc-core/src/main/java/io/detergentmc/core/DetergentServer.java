@@ -7,6 +7,8 @@ import io.detergentmc.api.VersionAdapter;
 import io.detergentmc.core.bridge.GameBridge;
 import io.detergentmc.core.bridge.PlayerLocaleStore;
 import io.detergentmc.core.bridge.PlayerRegistry;
+import io.detergentmc.core.bridge.RconClient;
+import io.detergentmc.core.bridge.VanillaQuery;
 import io.detergentmc.core.vanilla.DatapackGenerator;
 import io.detergentmc.core.vanilla.VanillaServerHost;
 import io.detergentmc.bedrock.BedrockConfig;
@@ -169,6 +171,8 @@ public final class DetergentServer {
     private ResourcePack resourcePack777;
     private GameBridge gameBridge;
     private PlayerRegistry playerRegistry;
+    private RconClient rconClient;
+    private VanillaQuery vanillaQuery;
 
     public DetergentServer(Path workingDir, YamlConfig config,
             LocaleManager translator, SimpleEventBus events,
@@ -383,6 +387,16 @@ public final class DetergentServer {
         vanillaHost = new VanillaServerHost(workingDir.resolve("vanilla"),
                 minecraftVersion, internalPort, onlineMode, maxPlayers, motd,
                 hostResourcePack(), memoryMb);
+        // 取得系API用のRCON。パスワードは起動ごとに生成し、
+        // server.properties とこのプロセス内だけに保持する。
+        // query.rcon-enabled: false で無効化できる（取得系は使えなくなる）。
+        if (config.getBoolean("query.rcon-enabled", true)) {
+            int rconPort = config.getInt("query.rcon-port", 25575);
+            String rconPassword = generateRconPassword();
+            vanillaHost.setRcon(rconPort, rconPassword);
+            rconClient = new RconClient("127.0.0.1", rconPort, rconPassword, 5000);
+            vanillaQuery = new VanillaQuery(minecraftVersion, rconClient::execute);
+        }
         // Bridge the vanilla log into DetergentMC API events, commands and
         // players. The bridge also registers the built-in /lang command and
         // logs join / leave / ready (replacing the old log-only listener).
@@ -393,6 +407,8 @@ public final class DetergentServer {
                 localeStore, translator.defaultLocale(), vanillaHost::sendCommand);
         server.setPlayerRegistry(playerRegistry);
         server.setCommandSink(vanillaHost::sendCommand);
+        server.setQuery(vanillaQuery);
+        playerRegistry.setQuery(vanillaQuery);
         server.setMotd(motd);
         server.setMaxPlayers(maxPlayers);
         playerRegistry.setMinecraftVersion(minecraftVersion);
@@ -2008,6 +2024,17 @@ public final class DetergentServer {
         return resourcePackServer;
     }
 
+    /** RCONパスワード（起動ごとのランダム32桁16進数）。 */
+    private static String generateRconPassword() {
+        byte[] bytes = new byte[16];
+        new java.security.SecureRandom().nextBytes(bytes);
+        StringBuilder out = new StringBuilder(32);
+        for (byte b : bytes) {
+            out.append(String.format("%02x", b));
+        }
+        return out.toString();
+    }
+
     public void stop() {
         if (!running) {
             return;
@@ -2049,6 +2076,14 @@ public final class DetergentServer {
                 LOG.warning("Failed to stop the vanilla server: " + e.getMessage());
             }
             vanillaHost = null;
+        }
+        if (vanillaQuery != null) {
+            vanillaQuery.close();
+            vanillaQuery = null;
+        }
+        if (rconClient != null) {
+            rconClient.close();
+            rconClient = null;
         }
         // The pack is only useful while the vanilla server runs.
         stopResourcePack();

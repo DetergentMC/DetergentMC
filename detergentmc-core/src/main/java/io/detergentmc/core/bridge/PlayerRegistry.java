@@ -21,6 +21,7 @@ public final class PlayerRegistry {
     private final VanillaCommandSink sink;
     private final ConcurrentMap<String, VanillaPlayer> online = new ConcurrentHashMap<>();
     private volatile String minecraftVersion = "1.20.4";
+    private volatile VanillaQuery query;
 
     public PlayerRegistry(PlayerLocaleStore localeStore, Locale defaultLocale,
             VanillaCommandSink sink) {
@@ -39,6 +40,12 @@ public final class PlayerRegistry {
     public void setMinecraftVersion(String minecraftVersion) {
         this.minecraftVersion = minecraftVersion;
         online.values().forEach(player -> player.setMinecraftVersion(minecraftVersion));
+    }
+
+    /** 取得系APIの照会経路（RCON）を全プレイヤーへ結び付ける。 */
+    public void setQuery(VanillaQuery query) {
+        this.query = query;
+        online.values().forEach(player -> player.setQuery(query));
     }
 
     public PlayerLocaleStore localeStore() {
@@ -63,6 +70,7 @@ public final class PlayerRegistry {
         UUID uuid = VanillaPlayer.resolveUuid(name, uuidText);
         VanillaPlayer created = new VanillaPlayer(name, uuid, localeStore.localeFor(name), sink);
         created.setMinecraftVersion(minecraftVersion);
+        created.setQuery(query);
         VanillaPlayer raced = online.putIfAbsent(name, created);
         VanillaPlayer result = raced != null ? raced : created;
         result.setOnline(true);
